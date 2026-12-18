@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadlocks: you’re the Deadlock Monitor</title>
+<meta name="claude:search" content="A browser game about SQL Server deadlocks. The player is the Deadlock Monitor watching a road junction: cars are transactions, squares are rows (bank accounts). Find the circle of waiting cars, pick which car the tow truck takes (DEADLOCK_PRIORITY first, then cheapest to roll back, then random), see what error 1205 means, and choose how the app should retry. Ends with the fix: lock rows in the same order. Flat illustration, simple English.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--line:light-dark(#dcd7cf,#3a3530);--x:#c8371e;--s:#1d5bb8;--ok:#23724a;--w:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(20px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}code{font:600 .88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+button{font:600 17px/1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}
+.c{display:inline-block;border-radius:5px;padding:0 7px;font-weight:700;color:#fff;background:#141210;white-space:nowrap}
+.c.bad{background:var(--x)}.c.good{background:var(--ok)}.c.s{background:var(--s)}.c.w{background:var(--w);color:#141210}.c.p{background:#7b3fa0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
+/* inside the arcade's frame the page has no fixed height, so give the junction a size of its own */
+.embed #stage{min-height:clamp(280px,75vw,420px);max-height:none}
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pick button{min-height:46px;padding:0 2px;font-size:16px;border-width:1.5px;background:var(--panel)}
+#pick small{display:block;margin-top:3px;font-size:14px;font-weight:400;white-space:nowrap;color:var(--soft)}
+#pick .now{background:var(--ink);border-color:var(--ink);color:var(--bg)}#pick .now small{color:inherit}
+#pick .done{background:var(--ok);border-color:var(--ok);color:#fff}#pick .done small{color:#fff}
+#say{min-height:96px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,20px);line-height:1.38;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say code{background:rgba(0,0,0,.08);border-radius:4px;padding:0 3px}
+#say .c{font-size:.9em}
+/* the junction */
+#stage{position:relative;flex:1 1 auto;min-height:230px;max-height:460px;border-radius:10px;overflow:hidden;background:#8fbf73}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+.car,.rot,#tow,#tow .trot{transition-property:transform;transition-timing-function:ease-in-out}
+.car.pick{cursor:pointer}.car.pick .hit{stroke:#ffe27a;stroke-width:3;stroke-dasharray:5 4}
+.car.pick:hover .hit,.car:focus-visible .hit{stroke-width:5;stroke-dasharray:none}
+.car{outline:none}
+.car.shake .rot>g{animation:shake .12s 5 alternate}@keyframes shake{from{transform:translate(-3px,0)}to{transform:translate(3px,0)}}
+.car.gone{opacity:0;transition:opacity .6s,transform .6s}
+.arrow{fill:none;stroke:#c8371e;stroke-width:3.4;stroke-linecap:round}.arrow.hot{stroke:#ffe27a;stroke-width:5}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .45s}@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15)}100%{transform:none}}
+#ring{transition:stroke-dashoffset linear}
+.blink{animation:blink .5s 4 alternate}@keyframes blink{to{opacity:.25}}
+.quake #world{animation:quake .5s 2}@keyframes quake{20%{transform:translate(-8px,5px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-4px)}80%{transform:translate(4px,4px)}}
+#glow{opacity:0;pointer-events:none}.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.3}}
+#stamp{position:absolute;left:50%;bottom:5%;max-width:96%;white-space:nowrap;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:5px 14px;font-weight:700;font-size:clamp(21px,6.6vw,40px);line-height:1.1;text-transform:uppercase;display:none;pointer-events:none}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}@keyframes slam{from{opacity:0;transform:translateX(-50%) rotate(8deg) scale(2.6)}}
+#stamp.ok{color:#1b5e3b;border-color:#1b5e3b}
+#coin{transform-box:fill-box;transform-origin:center}#coin.spin{animation:spin .25s 8 linear}@keyframes spin{50%{transform:scaleX(.08)}}
+/* recap pages */
+#recap{display:none;flex:1;align-content:start;gap:12px;background:var(--panel);border-radius:10px;padding:16px;line-height:1.38}
+#recap h2{margin:0;font-size:22px;line-height:1.15}
+#recap p{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}#recap p>.c{text-align:center;font-size:15px;padding:1px 6px;white-space:normal}
+#recap pre{margin:0;background:light-dark(#f1eee8,#171513);border-radius:6px;padding:8px 10px;font:600 13.5px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}
+#recap .big{font-size:20px;font-weight:700}
+.end #stage{display:none}.end #recap{display:grid}
+/* answers and the bottom bar */
+#opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}#opts[hidden]{display:none}
+#opts button{min-height:52px;text-align:left;font-size:17px;line-height:1.22;padding:8px 14px;background:var(--panel);border-width:2px}
+nav{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px}#back:disabled{opacity:.3;cursor:default}
+#next{background:var(--ink);color:var(--bg)}#next:disabled{opacity:.5;cursor:default}#next.tap{background:none;color:var(--ink);opacity:1;border-style:dashed}
+#low{color:var(--soft);font-size:13px;line-height:1.35}
+@media(max-width:560px){nav button{padding:0 10px;font-size:16px}#back{padding:0 12px}main{gap:8px;padding-top:8px}#say{min-height:112px;font-size:16px;padding:8px 11px;line-height:1.34}.end #say{min-height:0}#pick button{font-size:14px}#pick small{font-size:13px;margin-top:2px}#recap{font-size:15px;padding:12px;gap:10px}#recap h2{font-size:19px}#recap p{grid-template-columns:74px 1fr;gap:9px}#recap p>.c{font-size:13px;padding:1px 3px}#recap pre{font-size:12px}#opts{gap:6px}#opts button{min-height:48px;font-size:16px;padding:6px 12px}main:not(.start) #low{display:none}}
+@media(max-width:350px){#pick{gap:4px}#pick button{font-size:13px}#pick small{font-size:12px}#say{font-size:15px}h1{font-size:19px}}
+/* phones: while you answer, hide the round buttons and let the junction shrink a little, so the answers fit */
+@media(max-width:560px){main.asking #pick{display:none}main.asking #stage{min-height:170px}main.asking #opts button{min-height:44px;font-size:15px;padding:5px 12px}}
+@media(max-height:480px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto;column-gap:16px;padding-top:8px}
+#head,#pick,#say,#opts,nav,#low{grid-column:1}#head{grid-row:1}#pick{grid-row:2}#say{grid-row:3}#opts{grid-row:4;align-self:start;grid-template-columns:1fr 1fr;gap:5px}nav{grid-row:5;align-self:end}
+main.asking #pick{display:none}#head h1{font-size:19px}#pick button{font-size:13px;min-height:42px}#pick small{font-size:12px}#say{min-height:0;font-size:15px;line-height:1.3;padding:8px 11px;align-self:start}#opts button{min-height:44px;font-size:13px;line-height:1.15;padding:3px 8px}nav{padding:4px 0;gap:6px}nav button{min-height:44px;font-size:14px;padding:0 8px;white-space:nowrap}#stage{grid-column:2;grid-row:1/6;max-height:none}#recap{grid-column:2;grid-row:1/6;font-size:14px;padding:10px;gap:8px}main:not(.start) #low{display:none}}
+</style>
+</head>
+<body>
+<main id="main" class="start">
+<div id="head"><h1>Deadlocks: you’re the Deadlock Monitor</h1><button id="top">Start over</button></div>
+<section id="pick" aria-label="Pick a round"></section>
+<p id="say" aria-live="polite"></p>
+<div id="stage"><svg id="svg" role="img" aria-label="A road junction seen from above. Cars are transactions. The four squares in the middle are rows: bank accounts A, B, C and D. The Deadlock Monitor's tower is in the top-left corner."></svg><div id="stamp" aria-hidden="true"></div></div>
+<section id="recap" aria-live="polite"></section>
+<section id="opts" hidden aria-label="Your answer"></section>
+<nav><button id="back">Back</button><button id="again" hidden>Watch again</button><button id="next">Next</button></nav>
+<p id="low">Simplified: made-up cars, coins and times; one row per square; only lock deadlocks. Built from Microsoft’s docs and known experts, not lab numbers yet.</p>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const R=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
+const L=(d,c,w,o='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const T=(x,y,s,f,t,o='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" ${o}>${t}</text>`;
+const OK='<span class="c good">',NO='<span class="c bad">',Y='<span class="c w">';
+const PACE=1.25;
+let RUN=0;
+// a timer for one show; Start over, Back or a new show stops the old one
+const mkT=()=>{const id=++RUN;return async ms=>{await sleep(ms*PACE);if(id!==RUN)throw 'stop'}};
+const stop=()=>{RUN++};
+// start a show without waiting for it (a stopped show is fine)
+const bg=p=>{p.catch(e=>{if(e!=='stop')console.error(e)});return p};
+
+// ---------- the junction (drawn once) ----------
+// the four squares in the middle are rows (bank accounts)
+const SQ={A:[165,115],B:[235,115],C:[235,185],D:[165,185]};
+const lock=(x,y,c)=>`<g transform="translate(${x} ${y}) scale(.62)">${L('M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11',c,2.8)}${R(4.5,10.5,15,10.5,c,2)}</g>`;
+const tower=`<g id="tower">${R(38,8,86,68,'#3f4b72',4)}${R(33,2,96,10,'#2d3759',2)}${R(44,16,74,28,'#121a30',3)}${T(81,28,10.5,'#ffe27a','Deadlock')}${T(81,40,10.5,'#ffe27a','Monitor')}
+ ${R(44,49,74,21,'#0c1222',3)}<g id="tsay"></g>
+ <g transform="translate(124 9)"><circle r="10" fill="#121a30"/><circle id="ring" r="7" fill="none" stroke="#ffe27a" stroke-width="3.6" stroke-dasharray="44" stroke-dashoffset="44" transform="rotate(-90)"/></g></g>`;
+svg.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c8371e"/></marker>
+ <marker id="ahh" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffe27a"/></marker></defs>
+ <g id="world">
+ <rect x="-900" y="-900" width="2200" height="2100" fill="#8fbf73"/>
+ ${[[18,250],[60,286],[330,262],[372,236],[300,16],[388,60],[20,120],[100,240],[350,300]].map(([x,y])=>C(x,y,9,'#7aab60')).join('')}
+ ${R(130,-900,140,2100,'#5d616b')}${R(-900,80,2200,140,'#5d616b')}
+ ${L('M200 -900V76M200 224V1200','#e9e6df',3,'stroke-dasharray="14 12"')}${L('M-900 150H126M274 150H1300','#e9e6df',3,'stroke-dasharray="14 12"')}
+ ${R(130,80,140,140,'#6c707a')}
+ ${Object.entries(SQ).map(([k,[x,y]])=>`<rect x="${x-34}" y="${y-34}" width="68" height="68" rx="4" fill="none" stroke="#878b94" stroke-width="2"/>${T(x+22,y+29,15,'#9a9ea8',k)}`).join('')}
+ <g id="tints"></g><g id="trails"></g><g id="signs"></g>
+ ${tower}
+ <g id="arrows"></g><g id="cars"></g>
+ <g id="tow" style="transform:translate(-400px,-400px)"><g class="trot">${R(-30,-15,6,30,'#1f272d',2)}${R(-24,-13,48,26,'#f2b632',5)}${R(4,-11,16,22,'#cfe3ee',3)}${R(-22,-3,24,6,'#8a5200',2)}${L('M-28 0H-40','#1f272d',3)}${C(-41,0,3,'#1f272d')}${C(-6,0,4,'#8a5200')}</g></g>
+ <g id="notes"></g><g id="coinG"></g>
+ </g>
+ <rect id="glow" x="-900" y="-900" width="2200" height="2100" fill="#ff2a1a"/>`;
+// show the 330 x 300 middle of the world, whatever the stage's shape
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const k=Math.min(b.width/330,b.height/300),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${200-w/2} ${150-h/2} ${w} ${h}`)};
+new ResizeObserver(fit).observe($('stage'));
+
+// ---------- cars ----------
+// a car: {id, col, kind: car|bus|sweeper, route 'A→B', x, y, rot, path (where it came from), hold (squares it has locked), want (square it waits for), badge, flag, ring}
+let CARS={},SIGNS={},COINS=null,BANK=null,QUICK=0;
+const len=c=>c.kind==='bus'?84:c.kind==='sweeper'?62:40;
+const vert=c=>Math.abs(Math.round(c.rot))%180===90;
+function body(c){
+ const w=len(c),h=c.kind==='car'?24:28;let s='';
+ s+=R(-w/2+5,-h/2-3,10,6,'#1f272d',2)+R(w/2-15,-h/2-3,10,6,'#1f272d',2)+R(-w/2+5,h/2-3,10,6,'#1f272d',2)+R(w/2-15,h/2-3,10,6,'#1f272d',2);
+ if(c.kind==='sweeper')s+=C(w/2+3,-h/2+3,8,'#f2b632')+C(w/2+3,h/2-3,8,'#f2b632')+L(`M${w/2-2} ${-h/2+3}h10M${w/2-2} ${h/2-3}h10`,'#8a5200',2);
+ s+=`<rect class="hit" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="7" fill="${c.col}" stroke="none"/>`;
+ if(c.kind==='bus')s+=[0,1,2,3,4].map(i=>R(-w/2+7+i*13,-h/2+4,9,h-8,'#cfe3ee',2)).join('')+R(w/2-8,-h/2+3,5,h-6,'#cfe3ee',2);
+ else if(c.kind==='sweeper')s+=R(w/2-18,-h/2+4,9,h-8,'#cfe3ee',2)+R(-w/2+6,-h/2+5,24,h-10,'rgba(0,0,0,.18)',3);
+ else s+=R(w/2-14,-h/2+3,7,h-6,'#cfe3ee',2)+R(-w/2+4,-h/2+4,5,h-8,'#cfe3ee',2);
+ return `<g>${s}</g>`;
+}
+const BADGE={LOW:'#6b747a',NORMAL:'#141210',HIGH:'#c8371e'};
+function holderOf(sq,not){return Object.values(CARS).find(c=>c!==not&&!c.gone&&c.hold.includes(sq))}
+// the little sign under a car: who it waits for, or where it's going
+function plate(c){
+ const h=c.want&&holderOf(c.want,c),t=c.plate??(h?`waits for ${h.id}`:c.route||'');if(!t)return '';
+ const y=vert(c)?(c.kind==='car'?31:44):25,w=Math.min(68,t.length*6.8+12);
+ return R(-w/2,y-8.5,w,17,h?'#fff':'rgba(255,255,255,.88)',4)+T(0,y+4,11.5,h?'#c8371e':'#141210',t,t.length*6.8+12>68?`textLength="${w-7}" lengthAdjust="spacingAndGlyphs"`:'');
+}
+function extras(c){
+ let s='';const up=vert(c)?(c.kind==='car'?-31:-44):-24;
+ if(!c.flag)c._f=null;
+ if(c.ring)s+=`<circle r="${len(c)/2+9}" fill="none" stroke="#ffe27a" stroke-width="4"/>`;
+ if(c.badge)s+=`<g transform="translate(0 ${up})">${R(-25,-8,50,16,BADGE[c.badge],8)}${T(0,4,10,'#fff',c.badge)}</g>`;
+ if(c.flag){const [t,f]=c.flag,w=Math.max(40,t.length*6.6+14),y=up-(c.badge?20:0),fresh=!QUICK&&c._f!==t;c._f=t;s+=`<g transform="translate(0 ${y})"><g class="${fresh?'pop':''}">${R(-w/2,-10,w,20,f==='g'?'#23724a':f==='r'?'#c8371e':'#ffe27a',10)}${T(0,4,11,f==='y'?'#141210':'#fff',t)}</g></g>`}
+ return s;
+}
+function draw(id){
+ const c=CARS[id];let g=$('c'+id);
+ if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='c'+id;g.setAttribute('class','car');g.setAttribute('tabindex','-1');g.setAttribute('role','button');g.setAttribute('aria-label','Car '+id);
+  g.innerHTML=`<g class="ring"></g><g class="rot">${body(c)}</g><text class="num" y="4.5" font-size="13" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="2.5" paint-order="stroke">${id}</text><g class="pl"></g><g class="ex"></g>`;
+  $('cars').append(g);g.onclick=()=>tap(id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(id)}};
+  g.style.transform=`translate(${c.x}px,${c.y}px)`;g.querySelector('.rot').style.transform=`rotate(${c.rot}deg)`;}
+ g.querySelector('.pl').innerHTML=plate(c);g.querySelector('.ex').innerHTML=extras(c);
+ g.querySelector('.num').setAttribute('font-size',String(id).length>2?10:13);
+}
+function car(o){CARS[o.id]={kind:'car',hold:[],want:null,path:[],...o};const c=CARS[o.id];if(c.x==null){const p=c.path[c.path.length-1];c.x=p[0];c.y=p[1]}draw(o.id);return c}
+// at the start of its trip: off screen, where its path begins
+function carAtStart(o){const c=car({...o,x:o.path[0][0],y:o.path[0][1],hold:[],want:null,plate:''});return c}
+const set=(id,o)=>{Object.assign(CARS[id],o);draw(id);links()};
+async function move(id,x,y,rot,ms,t){
+ const c=CARS[id],g=$('c'+id),r=g.querySelector('.rot');
+ const d=QUICK?0:ms*PACE;g.style.transitionDuration=d+'ms';r.style.transitionDuration=d+'ms';
+ Object.assign(c,{x,y});if(rot!=null)c.rot=rot;g.style.transform=`translate(${x}px,${y}px)`;r.style.transform=`rotate(${c.rot}deg)`;
+ if(t&&!QUICK)await t(ms);draw(id);
+}
+// drive into its first square: the square turns its colour (locked)
+async function arrive(id,t,ms=1300){const c=CARS[id],p=c.path[c.path.length-1];c.plate='';draw(id);await move(id,p[0],p[1],null,ms,t);c.plate=null;if(c.first)c.hold=[c.first];if(c.next)c.want=c.next;draw(id);links()}
+function gone(id){const g=$('c'+id);if(g){g.classList.add('gone');setTimeout(()=>g.remove(),700)}CARS[id].gone=1;delete CARS[id];links()}
+// waiting arrows, locked squares, trails, coins
+function links(){
+ let a='',tn='';
+ Object.values(CARS).forEach(c=>{
+  c.hold.forEach(s=>{const [x,y]=SQ[s];tn+=`<rect x="${x-33}" y="${y-33}" width="66" height="66" rx="4" fill="${c.col}" opacity=".42"/>`+lock(x+18,y-31,'#fff')});
+  const h=c.want&&holderOf(c.want,c);if(!h||c.moving||h.moving)return;
+  const dx=h.x-c.x,dy=h.y-c.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,px=-uy,py=ux;
+  const s1=len(c)/2*.62+6,s2=len(h)/2*.62+8,off=9;
+  const x1=c.x+ux*s1+px*off,y1=c.y+uy*s1+py*off,x2=h.x-ux*s2+px*off,y2=h.y-uy*s2+py*off;
+  a+=`<path class="arrow${HOT.has(c.id)?' hot':''}" d="M${x1} ${y1}Q${(x1+x2)/2+px*8} ${(y1+y2)/2+py*8} ${x2} ${y2}" marker-end="url(#${HOT.has(c.id)?'ahh':'ah'})"/>`;
+ });
+ $('arrows').innerHTML=a;$('tints').innerHTML=tn;
+ Object.keys(CARS).forEach(draw);
+ coins();
+}
+let HOT=new Set();
+const hot=ids=>{HOT=new Set(ids);links()};
+// a road sign on the grass: [x, y, w, lines, colour]
+function sign(id,x,y,w,lines,col='#141210',ink='#ffe27a'){
+ if(!lines){delete SIGNS[id];$('signs').innerHTML=Object.values(SIGNS).join('');return}
+ const h=12+lines.length*15;SIGNS[id]=`<g transform="translate(${x} ${y})">${R(-1.5,h,3,10,'#56636b')}${R(-w/2,0,w,h,col,5)}${lines.map((l,i)=>T(0,18+i*15,11,ink,l)).join('')}</g>`;
+ $('signs').innerHTML=Object.values(SIGNS).join('');
+}
+// coins in accounts A and B, and the bank's total
+function coins(){
+ let s='';
+ if(COINS)for(const k of Object.keys(COINS)){const [x,y]=SQ[k],o=COINS[k],f=o.st==='new'?'#e0691e':o.st==='bad'?'#c8371e':o.st==='ok'?'#23724a':'#141210';
+  s+=`<g transform="translate(${x-22} ${y-24})">${R(-11,-9,46,18,'#fff',9)}${C(-2,0,6.5,'#f2b632')}${C(-2,0,3.5,'#e09a14')}${T(17,4.5,12,f,o.v)}</g>`}
+ if(BANK){const bad=BANK.v!==200;s+=`<g transform="translate(84 258)">${R(-46,-20,92,40,bad?'#c8371e':'#fff',6)}${T(0,-4,10,bad?'#fff':'#5d5750','A + B together')}${T(0,12,13,bad?'#fff':'#141210',BANK.v+' coins')}</g>`}
+ $('coinG').innerHTML=s;
+}
+// a note on the grass (ticket, phone, ...)
+function note(html){$('notes').innerHTML=html}
+const ticket=(x,y)=>`<g transform="translate(${x} ${y}) rotate(-5)"><g class="pop">${R(-56,-36,112,72,'#fff',4)}${R(-56,-36,112,18,'#c8371e',4)}${T(0,-23,11,'#fff','ERROR 1205')}${T(0,-4,10,'#141210','Picked as the')}${T(0,9,10,'#141210','deadlock victim.')}${T(0,22,10,'#141210','Trip undone.')}${T(0,32,9,'#5d5750','Drive again.')}</g></g>`;
+const phone=(x,y,t,c='#141210')=>{const w=t.length*6.2+22;return `<g transform="translate(${x} ${y})"><g class="pop">${R(-17,-30,34,60,'#141210',6)}${R(-14,-24,28,46,'#cfe3ee',2)}${R(30-w,-60,w,24,'#fff',12)}${T(30-w/2,-43,11,c,t)}</g></g>`};
+// the tower checks the junction (every 5 seconds in SQL Server)
+async function check(t){const r=$('ring');r.style.transitionDuration='0ms';r.style.strokeDashoffset='44';r.getBoundingClientRect();if(QUICK)return;tsay('5 seconds…');r.style.transitionDuration=2200*PACE+'ms';r.style.strokeDashoffset='0';await t(2300);tsay('Checking…');await t(900)}
+function tsay(t){const g=$('tsay');g.innerHTML=t?`<g class="blink">${T(81,63.5,10.5,'#ffe27a',t,t.length>12?'textLength="68" lengthAdjust="spacingAndGlyphs"':'')}</g>`:T(81,63.5,10,'#6f7a99','watching…')}
+// the tow truck backs up to a car, then pulls it out the way it came
+async function tow(id,t,o={}){
+ const c=CARS[id],a=c.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),gap=len(c)/2+28,tw=$('tow'),tr=tw.querySelector('.trot');
+ const start=c.path[0],far=[start[0]-ux*300,start[1]-uy*300];
+ const place=(p,ms)=>{const d=QUICK?0:ms*PACE;tw.style.transitionDuration=d+'ms';tr.style.transitionDuration='0ms';tr.style.transform=`rotate(${c.rot+180}deg)`;tw.style.transform=`translate(${p[0]}px,${p[1]}px)`};
+ place(far,0);tw.getBoundingClientRect();
+ place([c.x-ux*gap,c.y-uy*gap],o.inMs||1300);if(!QUICK)await t((o.inMs||1300)+100);
+ if(o.stopAtCar)return;
+ await pull(id,t,o);
+}
+async function pull(id,t,o={}){
+ const c=CARS[id],a=c.rot*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),gap=len(c)/2+28,tw=$('tow');
+ const end=o.to||[c.path[0][0]-ux*80,c.path[0][1]-uy*80],ms=o.ms||1800;
+ c.moving=1;c.plate='';if(!o.keep)c.hold=[];c.want=null;links();
+ const d=QUICK?0:ms*PACE;tw.style.transitionDuration=d+'ms';tw.style.transform=`translate(${end[0]-ux*gap}px,${end[1]-uy*gap}px)`;
+ await move(id,end[0],end[1],null,ms,t);c.moving=0;
+}
+const towAway=()=>{const tw=$('tow');tw.style.transitionDuration='0ms';tw.style.transform='translate(-400px,-400px)'};
+// once a car can get its square, it drives in and leaves; repeat until nobody can move
+async function drain(t,skip=[]){
+ for(let guard=0;guard<12;guard++){
+  const c=Object.values(CARS).find(c=>!skip.includes(c.id)&&c.want&&!holderOf(c.want,c));
+  if(!c)return;
+  const [x,y]=SQ[c.want];c.plate='';c.hold.push(c.want);c.want=null;links();
+  await move(c.id,x,y,null,900,t);set(c.id,{flag:['done ✓','g']});await t(500);
+  const a=c.rot*Math.PI/180;c.hold=[];c.plate='';links();
+  bg(move(c.id,x+Math.cos(a)*40,y+Math.sin(a)*40,null,700));gone(c.id);await t(450);
+ }
+}
+
+// ---------- the cars of each round ----------
+const COL={o:'#e7a52c',b:'#1d5bb8',p:'#7b3fa0',t:'#2f9e8f',k:'#d45c86',n:'#8a5200',g:'#6b8a7a'};
+const W=(y)=>[[-80,y]],E=(y)=>[[480,y]],N=(x)=>[[x,-80]],S=(x)=>[[x,380]];
+// round 1: four cars in a circle (each holds one square and wants the next), two more queue behind it
+const R1=[
+ {id:52,col:COL.o,route:'A→B',rot:0,path:[...W(115),SQ.A],first:'A',next:'B'},
+ {id:61,col:COL.b,route:'B→C',rot:90,path:[...N(235),SQ.B],first:'B',next:'C'},
+ {id:58,col:COL.p,route:'C→D',rot:180,path:[...E(185),SQ.C],first:'C',next:'D'},
+ {id:73,col:COL.t,route:'D→A',rot:-90,path:[...S(165),SQ.D],first:'D',next:'A'},
+ {id:70,col:COL.k,route:'A→D',rot:90,path:[...N(165),[165,40]],next:'A'},
+ {id:66,col:COL.n,route:'B→A',rot:180,path:[...E(115),[310,115]],next:'B'}];
+const LOOP=[52,61,58,73];
+function clear(){
+ stop();CARS={};SIGNS={};COINS=null;BANK=null;HOT=new Set();
+ ['cars','arrows','tints','trails','signs','notes','coinG'].forEach(i=>$(i).innerHTML='');
+ tsay();towAway();const r=$('ring');r.style.transitionDuration='0ms';r.style.strokeDashoffset='44';
+ $('stamp').className='';$('stage').className='';$('tower').classList.remove('blink');
+}
+// a car already in place: holding its first square and waiting for its next one
+function placed(o){return car({...o,hold:o.first?[o.first]:[],want:o.next||null})}
+function scene1(){clear();R1.forEach(placed);links()}
+async function watch1(t){await t(500);
+ for(const id of [52,61,58,73]){bg(arrive(id,t,1200));await t(450)}await t(1000);
+ for(const id of [70,66]){bg(arrive(id,t,1100));await t(500)}await t(1100);
+ await check(t);tsay('Everyone is stuck!');await t(800)}
+// round 2: two vehicles nose to nose; the trail shows how much the big one has changed
+// the trail behind a vehicle: every square it has changed on this trip (its work, and what a tow would have to undo)
+function trail(id,x2,y,col,label){$('trails').insertAdjacentHTML('beforeend',`<g id="tr${id}"><rect x="-1900" y="${y-12}" width="2040" height="24" fill="${col}" opacity=".38" style="transition:transform linear;transform:translateX(${x2-140}px)"/><g class="lb"></g></g>`);if(label)trailText(id,label,1)}
+function trailTo(id,x2,ms){const r=$('tr'+id)?.querySelector('rect');if(!r)return;r.style.transitionDuration=(QUICK?0:ms*PACE)+'ms';r.style.transform=`translateX(${x2-140}px)`}
+function trailText(id,txt,pop){const g=$('tr'+id)?.querySelector('.lb');if(!g)return;const ls=txt.split('|');g.innerHTML=`<g transform="translate(84 248)"><g class="${pop&&!QUICK?'pop':''}">${R(-47,-16,94,ls.length*14+8,'#fff',8)}${ls.map((l,i)=>T(0,i*14-1,11,'#141210',l)).join('')}</g></g>`}
+const BUS={id:55,kind:'bus',col:COL.p,route:'every account',rot:0,path:[[-300,115],[148,115]],first:'A',next:'B',badge:'NORMAL'};
+const TAXI={id:63,col:COL.o,route:'B→A',rot:180,path:[...E(115),SQ.B],first:'B',next:'A',badge:'NORMAL'};
+function scene2a(){clear();placed(BUS);placed(TAXI);trail(55,140,115,COL.p,'40,000 accounts|changed');links()}
+async function watch2a(t){await t(400);
+ trailTo(55,110,1900);bg(arrive(55,t,1900));await t(1300);bg(arrive(63,t,1100));await t(1500);trailText(55,'40,000 accounts|changed',1);await t(900);await check(t);tsay('A circle of two!');await t(600)}
+const SWEEP={id:81,kind:'sweeper',col:COL.g,route:'clean old rows',rot:0,path:[[-300,115],[154,115]],first:'A',next:'B',badge:'LOW'};
+function scene2b(){clear();placed(SWEEP);placed(TAXI);trail(81,130,115,COL.g,'5,000 old rows|cleaned');links()}
+function scene2c(){clear();placed({id:52,col:COL.o,route:'A→B',rot:0,path:[...W(115),SQ.A],first:'A',next:'B',badge:'NORMAL'});placed({id:61,col:COL.b,route:'B→A',rot:180,path:[...E(115),SQ.B],first:'B',next:'A',badge:'NORMAL'});links()}
+// round 3: coins. Every account starts with 100.
+const C52={id:52,col:COL.o,route:'A→B: 10 coins',rot:0,path:[...W(115),SQ.A],first:'A',next:'B'};
+const C61={id:61,col:COL.b,route:'B→A: 10 coins',rot:180,path:[...E(115),SQ.B],first:'B',next:'A'};
+function scene3(){clear();placed(C52);placed(C61);COINS={A:{v:90,st:'new'},B:{v:90,st:'new'}};BANK={v:200};links()}
+async function watch3(t){await t(700);
+ await arrive(52,t);COINS.A={v:90,st:'new'};set(52,{flag:['took 10 from A','y']});await t(900);set(52,{flag:null});
+ await arrive(61,t);COINS.B={v:90,st:'new'};set(61,{flag:['took 10 from B','y']});await t(900);set(61,{flag:null});
+ BANK={v:200};links();await t(600);await check(t);tsay('Tow car 52!');await tow(52,t,{stopAtCar:1})}
+function scene3b(){scene3();QUICK=1;tow(52,async()=>{},{stopAtCar:1});QUICK=0}
+function scene3c(){clear();placed({...C61});COINS={A:{v:100,st:'ok'},B:{v:90,st:'new'}};BANK={v:200};links();note(ticket(314,256))}
+// round 4: two drivers got tickets and try again
+const D52={id:52,col:COL.o,route:'A→B: 10 coins',rot:0,path:[...W(115),SQ.A],first:'A',next:'B'};
+const D64={id:64,col:COL.t,route:'B→A: 10 coins',rot:180,path:[...E(115),SQ.B],first:'B',next:'A'};
+function scene4(){clear();COINS={A:{v:100},B:{v:100}};BANK={v:200};
+ car({...D52,x:84,y:115,hold:[],want:null,flag:['ticket 1205','r']});car({...D64,x:316,y:115,hold:[],want:null,flag:['ticket 1205','r']});links()}
+// a car does its whole trip: first square, then the next, then leaves; coins move as it goes
+async function trip(id,t,from,to,qty=10){
+ const c=CARS[id];c.flag=null;const p=SQ[from],q=SQ[to];c.plate='';draw(id);
+ await move(id,p[0],p[1],null,1000,t);c.hold=[from];COINS[from]={v:COINS[from].v-qty,st:'new'};links();await t(500);
+ c.hold.push(to);links();await move(id,q[0],q[1],null,800,t);COINS[to]={v:COINS[to].v+qty,st:'new'};links();await t(500);
+ COINS[from].st='ok';COINS[to].st='ok';set(id,{flag:['saved ✓','g']});await t(700);
+ const a=c.rot*Math.PI/180;c.hold=[];c.flag=null;links();await move(id,q[0]+Math.cos(a)*330,q[1]+Math.sin(a)*330,null,1200,t);gone(id);
+}
+// the ending: same order for everyone (smaller letter first)
+function sceneEnd(){clear();sign('rule',322,6,92,['Road rule:','smaller letter','goes first','(A before B)'],'#23724a','#fff');links()}
+
+// ---------- the steps ----------
+// r: 0 = intro, 1-4 = rounds, 5 = the ending
+const STEPS=[
+{r:0,scene(){clear();links()},
+ say:`<b>Welcome to the junction!</b> Lots of cars want to use the same roads at the same time. In SQL Server, each car is a <b>transaction</b>: one job that changes some data. Each square in the middle is a <b>row</b>: one piece of data. Here the rows are bank accounts <b>A, B, C and D</b>.`},
+{r:0,scene(){clear();carAtStart({id:52,col:COL.o,route:'A→B',rot:0,path:[...W(115),SQ.A],first:'A',next:'B'});links()},
+ say:`Car 52 wants to move some coins from account <b>A</b> to account <b>B</b>. When a car drives onto a square, it <b>locks</b> that square 🔒. Nobody else can use it until the car has finished its <b>whole</b> trip. Press <b>Watch</b>.`,btn:'Watch car 52',
+ async watch(t){await t(300);await arrive(52,t);CARS[52].want=null;set(52,{flag:['locked A','y']});await t(900);set(52,{flag:null});CARS[52].want='B';await drain(t)},
+ after:`Car 52 locked A, then B, finished its trip, and let go of both squares. Nobody had to wait. Easy!`},
+{r:0,scene(){clear();placed({id:52,col:COL.o,route:'A→B',rot:0,path:[...W(115),SQ.A],first:'A'});carAtStart({id:61,col:COL.b,route:'A→D',rot:90,path:[...N(165),[165,40]],next:'A'});links()},
+ say:`Sometimes a car has to <b>wait</b>. Car 52 is using square A. Now car 61 also wants square A. Car 61 has to wait in a queue. Is that a problem?`,btn:'Watch the queue',
+ async watch(t){await t(300);await arrive(61,t,1100);await t(1400);CARS[52].want='B';await drain(t)},
+ after:`No problem at all! Car 52 finished, and then car 61 drove on. Waiting in a queue like this is called <b>blocking</b>. It <b>clears by itself</b>, because the first car always finishes.`},
+{r:0,scene(){clear();R1.slice(0,4).forEach(carAtStart);links()},
+ say:`Now watch these <b>four</b> cars. Each car takes one square, and then wants the next square. Look at the red arrows. An arrow means <b>“is waiting for”</b>.`,btn:'Watch the four cars',
+ async watch(t){await t(300);for(const id of LOOP){bg(arrive(id,t,1200));await t(450)}await t(1700);
+  for(const w of ['1 minute','1 hour','1 week!']){LOOP.forEach(id=>CARS[id].flag=[w,'r']);links();await t(1100)}},
+ after:`Stuck! Nobody can <b>ever</b> move. Each car waits for a square that the next car is holding, all the way round in a <b>circle</b>. A circle of waiting is called a <b>deadlock</b>. It <b>never</b> clears by itself.`},
+{r:0,scene(){clear();R1.slice(0,4).forEach(placed);links();$('tower').classList.add('blink')},
+ say:`That’s where <b>you</b> come in! You are the <b>Deadlock Monitor</b>, a little helper inside SQL Server. You live in the tower in the corner. Every <b>5 seconds</b> you look at the junction. When you find a circle, you call the <b>tow truck</b> for one car, so that everybody else can move again.`,next:'Next'},
+{r:0,scene(){clear();R1.slice(0,4).forEach(placed);links()},
+ say:`Why does this matter? The car you pick gets towed back to the start. <b>All its work is thrown away</b>, and its driver gets a ticket: <b>error 1205</b>. So you must find the right circle and pick the right car. Ready?`,next:'Start round 1'},
+
+// ---------- round 1: find the circle ----------
+{r:1,scene(){clear();R1.forEach(carAtStart);links()},
+ say:`<b>Round 1: Find the circle.</b> Six cars come to the junction. Watch where they get stuck. Remember: a red arrow means <b>“is waiting for”</b>.`,btn:'Watch the six cars',watch:watch1,
+ after:`Everybody is stuck. It’s time for your 5-second check. Let’s look closely.`},
+{r:1,scene:scene1,q:1,
+ ask:{say:`The Detective (from the Blocking game) always looks for the car that waits for <b>nobody</b>, because that car started the queue. Read the small signs under the cars. <b>Which car is waiting for nobody?</b>`,
+  opts:[
+   {t:'Car 52',stamp:'Look again',say:`Car 52 is waiting for car 61. Look at its sign. <b>Every</b> car here has a red arrow.`,async play(t){set(52,{ring:1});await t(1200)}},
+   {t:'Car 70',stamp:'Look again',say:`Car 70 is waiting for car 52. Look at its sign. <b>Every</b> car here has a red arrow.`,async play(t){set(70,{ring:1});await t(1200)}},
+   {t:'Nobody. Every car is waiting for someone.',ok:1,say:`${OK}Right!</span> Every single car is waiting for someone. In a circle there is <b>no first car</b>. That’s why the Detective’s trick doesn’t work here, and why SQL Server needs a Deadlock Monitor.`}]}},
+{r:1,scene:scene1,q:1,
+ ask:{multi:LOOP,say:`Now find the circle. Start at any car and follow its arrow to the next car. Keep going. When you come back to where you started, you have found the circle! <b>Tap every car that is in the circle.</b>`,
+  wrong:{70:`Car 70 is waiting for car 52, but no car is waiting for car 70. It is stuck <b>behind</b> the circle, not <b>in</b> it. Keep tapping!`,
+         66:`Car 66 is waiting for car 61, but no car is waiting for car 66. It is stuck <b>behind</b> the circle, not <b>in</b> it. Keep tapping!`},
+  stamp:'Not in the circle',
+  good:`${OK}You found it!</span> 52 waits for 61, 61 waits for 58, 58 waits for 73, and 73 waits for 52. Back to the start: a circle of <b>4 cars</b>. Cars 70 and 66 are only queuing <b>behind</b> the circle.`}},
+{r:1,scene(){scene1();hot(LOOP)},q:1,
+ ask:{taps:true,say:`Now pick <b>one car to tow away</b>. Tap it. (Good to know: all four cars in the circle have done the same small amount of work.)`,
+  cars:{...Object.fromEntries([70,66].map(id=>[id,{stamp:'Still stuck',say:`Oh no! Car ${id} was towed, but the circle is still there. Car ${id} was only waiting <b>behind</b> the circle, so towing it fixed nothing. And its driver lost their trip for no reason.`,
+    async play(t){tsay('Tow car '+id+'!');await tow(id,t);gone(id);towAway();await t(700);tsay('Still stuck…');LOOP.forEach(i=>CARS[i].flag=['still stuck','r']);links();await t(1200)}}])),
+   ...Object.fromEntries(LOOP.map(id=>[id,{ok:1,say:`${OK}Circle broken!</span> Car ${id} was towed back to the start of its trip. Now the car behind it can move, then the next one, until everyone has gone. When the cars in a circle are all equal, SQL Server simply picks one <b>at random</b>. In Round 2 they won’t be equal!`,
+    async play(t){tsay('Tow car '+id+'!');hot([]);await tow(id,t);gone(id);towAway();await t(500);tsay('');await drain(t)}}]))}}},
+{r:1,recap:`<h2>Round 1: Find the circle ✓</h2>
+<p><span class="c">Deadlock</span><span>A <b>circle</b> of waiting. Each one waits for the next one, all the way round. It never ends by itself.</span></p>
+<p><span class="c s">Blocking</span><span>A <b>queue</b>. The first one finishes, then the next one goes. It ends by itself.</span></p>
+<p><span class="c w">Look for</span><span>In a circle, <b>everyone</b> waits for someone. Cars stuck <b>behind</b> the circle are not in it, so towing them doesn’t help.</span></p>
+<p><span class="c good">In SQL Server</span><span>The <b>lock monitor</b> looks for circles every <b>5 seconds</b>. If it keeps finding them, it looks more often (down to 0.1 seconds). It picks one transaction in the circle as the <b>deadlock victim</b>.</span></p>
+<p><span class="c">Our words</span><span>“Tow truck” and “tower” are our words. “Deadlock”, “blocking” and “deadlock victim” are the real words.</span></p>`,
+ say:`<b>Round 1 done!</b> Here is what to remember.`,next:'Start round 2'},
+
+// ---------- round 2: who gets towed? ----------
+{r:2,scene(){clear();trail(55,-340,115,COL.p);carAtStart(BUS);carAtStart(TAXI);links()},
+ say:`<b>Round 2: Who gets towed?</b> A big bus is doing the <b>month-end job</b>: it adds interest to every account in the bank. It has already changed <b>40,000 accounts</b>! The coloured line behind it shows all the work it has done.`,btn:'Watch the bus',watch:watch2a,
+ after:`A circle of just two: the bus waits for car 63, and car 63 waits for the bus. Both have the same <b>NORMAL</b> badge on top.`},
+{r:2,scene:scene2a,q:1,
+ ask:{say:`Towing a car means <b>undoing everything</b> it did on this trip, one square at a time. <b>Which one should you tow?</b>`,
+  opts:[
+   {t:'The bus: 40,000 accounts to undo',stamp:'Huge undo',say:`Ouch! Undoing 40,000 accounts takes a <b>long, long</b> time, and the bus keeps its squares locked the whole time it reverses, so even more cars got stuck. And the month-end job now has to start again from the very beginning.`,
+    async play(t){tsay('Tow the bus!');await tow(55,t,{stopAtCar:1});
+     placed({id:90,col:COL.k,route:'A→C',rot:90,path:[...N(165),[165,40]],next:'A'});placed({id:91,col:COL.n,route:'A→D',rot:-90,path:[...S(165),[165,262]],next:'A'});
+     const c=CARS[55];c.hold=['A'];c.want=null;links();
+     const tw=$('tow');tw.style.transitionDuration=7000*PACE+'ms';tw.style.transform='translate(-246px,115px)';move(55,-160,115,null,7000);c.moving=1;
+     for(const n of ['36,000','30,000','22,000','14,000','7,000','1,000']){trailText(55,'undoing…|'+n+' left');trailTo(55,Math.max(-300,110-(36000-+n.replace(',',''))/36000*420),1150);[63,90,91].forEach(i=>CARS[i]&&(CARS[i].flag=[['waiting…','r'],['still waiting','r'],['so slow!','r']][Math.min(2,Math.floor(Math.random()*3))]));links();await t(1150)}
+     trailText(55,'all undone:|start again!');c.hold=[];links();await t(500);gone(55);towAway();await drain(t)}},
+   {t:'Car 63: 1 account to undo',ok:1,say:`${OK}Smart!</span> Car 63 had only 1 square to undo, so it was quick, and the bus carried on with its big job. SQL Server does the same thing: it tows the transaction that is <b>cheapest to undo</b>. It measures this by how much the transaction has written in the <b>log</b>, SQL Server’s notebook of changes.`,
+    async play(t){tsay('Tow car 63!');await tow(63,t,{ms:1000});gone(63);towAway();await t(400);tsay('');await drain(t)}}]}},
+{r:2,scene:scene2b,q:1,
+ ask:{say:`A new circle! A street sweeper is cleaning out old rows at night (a <b>purge</b> job). It has a <b>LOW</b> badge. Car 63 has a <b>NORMAL</b> badge. The sweeper has done <b>much more</b> work. <b>Who gets towed?</b>`,
+  opts:[
+   {t:'Car 63: NORMAL badge, little work',stamp:'Badge first',say:`Not this time! The Monitor always looks at the <b>badges first</b>. The car with the lower badge gets towed, even if it has done more work. Someone gave the sweeper a LOW badge on purpose. It means: “Tow me first. I can try again later.”`,
+    async play(t){set(81,{ring:1});await t(1200)}},
+   {t:'The sweeper: LOW badge, lots of work',ok:1,say:`${OK}Yes!</span> Badges come first. The real name of the badge is <b>DEADLOCK_PRIORITY</b>. LOW means −5, NORMAL means 0 and HIGH means 5 (any number from −10 to 10 works too). Only when two badges are the <b>same</b> does the Monitor look at who is cheapest to undo.`,
+    async play(t){tsay('Tow the sweeper!');await tow(81,t,{ms:2400});$('trails').innerHTML='';gone(81);towAway();await t(400);tsay('');await drain(t)}}]}},
+{r:2,scene:scene2c,q:1,
+ ask:{say:`Last one. Car 52 and car 61 are in a circle. Their badges are the <b>same</b> (NORMAL). They have done the <b>same</b> amount of work (1 square each). <b>Who gets towed?</b>`,
+  opts:[
+   {t:'Car 52',stamp:'It’s a tie',say:`There is no rule that makes car 52 the one. Same badge and same work is a <b>tie</b>, so SQL Server picks the victim <b>at random</b>, like flipping a coin.`},
+   {t:'Car 61',stamp:'It’s a tie',say:`There is no rule that makes car 61 the one. Same badge and same work is a <b>tie</b>, so SQL Server picks the victim <b>at random</b>, like flipping a coin.`},
+   {t:'The Monitor picks one at random',ok:1,say:`${OK}Right!</span> Same badge and same work means a <b>coin flip</b>. This time car 61 lost. One more thing: a car that is <b>already reversing</b> (rolling back) is never picked.`,
+    async play(t){$('coinG').innerHTML=`<g id="coin" class="spin" transform="translate(200 40)">${C(0,0,22,'#f2b632')}${C(0,0,15,'#e09a14')}${T(0,5,13,'#141210','?')}</g>`;await t(2000);$('coinG').innerHTML=`<g transform="translate(200 40)">${C(0,0,22,'#f2b632')}${C(0,0,15,'#e09a14')}${T(0,5,13,'#141210','61')}</g>`;await t(700);tsay('Tow car 61!');await tow(61,t,{ms:1000});gone(61);towAway();await t(300);tsay('');await drain(t)}}]}},
+{r:2,recap:`<h2>Round 2: Who gets towed? ✓</h2>
+<p><span class="c">1st</span><span><b>Lowest badge</b> gets towed. The badge is <code>DEADLOCK_PRIORITY</code>: LOW (−5), NORMAL (0, the normal one), HIGH (5), or any number from −10 to 10.</span></p>
+<p><span class="c">2nd</span><span>Same badge? Then the one that is <b>cheapest to undo</b> (it has written the least in the log).</span></p>
+<p><span class="c">3rd</span><span>Same badge and same work? <b>Random.</b> And a transaction that is already rolling back is never picked.</span></p>
+<p><span class="c good">Good</span><span>Give jobs that can easily try again (like a nightly purge) a LOW badge, so your customers’ transactions win.</span></p>
+<p><span class="c bad">Bad</span><span>A LOW badge on a <b>big</b> job means lots of work gets thrown away, and the job has to do it all again.</span></p>
+<pre>SET DEADLOCK_PRIORITY LOW;   -- "tow me first"
+-- ... the purge job's work ...</pre>`,
+ say:`<b>Round 2 done!</b> These are the Monitor’s rules, in order.`,next:'Start round 3'},
+
+// ---------- round 3: the ticket (error 1205) ----------
+{r:3,scene(){clear();carAtStart(C52);carAtStart(C61);COINS={A:{v:100},B:{v:100}};BANK={v:200};links()},
+ say:`<b>Round 3: The ticket.</b> Now look at the <b>coins</b>. Accounts A and B both start with 100 coins. Car 52 wants to move 10 coins from A to B. Car 61 wants to move 10 coins from B to A. Orange numbers are changes that are <b>not finished yet</b>.`,btn:'Watch the coins',watch:watch3,
+ after:`A circle again! You picked car 52 to tow. But wait: car 52 <b>already took 10 coins out of account A</b>…`},
+{r:3,scene:scene3b,q:1,
+ ask:{say:`<b>How far back should the tow truck pull car 52?</b>`,
+  opts:[
+   {t:'Just one step back',stamp:'Coins vanished',say:`Uh-oh! 10 coins left account A, but they never got to account B. They simply <b>disappeared</b>: the bank now has 190 coins instead of 200. A trip must happen <b>completely</b>, or <b>not at all</b>.`,
+    async play(t){await pull(52,t,{to:[60,115],ms:1200});COINS.A={v:90,st:'bad'};BANK={v:190};links();
+     $('coinG').insertAdjacentHTML('beforeend',`<g class="pop" transform="translate(200 62)">${R(-46,-11,92,22,'#c8371e',11)}${T(0,4,11,'#fff','10 coins gone!')}</g>`);await t(1400)}},
+   {t:'All the way back to the start of its trip',ok:1,say:`${OK}Correct!</span> The <b>whole</b> trip is undone, so account A gets its 10 coins back and the bank still has 200. SQL Server always <b>rolls back the whole transaction</b>, not just the last step. Nothing is left half done.`,
+    async play(t){await pull(52,t);COINS.A={v:100,st:'ok'};links();gone(52);towAway();await t(900)}}]}},
+{r:3,scene:scene3c,q:1,
+ ask:{say:`The tow truck gives car 52’s driver a ticket: <b>error 1205</b>. The driver is the <b>app</b>: the program the customer is using to send the coins. <b>What should the app do with the ticket?</b>`,
+  opts:[
+   {t:'Ignore it, and tell the customer: “Coins sent!”',stamp:'Lost transfer',say:`The customer thinks the coins were sent, but they never were: account A still has all its 100 coins. If an app ignores error 1205, nobody finds out that the trip was undone.`,
+    async play(t){note(phone(345,262,'✓ Coins sent!','#23724a'));await t(900);set(61,{flag:null});COINS.A={v:100,st:'bad'};links();await t(1000)}},
+   {t:'Read it: the coins were NOT sent, so do something about it',ok:1,say:`${OK}Yes!</span> Error 1205 means: “Your transaction was picked as the <b>deadlock victim</b>. All of it was undone. Run it again.” The app must notice this. In Round 4 you will decide how to try again.`}]}},
+{r:3,scene:scene3c,q:1,
+ ask:{say:`And what happens to <b>car 61</b>, the other car in the circle?`,
+  opts:[
+   {t:'It gets a ticket too',stamp:'Not towed',say:`Only <b>one</b> car gets towed to break the circle. Car 61 keeps everything it did. It gets no ticket.`},
+   {t:'It has to start its trip again',stamp:'Not towed',say:`Only the towed car starts again. Car 61 keeps everything it did and simply carries on.`},
+   {t:'It just drives on. It only had to wait a little.',ok:1,say:`${OK}Right!</span> Car 61 was <b>never towed</b>. It waited a few seconds, then finished its trip: B went down to 90 and A went up to 110. No error, nothing lost, still 200 coins in total.`,
+    async play(t){note('');const c=CARS[61];c.hold.push('A');c.want=null;links();await move(61,165,115,null,900,t);COINS.A={v:110,st:'new'};links();await t(600);COINS.A.st='ok';COINS.B.st='ok';set(61,{flag:['saved ✓','g']});await t(900);c.hold=[];c.flag=null;links();await move(61,-200,115,null,1300,t);gone(61)}}]}},
+{r:3,recap:`<h2>Round 3: The ticket ✓</h2>
+<p><span class="c bad">Error 1205</span><span>The victim’s batch stops, its <b>whole transaction</b> is rolled back, and its locks are let go. The app gets this message:</span></p>
+<pre>Msg 1205, Level 13
+Transaction (Process ID 52) was deadlocked on lock
+resources with another process and has been chosen
+as the deadlock victim. Rerun the transaction.</pre>
+<p><span class="c good">The winner</span><span>Just waits a little, then carries on. It gets no error.</span></p>
+<p><span class="c w">The app</span><span>Must <b>check for error 1205</b>. If it ignores it, the customer may think something worked when it didn’t.</span></p>
+<p><span class="c">Our words</span><span>“Ticket” is our word. Error 1205, deadlock victim and rollback are the real words.</span></p>`,
+ say:`<b>Round 3 done!</b> This is what error 1205 really does.`,next:'Start round 4'},
+
+// ---------- round 4: try again ----------
+{r:4,scene:scene4,q:1,
+ ask:{say:`<b>Round 4: Try again.</b> Two drivers got tickets: car 52 (A to B) and car 64 (B to A). Both apps want to send the coins again. <b>How should an app try again?</b>`,
+  opts:[
+   {t:'Try again right now',stamp:'Same jam again',say:`Both apps tried again at the very same moment, so the two cars got stuck in the same circle again! Trying again <b>straight away</b> often runs right back into the same jam.`,
+    async play(t){set(52,{flag:null});set(64,{flag:null});const a=CARS[52],b=CARS[64];
+     a.plate='';b.plate='';bg(move(52,165,115,null,1000,t));await move(64,235,115,null,1000,t);a.plate=b.plate=null;a.hold=['A'];b.hold=['B'];COINS={A:{v:90,st:'new'},B:{v:90,st:'new'}};a.want='B';b.want='A';links();await t(900);hot([52,64]);await t(800)}},
+   {t:'Redo only the missing step: add 10 coins to B',stamp:'Coins from nowhere',say:`Remember: the <b>whole</b> trip was undone, so account A still has its 10 coins. Adding 10 coins to B makes 10 coins appear <b>from nowhere</b>: now the bank has 210! Always run the <b>whole</b> trip again.`,
+    async play(t){set(52,{flag:null});CARS[52].plate='';await move(52,235,115,null,1400,t);CARS[52].hold=['B'];COINS.B={v:110,st:'bad'};BANK={v:210};links();await t(1300)}},
+   {t:'Tell the customer: “Sorry, it failed”',stamp:'Annoyed customer',say:`Now the customer has to press “Send” again by hand. A deadlock is only a short traffic jam, so the app could simply have tried again for them.`,
+    async play(t){note(phone(345,262,'Sorry, it failed','#c8371e'));await t(1400)}},
+   {t:'Wait a random 1 to 3 seconds, then redo the whole trip',ok:1,say:`${OK}Perfect!</span> Each app waited a <b>random</b> amount of time, so the cars came at different moments. No circle this time, and both coin transfers worked. The bank still has 200 coins.`,
+    async play(t){set(52,{flag:['waits 1 s','y']});set(64,{flag:['waits 3 s','y']});await t(1300);
+     await trip(52,t,'A','B');set(64,{flag:null});await trip(64,t,'B','A');await t(400)}}]}},
+{r:4,scene(){clear();COINS={A:{v:100},B:{v:100}};BANK={v:200};car({id:77,col:COL.k,route:'A→B: 500',rot:0,x:92,y:115,flag:['not enough coins','r']});links()},q:1,
+ ask:{say:`One more rule. Car 77 wants to send <b>500</b> coins, but account A only has 100. It gets a different error: “not enough coins”. <b>Which errors should an app try again?</b>`,
+  opts:[
+   {t:'Every error',stamp:'Never ends',say:`Some errors <b>never go away</b>. “Not enough coins” will fail every single time, so the app would keep trying forever. Only try again for errors that can go away by themselves, like 1205.`,
+    async play(t){for(let i=1;i<=7;i++){set(77,{flag:[`try ${i}: not enough`,'r']});await t(i<3?700:350)}set(77,{flag:['try 8… 9… 10…','r']});await t(700)}},
+   {t:'Only error 1205, and only a few times (for example 3)',ok:1,say:`${OK}Right!</span> Error 1205 is the deadlock ticket, so trying again has a good chance of working. And the app should <b>stop after a few tries</b> (for example 3) and then tell the customer, just in case.`}]}},
+{r:4,recap:`<h2>Round 4: Try again ✓</h2>
+<p><span class="c good">Do</span><span>Catch error <b>1205</b>, wait a <b>short random</b> time (Microsoft’s example: 1 to 3 seconds), then run the <b>whole transaction</b> again. Stop after a few tries.</span></p>
+<p><span class="c bad">Don’t</span><span>Retry at once, retry only the last statement, retry every kind of error, or retry forever.</span></p>
+<pre>DECLARE @try int = 1, @wait char(8);
+WHILE @try &lt;= 3
+BEGIN
+  BEGIN TRY
+    BEGIN TRAN;
+      UPDATE dbo.Accounts SET Coins -= 10 WHERE Id = 'A';
+      UPDATE dbo.Accounts SET Coins += 10 WHERE Id = 'B';
+    COMMIT;
+    BREAK;                               -- it worked
+  END TRY
+  BEGIN CATCH
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;
+    IF ERROR_NUMBER() &lt;&gt; 1205 OR @try = 3
+      THROW;                             -- not a deadlock, or the 3rd try: give up
+    SET @try += 1;
+    SET @wait = '00:00:0' + CAST(1 + ABS(CHECKSUM(NEWID())) % 3 AS char(1));
+    WAITFOR DELAY @wait;                 -- wait 1, 2 or 3 seconds
+  END CATCH
+END</pre>
+<p><span class="c">Note</span><span>Most apps do the same thing in their own code (C#, Java, Python…), not in T-SQL.</span></p>`,
+ say:`<b>Round 4 done!</b> Here is a retry written in T-SQL.`,next:'One last thing'},
+
+// ---------- the ending: the real fix ----------
+{r:5,scene(){sceneEnd();carAtStart({id:52,col:COL.o,route:'A→B',rot:0,path:[...W(115),SQ.A],first:'A',next:'B'});carAtStart({id:61,col:COL.b,route:'B→A',rot:90,path:[...N(165),[165,40]],next:'A'});
+  carAtStart({id:58,col:COL.p,route:'C→D',rot:180,path:[...E(185),SQ.C],first:'C',next:'D'});carAtStart({id:73,col:COL.t,route:'D→C',rot:-90,path:[...S(235),[235,262]],next:'C'});links()},
+ say:`<b>The real fix.</b> Trying again is like a seatbelt: it helps <b>after</b> a crash. Can we stop the circle from forming at all? New road rule: <b>every car takes the smaller letter first</b>. Car 61 goes from B to A, so now it must take <b>A first</b>, too.`,btn:'Watch the new rule',
+ async watch(t){await t(300);
+  bg(arrive(52,t,1100));await t(500);await arrive(61,t,1100);await t(900);
+  set(61,{flag:['just a queue','y']});await t(900);set(61,{flag:null});
+  CARS[52].want='B';await drain(t,[61]);
+  // 61 takes A, then turns to B
+  const c=CARS[61];c.plate='';c.hold=['A'];c.want=null;links();await move(61,165,115,null,900,t);await move(61,165,115,0,500,t);c.hold=['A','B'];links();await move(61,235,115,null,800,t);set(61,{flag:['done ✓','g']});await t(600);c.hold=[];c.flag=null;links();await move(61,600,115,null,1300,t);gone(61);
+  $('stamp').textContent='No circle';$('stamp').className='on ok';await t(1300);$('stamp').className='';
+  bg(arrive(58,t,1100));await t(500);await arrive(73,t,1100);await t(700);set(73,{flag:['just a queue','y']});await t(800);set(73,{flag:null});
+  CARS[58].want='D';await drain(t,[73]);
+  const d=CARS[73];d.plate='';d.hold=['C'];d.want=null;links();await move(73,235,185,null,900,t);await move(73,235,185,-180,500,t);d.hold=['C','D'];links();await move(73,165,185,null,800,t);set(73,{flag:['done ✓','g']});await t(600);d.hold=[];d.flag=null;links();await move(73,-200,185,null,1300,t);gone(73);
+  $('stamp').textContent='No circle again';$('stamp').className='on ok';await t(1200)},
+ after:`<b>No circle, not even once!</b> Cars 61 and 73 still had to wait a moment, but that was only a short queue, and a queue clears by itself. When every transaction locks rows <b>in the same order</b>, a circle can’t form.`,next:'See your score'},
+{r:5,final:1}
+];
+const QS=STEPS.filter(s=>s.q).length;
+
+// ---------- playing ----------
+let I=0,firstWrong={},scored={},found=new Set(),busy=0,lastPlay=null;
+const say=(h,c='')=>{const e=$('say');e.className=c;e.innerHTML=h;e.getBoundingClientRect();e.classList.add('in')};
+const ROUNDS=[['Round 1','Circle'],['Round 2','Who?'],['Round 3','Ticket'],['Round 4','Retry']];
+function picker(){
+ const r=STEPS[I].r,doneR=new Set(STEPS.filter((s,k)=>s.recap&&k<I||s.recap&&k===I).map(s=>s.r));
+ $('pick').innerHTML=ROUNDS.map(([a,b],k)=>`<button data-r="${k+1}" class="${r===k+1?'now':doneR.has(k+1)?'done':''}">${a}<small>${b}</small></button>`).join('');
+ $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>go(STEPS.findIndex(s=>s.r==b.dataset.r)));
+}
+function opts(list){const o=$('opts');if(!list){o.hidden=true;o.innerHTML='';return}o.hidden=false;o.innerHTML='';list.forEach((x,k)=>{const b=document.createElement('button');b.innerHTML=x.t;b.onclick=()=>answer(x);o.append(b)})}
+function nextBtn(label,fn,tap){const n=$('next');n.textContent=label;n.disabled=!fn;n.className=tap?'tap':'';n.onclick=fn||null}
+function picks(ids){document.querySelectorAll('.car').forEach(g=>g.classList.remove('pick'));(ids||[]).forEach(id=>$('c'+id)?.classList.add('pick'))}
+function go(i){
+ stop();I=Math.max(0,Math.min(STEPS.length-1,i));const s=STEPS[I];busy=0;lastPlay=null;found=new Set();
+ $('main').className=(I===0?'start ':'')+(s.recap||s.final?'end':'');
+ $('again').hidden=true;$('back').disabled=I===0;opts(null);$('recap').innerHTML='';
+ if(s.final)return final();
+ if(s.recap){clear();$('recap').innerHTML=s.recap;say(s.say);nextBtn(s.next,()=>go(I+1));picker();return}
+ s.scene();picks();
+ if(s.watch){say(s.say);nextBtn(s.btn||'Watch',()=>watch())}
+ else if(s.ask)ask();
+ else{say(s.say);nextBtn(s.next||'Next',()=>go(I+1))}
+ picker();
+}
+async function watch(again){
+ const s=STEPS[I];busy=1;$('again').hidden=true;nextBtn(s.btn||'Watch',null);say(s.say,'watch');
+ try{await s.watch(mkT())}catch(e){if(e!=='stop')throw e;return}
+ busy=0;say(s.after);$('again').hidden=false;$('again').onclick=()=>{s.scene();watch(1)};nextBtn(s.next||'Next',()=>go(I+1));
+}
+function ask(){
+ const s=STEPS[I],a=s.ask;$('main').classList.add('asking');say(a.say);
+ if(a.opts){opts(a.opts);nextBtn('Pick an answer',null,1)}
+ else{picks(Object.keys(a.cars||{}).concat(a.multi||[]).concat(Object.keys(a.wrong||{})));nextBtn('Tap a car',null,1)}
+}
+function tap(id){
+ const s=STEPS[I];if(busy||!s.ask||!$('c'+id)?.classList.contains('pick'))return;
+ const a=s.ask;
+ if(a.cars&&a.cars[id])return answer(a.cars[id]);
+ if(a.multi){
+  if(a.multi.includes(id)){if(found.has(id))return;found.add(id);$('stamp').className='';$('stage').className='';set(id,{ring:1});
+   if(found.size===a.multi.length){picks();hot(a.multi);done(a.good)}else say(`${Y}${found.size} of ${a.multi.length}</span> Good! Keep following the arrows. Which car is next?`);return}
+  if(a.wrong[id]){firstWrong[I]=1;stampIt(a.stamp);shakeCar(id);say(a.wrong[id],'bad')}
+ }
+}
+function stampIt(t){const s=$('stamp');s.textContent=t;s.className='';s.getBoundingClientRect();s.className='on';const st=$('stage');st.className='';st.getBoundingClientRect();st.className='bad quake'}
+function shakeCar(id){const g=$('c'+id);if(!g)return;g.classList.remove('shake');g.getBoundingClientRect();g.classList.add('shake')}
+function done(h){if(!firstWrong[I])scored[I]=1;$('stamp').className='';$('stage').className='';say(h,'good');$('main').classList.remove('asking');nextBtn(STEPS[I].next||'Next',()=>go(I+1))}
+async function answer(o){
+ if(busy)return;busy=1;opts(null);picks();$('stamp').className='';nextBtn('Watch…',null);
+ lastPlay=o;
+ try{if(o.play)await o.play(mkT())}catch(e){if(e!=='stop')throw e;return}
+ busy=0;
+ if(o.ok){done(o.say)}
+ else{firstWrong[I]=1;stampIt(o.stamp);say(o.say,'bad');nextBtn('Try again',()=>go(I))}
+ if(o.play){$('again').hidden=false;$('again').onclick=replay}
+}
+async function replay(){const s=STEPS[I],o=lastPlay;if(!o||busy)return;const keep=$('say').innerHTML,cls=$('say').className,st=$('stamp').className;busy=1;s.scene();picks();$('stamp').className='';$('again').hidden=true;
+ const n=$('next'),lab=n.textContent,fn=n.onclick;nextBtn(lab,null);
+ try{await o.play(mkT())}catch(e){if(e!=='stop')throw e;return}busy=0;$('again').hidden=false;if(!o.ok)stampIt(o.stamp);n.disabled=false;n.onclick=fn}
+function final(){
+ clear();const n=Object.keys(scored).length;
+ $('recap').innerHTML=`<h2>Shift over, Deadlock Monitor!</h2>
+<p><span class="c good">Score</span><span class="big">${n} out of ${QS} right on the first try</span></p>
+<p><span class="c">Round 1</span><span>A deadlock is a <b>circle</b> of waiting. Find who is <b>in</b> the circle, not just stuck behind it.</span></p>
+<p><span class="c">Round 2</span><span>Lowest <b>DEADLOCK_PRIORITY</b> loses. Same priority? The one <b>cheapest to roll back</b>. Still a tie? Random.</span></p>
+<p><span class="c">Round 3</span><span><b>Error 1205</b>: the victim’s whole transaction is undone. The winner carries on.</span></p>
+<p><span class="c">Round 4</span><span>Retry <b>only 1205</b>, after a short <b>random</b> wait, the <b>whole</b> transaction, a few times at most.</span></p>
+<p><span class="c">The fix</span><span>Lock rows <b>in the same order</b> everywhere. Also: keep transactions short, and add good indexes so queries touch fewer rows.</span></p>
+<p><span class="c s">Find them</span><span>SQL Server writes every deadlock down for you: the built-in <code>system_health</code> session keeps an <code>xml_deadlock_report</code> (a deadlock graph). Free tools like <code>sp_BlitzLock</code> read it.</span></p>`;
+ say(`<b>Well done!</b> You found circles, picked victims, read tickets and fixed the road rules.`,'good');
+ nextBtn('Play again',()=>{firstWrong={};scored={};go(0)});picker();
+}
+$('top').onclick=()=>{firstWrong={};scored={};go(0)};
+$('back').onclick=()=>go(I-1);
+go(0);fit();
+}
+</script>
+<!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

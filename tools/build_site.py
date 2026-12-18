@@ -30,6 +30,7 @@ GAMES = [
     ('lock-manager', 'You are the Lock Manager', 'Grant or wait? 4 rounds, 17 decisions.'),
     ('lock-escalation', 'What is lock escalation?', 'Thousands of small locks turn into one big one.'),
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
+    ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
 ]
 
 # ---------- the street page ----------

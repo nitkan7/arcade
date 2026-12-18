@@ -4,7 +4,7 @@ build_site.py runs this file and turns `main` into index.html. Edit the cards, t
 ("Opening next on the street") and the street drawing here.
 """
 import json
-ART={'lm':'lock-manager/','le':'lock-escalation/','lp':'purge/'}  # card links: each game's folder
+ART={'lm':'lock-manager/','le':'lock-escalation/','lp':'purge/','bd':'blocking/'}  # card links: each game's folder
 R=lambda x,y,w,h,f,r=0:f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f}"></rect>'
 P=lambda d,f:f'<path d="{d}" fill="{f}"></path>'
 L=lambda d,c,w:f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"></path>'
@@ -75,6 +75,11 @@ art1=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; widt
 q=''
 for i,x in enumerate((228,290,352,414)): q+=R(x,118,48,60,'#1d5bb8',8)+C(x+17,142,3.6,'#fff')+C(x+32,142,3.6,'#fff')+L(f'M{x+16} 160H{x+33}','#fff',3.5)
 art2=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#8fd0ee")}{C(470,56,28,"#ffd02e")}{R(0,178,540,42,"#6b6f7a")}{R(0,178,540,6,"#9a9ea8")}{R(26,28,176,150,"#c8371e",8)}{lock(66,48,4)}{C(258,62,30,"#fff")}<circle cx="258" cy="62" r="30" fill="none" stroke="#141210" stroke-width="5"></circle>{L("M258 62V42M258 62H244","#141210",5)}{q}</svg>'
+# art 3: a detective’s cork board, three sessions joined by red yarn; the magnifier sits on 55, so it doesn’t give the answer away
+def pola(x,n,c):
+    return R(x-44+3,58+4,88,96,'#7a5230',3)+R(x-44,58,88,96,'#fbf8f1',3)+R(x-38,64,76,52,c,2)+C(x,86,14,'#e7ab80')+T(x,144,26,'#141210',n)+C(x,58,6,'#c8371e')
+y=lambda a,b:L(f'M{a} 104Q{(a+b)/2} 118 {b} 104','#b3121f',5)+P(f'M{b} 104l14 -8v16z','#b3121f')
+art3=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#c8955c")}{"".join(C((i*61)%540,(i*37)%220,2,"#a8743f") for i in range(40))}{y(406,330)}{y(232,156)}{pola(450,"61","#d6ebf2")}{pola(276,"55","#f3d9d2")}{pola(102,"52","#cfe6dc")}<circle cx="292" cy="92" r="40" fill="#ffffff" fill-opacity=".3" stroke="#141210" stroke-width="9"></circle>{L("M320 120L352 152","#141210",15)}{R(330,176,190,30,"#141210",6)}{T(425,197,17,"#ffe27a","Who started it?")}</svg>'
 F="'Schibsted Grotesk', system-ui, sans-serif"
 def card(href,art,kind,title,text,btn):
     return f'''<a href="{href}" style="display: flex; flex-direction: column; background: #ffffff; border-radius: 10px; overflow: hidden; color: #141210; text-decoration: none">
@@ -134,6 +139,13 @@ body{{margin:0}}
 {street_live}
 </div>
 <main style="{W}; padding-top: 48px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 56px">
+<section id="play">
+<h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">More games</h2>
+<p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Same kitchen, a new job.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px">
+{card(ART['bd'],art3,'','Blocking: you’re the Detective','Everyone is stuck. Find the session that started it, then find out why it won’t let go.','Play it')}
+</div>
+</section>
 <section id="watch">
 <h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">Watch how it works</h2>
 <p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Click through one idea at a time.</p>

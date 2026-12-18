@@ -120,6 +120,18 @@ button:hover{opacity:.85}button:focus-visible{outline:3px solid var(--bt);outlin
 small{display:block;color:var(--soft);font-size:13px;line-height:1.3}
 @media(max-width:560px){#say{min-height:118px}button{padding:0 11px;font-size:15px}}
 </style>
+<style>
+/* the same bright text box as the Lock Manager: yellow = read or question, green = right or working, red = wrong or bad, white = watch */
+#say{background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say .c{font-size:inherit;line-height:1.25;padding:0 7px;white-space:nowrap}
+#say .c:not(.a,.b,.good,.bad){background:#141210;color:#fff}
+.c.a{background:#c8371e;color:#fff}.c.b{background:#1d5bb8;color:#fff}
+button.yes,#yes{background:#23724a;border-color:#23724a;color:#fff}button.no,#no{background:#f2b632;border-color:#f2b632;color:#141210}
+@media (prefers-reduced-motion:reduce){#say.in{animation:none}}
+</style>
 <section id="foot"><nav id="nav"></nav></section>
 <div id="low"><small>Made-up story. Simplified: one index, default locking, no optimized locking, lock counts approximate.</small></div>
 <style>
@@ -144,7 +156,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <script>
 {
 const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)');
-const IX='<b>IX</b>',X='<b>X</b>',Z='Everyone is asleep',G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ';
+const IX='<span class="c a">IX</span>',X='<span class="c a">X</span>',CIX='<span class="c b">IX</span>',Z='Everyone is asleep',G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ';
 // what each lock is and why it matters, shown whenever it is on screen: [badge, colour class, text]
 const W={
  ix:['IX','','<b>Intent Exclusive.</b> “I’m changing something inside.” Others can still change other rows.'],
@@ -156,26 +168,27 @@ const W={
 };
 // keys: KEY locks held by the purge, 50 rows per page. gone: pages already emptied. m: minutes after midnight. next: state to go to.
 const stuckNow={x:1,gone:3,want:1,wait:1,m:545};
+const pop=k=>{const e=$('say');e.className=k||'';void e.offsetWidth;e.classList.add('in')};
 const S={
  start:{m:120,tb:Z,say:'A nightly purge hasn’t run for three months, so tonight it has 30 million old rows to delete. Watch <b>lock escalation</b> turn that into a bad morning.',go:'Start the purge',next:'ix'},
  ix:{m:120,ix:1,pg:1,tb:Z,why:['ix'],say:`Before touching a row, the purge puts an ${IX} lock on the table and on the page.`,next:'keys'},
  keys:{m:120,ix:1,keys:4900,tb:Z,why:['ix','xk'],say:`Then every row it deletes gets an ${X} lock. The locks pile up, and the limit is close…`,next:'esc'},
  esc:{m:120,ix:1,keys:6100,esc:1,hey:1,tb:Z,why:['xt'],say:`<b>This is lock escalation.</b> Thousands of small locks became one ${X} on the whole table.`,tip:G+'One lock needs far less memory.',next:'hours'},
  hours:{m:390,x:1,gone:2,tb:'Still asleep',why:['xt'],say:'Hours go by. The whole table is locked, even the new orders. Nobody notices, because nobody is shopping.',next:'ask'},
- ask:{m:540,x:1,gone:3,want:1,tb:'First order of the day',why:['xt'],say:`Checkout wants to add a brand-new row, so it asks for an ${IX} on the table. Does it get it?`,ask:[['Yes, it’s a new row','Surprise!'],['No, there’s an X','Exactly!']],next:'stuck'},
+ ask:{m:540,x:1,gone:3,want:1,tb:'First order of the day',why:['xt'],say:`Checkout wants to add a brand-new row, so it asks for an ${CIX} on the table. Does it get it?`,ask:[['Yes, it’s a new row','Surprise!'],['No, there’s an X','Exactly!']],next:'stuck'},
  stuck:{m:540,to:545,x:1,gone:3,want:1,wait:1,why:['xt','cx'],say:'Checkout has to wait, and so does every order after it.',tip:B+'Lock escalation blocks everyone else.',go:'Phone is ringing…',next:'now'},
  now:{...stuckNow,why:['xt','cx'],say:'The purge still has 4 million rows to go. What do you do right now?',menu:{wait:'Wait for it',kill:'Kill the purge',off:'Turn escalation off',tom:'Purge in small batches'}},
  wait:{...stuckNow,to:610,done:1,why:['xt'],from:'now',say:'At this speed it finishes at 10:10. A painful hour, but it does end.',tip:'Boring, but today it’s probably the least bad choice.'},
- kill:{...stuckNow,to:720,roll:1,why:['xt','cx'],from:'now',say:`Kill means undo. All 26 million rows go back, and the ${X} stays until that’s done.`,tip:'That can take longer than the delete did.'},
- off:{...stuckNow,sch:1,why:['xt','sm'],from:'now',say:'Too late for today: that’s an ALTER TABLE, so it just joins the queue.',tip:'And next time, 30 million row locks could eat 3 GB of memory or more.'},
+ kill:{mood:'bad',...stuckNow,to:720,roll:1,why:['xt','cx'],from:'now',say:`Kill means undo. All 26 million rows go back, and the ${X} stays until that’s done.`,tip:'That can take longer than the delete did.'},
+ off:{mood:'bad',...stuckNow,sch:1,why:['xt','sm'],from:'now',say:'Too late for today: that’s an ALTER TABLE, so it just joins the queue.',tip:'And next time, 30 million row locks could eat 3 GB of memory or more.'},
  tom:{...stuckNow,why:['xt','cx'],from:'now',say:'Great idea, wrong day. This purge is already one huge delete, and you can’t split it halfway.',tip:'Keep that thought for next time.'},
  future:{m:900,gone:4,ta:'Over, finally',tb:'Back to normal',say:'That afternoon, you plan ahead. Two things can save you next time.',menu:{b1:'1. Small batches',a1:'2. Turn on ADR'}},
- b1:{m:120,batch:1,b0:1,tb:Z,why:['ix','xk'],say:'Same 30 million rows, but 2,000 at a time. Every commit frees the locks, about every two seconds.',tip:'We never reach the limit, so no lock escalation.',go:'And in the morning?',next:'b2'},
- b2:{m:540,batch:1,shop:1,gone:3,b0:12851,why:['ix','ok'],say:`9:00, and the purge is still running. Checkout asks for its ${IX}… and gets it.`,next:'b3'},
- b3:{m:540,to:545,batch:1,shop:1,gone:3,b0:12851,why:['ix','ok'],from:'future',say:'The phone doesn’t ring. Want to stop the purge anyway? You’d undo one batch, not 26 million rows.',tip:'Small batches prevent lock escalation.'},
+ b1:{mood:'good',m:120,batch:1,b0:1,tb:Z,why:['ix','xk'],say:'Same 30 million rows, but 2,000 at a time. Every commit frees the locks, about every two seconds.',tip:'We never reach the limit, so no lock escalation.',go:'And in the morning?',next:'b2'},
+ b2:{mood:'good',m:540,batch:1,shop:1,gone:3,b0:12851,why:['ix','ok'],say:`9:00, and the purge is still running. Checkout asks for its ${CIX}… and gets it.`,next:'b3'},
+ b3:{mood:'good',m:540,to:545,batch:1,shop:1,gone:3,b0:12851,why:['ix','ok'],from:'future',say:'The phone doesn’t ring. Want to stop the purge anyway? You’d undo one batch, not 26 million rows.',tip:'Small batches prevent lock escalation.'},
  a1:{m:120,adr1:1,ix:1,keys:6100,esc:1,hey:1,tb:Z,why:['xt'],say:'<b>ADR</b> is Accelerated Database Recovery. It makes undo very fast. But it’s still one huge delete, so…',tip:'Lock escalation still happens.',go:'And in the morning?',next:'a2'},
- a2:{m:540,to:545,x:1,gone:3,want:1,wait:1,why:['xt','cx'],say:'Checkout is stuck again. But this time, killing the purge is a real option.',go:'Kill the purge',next:'a3'},
- a3:{...stuckNow,to:547,done:1,adr:1,why:['xt'],from:'future',say:'Undone in moments. The lock is gone and checkout is back. The price: all 26 million rows are back too.',tip:'ADR doesn’t prevent lock escalation. It gets you out fast.'},
+ a2:{mood:'bad',m:540,to:545,x:1,gone:3,want:1,wait:1,why:['xt','cx'],say:'Checkout is stuck again. But this time, killing the purge is a real option.',go:'Kill the purge',next:'a3'},
+ a3:{mood:'good',...stuckNow,to:547,done:1,adr:1,why:['xt'],from:'future',say:'Undone in moments. The lock is gone and checkout is back. The price: all 26 million rows are back too.',tip:'ADR doesn’t prevent lock escalation. It gets you out fast.'},
  recap:{m:545,end:1,say:'Lock escalation isn’t a bug. It saves memory, and someone else does the waiting.',go:'Start again',next:'start'}
 };
 $('pages').innerHTML=Array(5).fill('<div class="pg"></div>').join('');
@@ -218,14 +231,14 @@ function buttons(o){
   else{add(now?'See the fixes again':'See both again',()=>go(o.from),'');add(now?'What about next time?':'Recap',on)}
   return}
  add('Back',back,'').disabled=!past.length;
- if(o.ask)o.ask.forEach(([t,g])=>add(t,()=>{guess=g;go(o.next);$('nav').lastChild.focus()}));
+ if(o.ask)o.ask.forEach(([t,g],n)=>add(t,()=>{guess=g;go(o.next);$('nav').lastChild.focus()},'m '+(n?'no':'yes')));
  if(o.esc)add('Watch again',()=>show(id),'');
  if(!o.ask)add(o.go||'Next',()=>o.next==='start'?restart():go(o.next));
 }
 function show(i,jump){
  clearInterval(timer);id=i;const o=S[i];jump=jump||still.matches;
  document.querySelector('main').className=o.end?'end':'';
- $('say').innerHTML=(i==='stuck'&&guess?guess+' ':'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'')+(o.menu?progress(o):'');
+ $('say').innerHTML=(i==='stuck'&&guess?guess+' ':'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'')+(o.menu?progress(o):'');pop(i==='stuck'?(guess==='Exactly!'?'good':'bad'):o.mood);
  $('why').innerHTML=i==='start'?'':(o.why||[]).map(k=>`<p><span class="t ${W[k][1]}">${W[k][0]}</span><span>${W[k][2]}</span></p>`).join('');
  buttons(o);
  if(o.end)return clock(o.m);
@@ -250,13 +263,13 @@ function show(i,jump){
 // the key moment, in slow beats: cross the limit, shake, small locks fly up into the table, one big lock
 function escalate(o,k,fin){
  const say=$('say').innerHTML,why=$('why').innerHTML,nav=[...$('nav').children],lock=v=>nav.forEach(b=>b.disabled=v);
- $('say').innerHTML=o.adr1?say.split('<span class="tip">')[0]:'The purge crosses the line. Too many small locks…';$('why').innerHTML='';lock(true);
+ $('say').innerHTML=o.adr1?say.split('<span class="tip">')[0]:'The purge crosses the line. Too many small locks…';pop('watch');$('why').innerHTML='';lock(true);
  const wait=(f,ms)=>timer=setTimeout(f,ms),five=c=>{for(const e of[$('pages'),$('keys')])e.className='five '+c};
  const climb=()=>{const c=Math.min(16,Math.ceil(k/4900*16));tree(o,{n:c,pgs:Math.ceil(c/4)});cnt(1,k/50|0,k);
   if(k>5000){$('lim').textContent='Limit reached!';$('lim').className='hit now'}
   if(k>=o.keys)return wait(()=>{five('shake');wait(()=>{five('fly');wait(land,900)},1300)},300);
   k=Math.min(o.keys,k+100);wait(climb,k<=4900?40:150)};
- const land=()=>{fin();$('obj').classList.add('land');$('say').innerHTML=say;$('why').innerHTML=why;wait(()=>lock(false),900)};
+ const land=()=>{fin();$('obj').classList.add('land');$('say').innerHTML=say;pop(o.mood);$('why').innerHTML=why;wait(()=>lock(false),900)};
  climb();
 }
 // 2,000 rows per commit. shop: checkout works beside it; to: run the clock and count orders

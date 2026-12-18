@@ -75,7 +75,23 @@ index = f'''<!DOCTYPE html>
 <style>
 {css_vars}
 /* laptops and bigger: show everything at 80%, like the browser's own zoom (the street's height uses vw, which zoom doesn't scale, so it gets its own size) */
-@media (min-width:1024px){{html{{zoom:.8}}svg[aria-label^="A street"]{{height:clamp(250px,35vw,500px)!important}}}}
+@media (min-width:1024px){{html{{zoom:.8}}.walk svg{{height:clamp(250px,35vw,500px)}}}}
+/* the street: full width on big screens; on narrower ones it keeps its size and you swipe along it */
+.street{{position:relative}}
+.walk svg{{display:block;width:100%;height:clamp(250px,29vw,400px)}}
+.walk a,.shop{{cursor:pointer}}
+.go,.hint{{display:none}}
+@media (max-width:1023px){{
+.walk{{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}}.walk::-webkit-scrollbar{{display:none}}
+.walk svg{{width:996px;height:280px}}
+.go{{display:grid;place-items:center;position:absolute;top:168px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(20,18,16,.62);color:#fff;font:700 28px/1 system-ui,sans-serif;cursor:pointer;transition:opacity .3s}}
+#goL{{left:8px}}#goR{{right:8px}}.go.off{{opacity:0;pointer-events:none}}
+.hint{{display:block;position:absolute;left:50%;top:10px;transform:translateX(-50%);white-space:nowrap;background:rgba(20,18,16,.72);color:#fff;font-size:15px;font-weight:600;padding:6px 14px;border-radius:16px;transition:opacity .5s}}
+.hint.off{{opacity:0}}
+}}
+.toast{{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);white-space:nowrap;background:#141210;color:#ffe27a;font-size:15px;font-weight:700;padding:8px 16px;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .3s}}
+.toast.on{{opacity:1}}
+@media (prefers-reduced-motion:reduce){{.go,.hint,.toast{{transition:none}}}}
 body{{margin:0}}
 a:focus-visible,button:focus-visible{{outline:3px solid #1d5bb8;outline-offset:3px}}
 a[href]:hover h3{{text-decoration:underline}}
@@ -88,6 +104,17 @@ a[href]:hover h3{{text-decoration:underline}}
 // the street follows the reader's clock; look again every 10 minutes
 function now(){{var h=new Date().getHours();return h>=5&&h<10?'morning':h>=10&&h<17?'day':h>=17&&h<20?'evening':'night'}}
 setInterval(function(){{document.documentElement.dataset.time=now()}},600000);
+// the street: start at the Kitchen, swipe or tap the arrows to walk along it, tap a closed shop to hear when it opens
+var walk=document.getElementById('walk'),L=document.getElementById('goL'),R=document.getElementById('goR'),hint=document.getElementById('hint'),toast=document.getElementById('toast'),svg=walk.querySelector('svg'),moved=false,tt=0;
+function centre(){{walk.scrollLeft=svg.clientWidth*640/1280-walk.clientWidth/2;edges()}}
+function edges(){{var max=walk.scrollWidth-walk.clientWidth;L.classList.toggle('off',walk.scrollLeft<4);R.classList.toggle('off',walk.scrollLeft>max-4)}}
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function step(d){{walk.scrollBy({{left:d*walk.clientWidth*.7,behavior:still?'auto':'smooth'}})}}
+L.addEventListener('click',function(){{step(-1)}});R.addEventListener('click',function(){{step(1)}});
+var first=true;walk.addEventListener('scroll',function(){{edges();if(first){{first=false;return}}if(!moved){{moved=true;hint.classList.add('off')}}}},{{passive:true}});
+[].forEach.call(document.querySelectorAll('.shop'),function(g){{g.addEventListener('click',function(){{toast.textContent=g.dataset.name+': opening soon';toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){{toast.classList.remove('on')}},1800)}})}});
+var lastW=innerWidth;addEventListener('resize',function(){{if(innerWidth!==lastW){{lastW=innerWidth;centre()}}}});
+centre();
 // count visits on the live site only
 if({LIVE}){{var i=new Image();i.src='https://hits.sh/nitkan7.github.io/arcade.svg';}}
 }})();

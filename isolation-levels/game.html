@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isolation levels: the wedding photographer</title>
+<meta name="claude:search" content="A browser game that teaches SQL Server isolation levels at an Indian wedding. The player is the wedding photographer; guests are rows and every photo is a SELECT. Guests walk in and commit to a spot, or change their mind and roll back. Each camera is named after an isolation level: Uncommitted Cam, Committed Cam, a snapshot switch (RCSI), Repeatable Cam, Serial Cam and Snapshot Cam. Photos carry time stamps, each round ends with an album page, earned cameras go into a camera bag, and the game ends with a wedding album.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--x:#c8371e;--s:#1d5bb8;--ok:#23724a;--w:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+h1{font-size:clamp(20px,4.4vw,32px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:600 17px/1.1 "Schibsted Grotesk",system-ui,sans-serif;min-height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}button:disabled{opacity:.35;cursor:default}
+u{text-decoration:none;background:#ffe27a;color:#141210;border-radius:3px;padding:0 2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main">
+<style>
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#bag{display:flex;align-items:center;gap:6px;min-height:46px}#bag[hidden]{display:none}
+#bag>span{font-size:13px;color:var(--soft);line-height:1.15;margin-right:2px}
+#bag button{min-height:44px;width:52px;padding:2px;border-width:1.5px;background:var(--panel);border-radius:8px}#bag button svg{width:44px;height:34px;display:block;margin:auto}
+#bag button.new{animation:pop .6s 2}
+#say{min-height:84px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,3vw,20px);line-height:1.36;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+.c{display:inline-block;border-radius:5px;padding:0 6px;font-weight:700;color:#fff;background:#141210;white-space:nowrap}.c.good{background:var(--ok)}.c.bad{background:var(--x)}
+#cam{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:10px;padding:6px 10px;min-height:64px}
+#cam>svg{flex:none;width:62px;height:48px}
+#cam div{flex:1;line-height:1.2}#cam b{font-size:18px}#cam small{display:block;font-size:13px;color:var(--soft);font-weight:700;letter-spacing:.02em}#cam span{display:block;font-size:15px}
+#cam.pop{animation:pop .45s}@keyframes pop{50%{transform:scale(1.05)}}
+.intro #cam,.intro #bag{visibility:hidden}
+</style>
+<div id="head"><h1>Isolation levels: the wedding photographer</h1><button id="top">Start over</button></div>
+<div id="bag" hidden></div>
+<p id="say" aria-live="polite"></p>
+<div id="cam" aria-live="polite"></div>
+
+<style>
+#stage{position:relative;flex:1 1 auto;min-height:190px;max-height:min(380px,68vw,46vh);border-radius:10px;overflow:hidden;background:#2a1f3d}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+.vf{position:absolute;width:26px;height:26px;border:3px solid #fff;opacity:.85}.vf.a{left:8px;top:8px;border-right:0;border-bottom:0}.vf.b{right:8px;top:8px;border-left:0;border-bottom:0}.vf.c{left:8px;bottom:8px;border-right:0;border-top:0}.vf.d{right:8px;bottom:8px;border-left:0;border-top:0}
+#aim{position:absolute;left:50%;top:45%;width:70px;height:58px;margin:-29px 0 0 -35px;pointer-events:none;transition-property:left,top;transition-timing-function:linear;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#aim>i{position:absolute;inset:0;animation:sway 3.2s infinite ease-in-out}@keyframes sway{25%{transform:translate(3px,-2px)}50%{transform:translate(-2px,2px)}75%{transform:translate(2px,3px)}}
+#aim b{position:absolute;width:16px;height:14px;border:3px solid #fff}#aim b:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#aim b:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#aim b:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#aim b:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#aim s{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat}
+#aim.focus>i{animation:focus .5s ease-out}@keyframes focus{0%{transform:scale(1.5)}60%{transform:scale(.9)}100%{transform:none}}#aim.focus b{border-color:#5ee08a}
+#aim.wait b{border-color:#ffe27a;animation:blinkb .8s infinite}@keyframes blinkb{50%{opacity:.35}}
+#aim em{position:absolute;left:50%;top:100%;margin-top:6px;transform:translateX(-50%);white-space:nowrap;font:700 14px "Schibsted Grotesk",system-ui,sans-serif;font-style:normal;color:#141210;background:#ffe27a;border-radius:6px;padding:2px 8px;display:none}.me #aim em{display:block;animation:pop .6s 3}
+#clock{position:absolute;right:14px;bottom:12px;color:#ff9a3c;font:700 16px ui-monospace,Menlo,monospace;text-shadow:0 1px 2px #000;letter-spacing:.04em}
+#clock.tick{animation:pop .5s}
+#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,18,16,.85);color:#fff;border-radius:6px;padding:4px 10px;font-size:15px;font-weight:700;white-space:nowrap;display:none}#hint.on{display:block}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:flash .5s ease-out}@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.g{transition-property:transform;transition-timing-function:linear}
+.tapf .foot{animation:tap .35s infinite alternate}@keyframes tap{to{transform:translate(0,-5px)}}
+.dance{animation:dance .5s infinite alternate ease-in-out}@keyframes dance{from{transform:rotate(-5deg) translate(0,0)}to{transform:rotate(5deg) translate(0,-8px)}}
+.dance{transform-box:fill-box;transform-origin:bottom}
+.ice{filter:url(#icy)}
+.tag{transform-box:fill-box;transform-origin:bottom}.tag.pop{animation:tpop .35s}@keyframes tpop{50%{transform:scale(1.25)}}
+#rope{display:none}.rope #rope{display:block}
+#notes{display:none}.music #notes{display:block}#notes text{animation:note 1.6s infinite linear;opacity:0}#notes text:nth-child(2){animation-delay:.5s}#notes text:nth-child(3){animation-delay:1s}@keyframes note{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(10px,-40px)}}
+#split{display:none}.pano #split{display:block}#half{transition:opacity .3s}
+.bad #wall{fill:#5a1e2b}#glow{opacity:0}.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.24}}
+.quake #world{animation:quake .5s 2}@keyframes quake{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,4px)}}
+#stamp{position:absolute;left:50%;top:40%;max-width:96%;white-space:nowrap;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:5px 14px;font-weight:700;font-size:clamp(20px,6vw,36px);line-height:1.1;text-transform:uppercase;display:none}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}@keyframes slam{from{opacity:0;transform:translateX(-50%) rotate(8deg) scale(2.6)}}
+</style>
+<div id="stage"><svg id="svg" role="img" aria-label="A wedding venue at night seen through a camera viewfinder: string lights, marigold garlands, a flower arch, and guests standing on a red carpet. Guests walk in and out of the group."></svg><i class="vf a"></i><i class="vf b"></i><i class="vf c"></i><i class="vf d"></i><div id="aim" aria-hidden="true"><i><b></b><b></b><b></b><b></b><s></s></i><em>👁 This is your camera</em></div><div id="clock"></div><div id="hint"></div><div id="flash"></div><div id="stamp" aria-hidden="true"></div></div>
+
+<style>
+#tray{display:flex;gap:8px;align-items:stretch;min-height:96px}
+#tray>span{align-self:center;color:var(--soft);font-size:14px;margin:auto}
+.ph{flex:1 1 0;max-width:280px;background:#fff;color:#141210;border-radius:4px;padding:5px 5px 4px;box-shadow:0 2px 8px rgba(0,0,0,.18);position:relative;animation:drop .5s cubic-bezier(.3,1.4,.6,1)}@keyframes drop{from{opacity:0;transform:translate(0,-20px) rotate(-4deg)}}
+.ph svg{display:block;width:100%;aspect-ratio:410/178;background:#4a3866;border-radius:2px}
+.ph .none{aspect-ratio:410/178;display:grid;place-items:center;background:#3a2d52;color:#ffe27a;font-weight:700;border-radius:2px;font-size:15px;text-align:center;padding:4px}
+.ph p{font-size:14px;font-weight:700;line-height:1.2;margin-top:4px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ph em{font-style:normal;border-radius:4px;padding:0 5px;color:#fff;white-space:nowrap}.ph.ok em{background:var(--ok)}.ph.bad em{background:var(--x)}.ph.bad{outline:3px solid var(--x)}.ph.ok{outline:3px solid var(--ok)}
+.ph.wide{max-width:420px;flex-grow:2}
+#box{flex:none;align-self:center;text-align:center;font-size:13px;line-height:1.2;color:var(--soft);font-weight:600}#box b{display:block;font-size:22px;color:#6a4fb0}
+.intro #tray{display:none}
+#recap{display:none;flex:1;align-content:start;gap:10px;background:var(--panel);border-radius:10px;padding:14px;line-height:1.34}
+.end #stage,.end #tray,.end #cam{display:none}.end #recap{display:grid}
+.page h2{margin:0;font-size:clamp(19px,3.6vw,24px);line-height:1.15}.page h2 small{display:block;font-size:14px;color:var(--soft);font-weight:600;margin-bottom:2px}
+.page .shots{display:flex;gap:8px;flex-wrap:wrap}.page .shots .ph{animation:none;flex:1 1 140px;max-width:none}
+.page ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.page li{display:grid;grid-template-columns:26px 1fr;gap:6px;align-items:start}.page li i{font-style:normal;font-weight:700;border-radius:5px;text-align:center;color:#fff}.page li i.n{background:var(--x)}.page li i.y{background:var(--ok)}
+.page .mem{background:#ffe27a;color:#141210;border-radius:8px;padding:8px 12px;font-size:18px;line-height:1.3}.page .mem b{font-size:13px;display:block;letter-spacing:.04em}
+#recap table{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-size:15px;line-height:1.15}
+#recap col:first-child{width:32%}#recap col:last-child{width:24%}
+#recap th{font-weight:600;padding:2px;text-align:center}#recap tbody th{text-align:left}#recap th small{display:block;font-weight:400;font-size:12.5px;color:var(--soft)}
+#recap td{text-align:center;font-weight:700;border-radius:6px;padding:6px 2px}#recap .y{background:var(--ok);color:#fff}#recap .n{background:var(--x);color:#fff}#recap .w{background:var(--bg);font-weight:600;font-size:13px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;padding:12px;z-index:20}#sheet.on{display:grid}
+#sheet>div{background:var(--panel);color:var(--ink);border-radius:12px;padding:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}
+nav{display:flex;gap:8px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+nav>button{flex:1}#back,#again{flex:none;padding:0 14px}#next{background:var(--ink);color:var(--bg)}
+#opts{flex:1 1 240px;display:grid;gap:6px}#opts[hidden]{display:none}
+#opts button{min-height:56px;padding:4px 6px;font-size:16px;background:var(--panel);border-width:2px;text-wrap:balance}
+#low{color:var(--soft);font-size:13px;line-height:1.35}
+@media(max-width:560px){main{gap:7px;padding-top:8px}#say{min-height:104px;font-size:17px;padding:8px 11px;line-height:1.32}.end #say{min-height:0}#back,#again{padding:0 10px;font-size:16px}main:not(.first) #low{display:none}#recap{padding:10px;font-size:15px}#recap table{font-size:13px}#cam b{font-size:17px}#cam span{font-size:14px}#opts button{font-size:15px;padding:3px 4px}#tray{min-height:84px}.ph p{font-size:13px}#bag button{width:46px}#bag button svg{width:38px}}
+@media(max-height:480px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto auto auto 1fr auto;grid-template-areas:'head stage' 'bag stage' 'say stage' 'cam stage' 'tray stage' 'nav nav';column-gap:14px;row-gap:6px;padding-top:6px}#head{grid-area:head}#bag{grid-area:bag}#head h1{font-size:18px}#say{grid-area:say;min-height:0;font-size:15px;padding:7px 10px}#cam{grid-area:cam;min-height:0;padding:4px 8px}#cam>svg{width:44px;height:34px}#cam span{display:none}#stage{grid-area:stage;max-height:none;min-height:0}#tray{grid-area:tray;min-height:0}.ph{max-width:150px}.ph.wide{max-width:230px}#recap{grid-area:stage;overflow:auto}nav{grid-area:nav;padding:0}#low{display:none}}
+</style>
+<section id="tray"></section>
+<section id="recap"></section>
+<nav><button id="back">Back</button><button id="again" hidden>Watch again</button><button id="next">Next</button><div id="opts" hidden></div></nav>
+<div id="low">Simplified: guests are rows, a photo is a SELECT, and the times are made up. “Committed” means a change is saved for sure; “rolled back” means it was undone.</div>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Album page"><div><div id="sheetIn" class="page"></div><button id="close">Close</button></div></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const R=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
+const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const FLOOR=262,SPOT=[80,150,220,290,360],LEFT=-60,RIGHT=520,ROPE=412,DOOR=22;
+
+// ---------- people ----------
+const LOOK={
+ bride:{name:'Bride',skin:'#c98a5e',hair:'#1d1210',top:'#c8371e',skirt:'#c8371e',trim:'#f2b632',dupatta:'#e0522f',bun:1,gold:1,tikka:1},
+ groom:{name:'Groom',skin:'#b97a50',hair:'#1d1210',top:'#f3e3c3',legs:'#e8d4ad',turban:'#f58a1f',jewel:1,coat:1},
+ uncle:{name:'Uncle',skin:'#a86b45',hair:'#cfd5d8',top:'#2f9e8f',legs:'#f3efe9',turban:'#f2b632',stache:1,wide:1},
+ aunty:{name:'Aunty',skin:'#d39a70',hair:'#2a1c18',top:'#7b3fa0',skirt:'#7b3fa0',trim:'#f2b632',dupatta:'#b388e0',bun:1,bindi:1},
+ bro:{name:'Brother',skin:'#c48a60',hair:'#17110f',top:'#1d5bb8',legs:'#f3efe9'},
+ cousin:{name:'Cousin',skin:'#e0a67e',hair:'#4a2a1a',top:'#e05a9a',skirt:'#f28cb8',trim:'#fff',shades:1,braid:1}};
+function person(o){
+ let s='';const w=o.wide?3:0;
+ if(o.skirt)s+=shape('M-26 0L-17 -64H17L26 0Z',o.skirt)+R(-27,-7,54,6,o.trim,2);
+ else s+=`${R(-14,-56,11,52,o.legs)}<g class="foot">${R(3,-56,11,52,o.legs)}${R(2,-6,16,7,'#3b2416',3)}</g>${R(-17,-6,16,7,'#3b2416',3)}`;
+ s+=shape(o.skirt?'M-19 -58L-17 -104Q-15 -118 0 -118Q15 -118 17 -104L19 -58Z':`M${-23-w} -38L${-21-w} -104Q-18 -118 0 -118Q18 -118 ${21+w} -104L${23+w} -38Z`,o.top);
+ if(o.coat)s+=line('M0 -116V-40','#d8c49c',2)+[-100,-86,-72,-58].map(y=>`<circle cx="0" cy="${y}" r="2" fill="#c8a24a"/>`).join('');
+ if(o.dupatta)s+=shape('M-16 -114Q8 -96 16 -54L24 -58Q14 -104 -10 -120Z',o.dupatta);
+ s+=line(`M${-19-w} -106L${-25-w} -68`,o.top,10)+line(`M${19+w} -106L${25+w} -68`,o.top,10)+`<circle cx="${-25-w}" cy="-64" r="5.5" fill="${o.skin}"/><circle cx="${25+w}" cy="-64" r="5.5" fill="${o.skin}"/>`;
+ s+=R(-6,-124,12,10,o.skin,3)+`<ellipse cy="-138" rx="17" ry="19" fill="${o.skin}"/>`;
+ if(o.gold)s+=[-12,-6,0,6,12].map(x=>`<circle cx="${x}" cy="${-115+Math.abs(x)/3}" r="2.6" fill="#f2b632"/>`).join('');
+ if(o.turban)s+=shape('M-19 -142Q-22 -168 0 -170Q22 -168 19 -142Q10 -150 0 -150Q-10 -150 -19 -142Z',o.turban)+line('M-16 -150Q0 -160 16 -150',o.top==='#f3e3c3'?'#c8371e':'#e09a00',3)+(o.jewel?`<circle cx="0" cy="-158" r="3.4" fill="#c8371e"/>`+line('M0 -161L6 -176','#fff',2.4):'');
+ else s+=shape(o.bun?'M-18 -136Q-21 -160 0 -160Q20 -159 18 -138Q10 -150 -3 -148Q-13 -146 -13 -132Z':'M-18 -138Q-20 -160 1 -160Q20 -159 18 -142Q8 -146 1 -152Q-5 -144 -13 -144L-14 -134Z',o.hair)+(o.bun?`<circle cx="-12" cy="-158" r="8" fill="${o.hair}"/>`:'')+(o.braid?line('M15 -142Q22 -120 16 -98',o.hair,6):'');
+ if(o.dupatta&&o.bun)s+=shape('M-19 -140Q-20 -164 0 -166Q-12 -150 -14 -120Z',o.dupatta);
+ s+=`<circle cx="-6" cy="-138" r="2.4" fill="#1d1a18"/><circle cx="6" cy="-138" r="2.4" fill="#1d1a18"/>`+line('M-6 -127Q0 -122 6 -127','#7c2d20',2.4);
+ if(o.stache)s+=shape('M-10 -129Q-5 -134 0 -130Q5 -134 10 -129Q5 -126 0 -128Q-5 -126 -10 -129Z',o.hair);
+ if(o.bindi||o.tikka)s+=`<circle cx="0" cy="-148" r="2" fill="#c8371e"/>`;if(o.tikka)s+=line('M0 -160V-151','#f2b632',1.6)+`<circle cx="0" cy="-150" r="2.6" fill="#f2b632"/>`;
+ if(o.shades)s+=R(-13,-143,11,8,'#17110f',3)+R(2,-143,11,8,'#17110f',3)+line('M-2 -140H2','#17110f',2);
+ return s;
+}
+
+// ---------- the venue ----------
+const bulbs=(y0,x0,x1,sag)=>{let s=line(`M${x0} ${y0}Q${(x0+x1)/2} ${y0+sag*2} ${x1} ${y0}`,'#5a4a6e',1.5);for(let i=1;i<12;i++){const t=i/12,x=x0+(x1-x0)*t,y=(1-t)*(1-t)*y0+2*t*(1-t)*(y0+sag*2)+t*t*y0;s+=`<circle cx="${x}" cy="${y+4}" r="3.6" fill="${i%3?'#ffe27a':'#ffb347'}"/>`}return s};
+const garland=(x,len)=>{let s=line(`M${x} -20V${len}`,'#2f7d3a',1.5);for(let y=-14;y<len;y+=9)s+=`<circle cx="${x}" cy="${y}" r="5" fill="${(y/9|0)%2?'#f58a1f':'#f2b632'}"/>`;return s+`<circle cx="${x}" cy="${len+6}" r="3.4" fill="#c8371e"/>`};
+const ARCH=`${R(22,80,18,182,'#f3e3c3',3)}${R(400,80,18,182,'#f3e3c3',3)}${line('M31 84Q220 -30 409 84','#f3e3c3',16)}${Array.from({length:15},(_,i)=>{const t=i/14,x=31+378*t,y=(1-t)*(1-t)*84+2*t*(1-t)*(-30)+t*t*84;return `<circle cx="${x}" cy="${y-2}" r="7" fill="${i%2?'#f58a1f':'#e0402a'}"/>`}).join('')}`;
+svg.innerHTML=`<defs><filter id="icy"><feColorMatrix type="matrix" values=".5 .3 .3 0 .1  .3 .6 .3 0 .15  .3 .4 .9 0 .25  0 0 0 1 0"/></filter><clipPath id="cl"><rect x="-100" y="-100" width="355" height="500"/></clipPath><clipPath id="cr"><rect x="255" y="-100" width="400" height="500"/></clipPath></defs>
+ <g id="world"><rect id="wall" x="-700" y="-400" width="1900" height="700" fill="#2a1f3d"/>${R(-700,-400,1900,420,'#33264c')}
+ ${bulbs(6,-200,90,12)}${bulbs(6,90,350,16)}${bulbs(6,350,660,12)}
+ ${[-30,4,60,118,176,264,322,380,436,490].map((x,i)=>garland(x,40+(i*23)%46)).join('')}
+ <g transform="translate(-130 0)">${R(-60,196,120,66,'#a8603a',4)}${R(-66,188,132,12,'#7a4226',3)}${[-36,0,36].map(x=>R(x-14,170,28,20,'#cfd8dc',5)+R(x-16,166,32,6,'#90a4ae',3)).join('')}</g>
+ ${ARCH}
+ ${R(-700,FLOOR,1900,120,'#7a1f2b')}${line(`M-700 ${FLOOR+4}H1200`,'#f2b632',3)}${line(`M-700 ${FLOOR+30}H1200`,'#a8323f',10)}
+ ${SPOT.map(x=>`<ellipse cx="${x}" cy="${FLOOR+2}" rx="30" ry="5" fill="#5a1520"/>`).join('')}
+ <g id="split">${line(`M255 40V${FLOOR+10}`,'#fff',3).replace('stroke-linecap','stroke-dasharray="10 8" stroke-linecap')}<rect id="half" x="-700" y="-400" width="955" height="800" fill="#fff" opacity="0"/></g>
+ <g id="people"></g>
+ <g id="rope">${[30,ROPE-16].map(x=>R(x,186,8,76,'#f2b632',3)+`<circle cx="${x+4}" cy="184" r="7" fill="#f2b632"/>`).join('')}${line(`M34 196Q${(34+ROPE-12)/2} 236 ${ROPE-12} 196`,'#c8371e',7)}</g>
+ <g id="notes">${[[60,150],[220,120],[380,150]].map(q=>`<text x="${q[0]}" y="${q[1]}" font-size="26" fill="#ffe27a">♪</text>`).join('')}</g></g>
+ <rect id="glow" x="-700" y="-400" width="1900" height="800" fill="#ff2a1a"/>`;
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const k=Math.min(b.width/450,b.height/290),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${225-w/2} ${FLOOR+28-h} ${w} ${h}`)};
+const ro=new ResizeObserver(()=>{fit();typeof aimTo==='function'&&aimTo(null,0)});ro.observe($('stage'));
+
+
+// ---------- guests (rows) ----------
+const G={};
+Object.keys(LOOK).forEach(k=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','g');g.innerHTML=`<g class="b">${person(LOOK[k])}</g><g class="tg"></g>`;$('people').appendChild(g);G[k]={k,g,b:g.firstChild,x:LEFT,on:0,saved:LEFT,start:LEFT}});
+function place(k,x,show=1){const p=G[k];p.g.style.transitionDuration='0s';p.x=x;p.saved=x;p.g.style.transform=`translate(${x}px,${FLOOR}px)`;p.g.style.opacity=show?1:0;p.on=show;tag(k)}
+async function walk(k,x,t,secs){const p=G[k],d=secs??Math.abs(x-p.x)/120;p.g.style.opacity=1;p.on=1;p.g.style.transitionDuration=d+'s';p.g.getBoundingClientRect();p.g.style.transform=`translate(${x}px,${FLOOR}px)`;p.b.classList.add('tapf');p.x=x;if(x>-20&&x<470)aimTo(x,d);await t(d*1000);p.b.classList.remove('tapf')}
+const PILL={deciding:['not committed','#ffe27a','#141210'],committed:['committed ✓','#23724a','#fff'],rolled:['rolled back ↩','#5d5750','#fff'],turn:['⏳ waits her turn','#ffe27a','#141210'],frozen:['❄ holds still','#bfe6ff','#141210'],w:['⏳','#ffe27a','#141210'],unsure:['can’t decide…','#ffe27a','#141210']};
+function tag(k,kind){const p=G[k],e=p.g.lastChild;p.b.classList.toggle('ice',kind==='frozen');if(!kind)return e.innerHTML='';const [t,bg,fg]=PILL[kind],w=t.length*9.6+20,xe=p.x<120?Math.min(p.x,DOOR):p.x,dx=Math.min(Math.max(0,w/2+4-xe),446-w/2-p.x);e.innerHTML=`<g class="tag pop" transform="translate(${dx} -186)">${R(-w/2,-24,w,26,bg,7)}<text y="-5" font-size="17" fill="${fg}">${t}</text></g>`}
+const commit=k=>{G[k].saved=G[k].x;tag(k,'committed')};
+const inGroup=x=>x>=40&&x<=400;
+
+// ---------- time ----------
+let now=0;
+const hhmm=m=>`8:${String(m).padStart(2,'0')}`;
+function clock(m){now=m;const c=$('clock');c.textContent=hhmm(m)+' PM';c.className='';c.getBoundingClientRect();c.className='tick'}
+
+// ---------- photos ----------
+const shot=(src='now')=>Object.values(G).map(p=>({k:p.k,x:src==='now'?p.x:src==='saved'?p.saved:p.start,vis:src==='now'?p.on:src==='saved'?p.on||p.saved!==LEFT:p.startOn})).filter(q=>q.vis&&inGroup(q.x));
+const photoSvg=(a,b,at)=>{const bg=`${R(-100,-100,700,500,'#4a3866')}${ARCH}${R(-100,FLOOR,700,60,'#7a1f2b')}`,ppl=q=>q.map(g=>`<g transform="translate(${g.x} ${FLOOR})">${person(LOOK[g.k])}</g>`).join('');
+ return `<svg viewBox="20 92 410 178" aria-hidden="true">${bg}${b?`<g clip-path="url(#cl)">${ppl(a)}</g><g clip-path="url(#cr)">${ppl(b)}</g>${line('M255 92V300','#fff',2)}`:ppl(a)}<text x="420" y="262" font-size="20" fill="#ff9a3c" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-weight="700">${hhmm(at)}</text></svg>`};
+function card(inner,cap,o={}){const d=document.createElement('div');d.className='ph'+(o.wide?' wide':'');d.innerHTML=inner+`<p><span>${cap}</span><em hidden></em></p>`;$('empty')?.remove();$('tray').insertBefore(d,$('box'));return d}
+function photo(a,cap,o={}){const d=card(photoSvg(a,o.b,o.at??now),cap,o);flashIt();return d}
+const noPhoto=(txt,cap)=>{const d=card(`<div class="none">${txt}</div>`,cap);verdict(d,0,'No photo');return d};
+// every judged photo is kept for this round's album page
+const album={};let round=0;
+function verdict(d,ok,t){d.classList.add(ok?'ok':'bad');const e=d.querySelector('em');e.hidden=false;e.textContent=(ok?'✓ ':'✕ ')+t;
+ if(!round)return;const a=album[round]||(album[round]={});a[(ok?'y':'n')+d.querySelector('p span').textContent]={ok,html:d.outerHTML}}
+function tray(empty='No photo yet'){$('tray').innerHTML=`<span id="empty">${empty}</span><div id="box" hidden></div>`}
+function photoBox(n){const b=$('box');b.hidden=!n;b.innerHTML=`<b>${n}</b>old photo${n>1?'s':''}<br>kept by venue`}
+const flashIt=()=>{const f=$('flash');f.className='';f.getBoundingClientRect();f.className='on';const m=$('aim');m.classList.remove('focus','wait');m.getBoundingClientRect();m.classList.add('focus')};
+// the crosshair: you are the camera. It follows whoever is moving and turns green when it shoots
+function aimTo(x,secs=.5){const m=$('aim'),st=$('stage'),vb=svg.viewBox.baseVal;if(!vb||!vb.width)return;const W=st.clientWidth,H=st.clientHeight;
+ m.style.transitionDuration=secs+'s';m.style.left=(x==null?W/2:(x-vb.x)/vb.width*W)+'px';m.style.top=(x==null?H*.45:(FLOOR-120-vb.y)/vb.height*H)+'px'}
+const hint=t=>{$('hint').textContent=t||'';$('hint').className=t?'on':'';$('aim').classList.toggle('wait',!!t&&t.startsWith('⏳'))};
+const half=(on)=>{$('half').setAttribute('opacity',on==='L'?.16:0);$('half').setAttribute('x',on==='L'?-700:255)};
+
+// ---------- cameras: each named after its isolation level ----------
+const BODY=(c,lens)=>`${R(4,12,54,32,c,6)}${R(10,6,16,8,c,2)}<circle cx="31" cy="28" r="13" fill="#141210"/><circle cx="31" cy="28" r="8" fill="${lens}"/>`;
+const CAM={
+ unc:{name:'<u>Uncommitted</u> Cam',lvl:'READ <u>UNCOMMITTED</u> isolation',does:'Shoots guests even before they commit.',art:`${R(14,2,34,46,'#141210',7)}${R(18,8,26,32,'#5aa9e6',3)}<circle cx="31" cy="44" r="2" fill="#555"/>`},
+ com:{name:'<u>Committed</u> Cam',lvl:'READ <u>COMMITTED</u> isolation',does:'Only shoots guests who have committed. Waits for the rest.',art:BODY('#2d3440','#1d5bb8')+R(46,16,8,5,'#ffe27a',2)},
+ rcsi:{name:'Committed Cam + <u>snapshot</u> switch',lvl:'READ COMMITTED <u>SNAPSHOT</u> isolation (RCSI)',does:'Each press: a snapshot of who had committed. Never waits.',art:BODY('#2d3440','#1d5bb8')+`<circle cx="52" cy="14" r="8" fill="#6a4fb0"/>${line('M48 14h8','#fff',2.4)}`},
+ rep:{name:'<u>Repeatable</u> Cam',lvl:'<u>REPEATABLE</u> READ isolation',does:'Shoot someone again, they look the same: people you’ve shot hold still.',art:BODY('#5aa9e6','#bfe6ff')+line('M46 12a6 6 0 1 1-2 5','#fff',2.4)+shape('M42 15l3 4 3-4z','#fff')},
+ ser:{name:'<u>Serial</u> Cam',lvl:'<u>SERIAL</u>IZABLE isolation',does:'Everyone takes turns: nobody joins or leaves while you shoot.',art:BODY('#c8371e','#e0522f')+`<text x="50" y="22" font-size="11" fill="#ffe27a" font-weight="700" text-anchor="middle">1·2</text>`},
+ snap:{name:'<u>Snapshot</u> Cam',lvl:'<u>SNAPSHOT</u> isolation',does:'Takes one snapshot when you start. Every photo comes from it.',art:`${R(4,12,54,32,'#6a4fb0',6)}${R(8,6,14,8,'#57409a',2)}<circle cx="31" cy="28" r="13" fill="#f3efe9"/>${line('M31 28V20M31 28l6 3','#141210',2.4)}<circle cx="31" cy="28" r="13" fill="none" stroke="#141210" stroke-width="2"/>`}};
+const plain=h=>h.replace(/<\/?u>/g,'');
+function camera(k){const c=CAM[k],e=$('cam');if(!c){e.innerHTML='';return}
+ e.innerHTML=`<svg viewBox="0 0 62 50" aria-hidden="true">${c.art}</svg><div><b>${c.name}</b><small>${c.lvl}</small><span>${c.does}</span></div>`;
+ e.className='';e.getBoundingClientRect();e.className='pop'}
+
+// ---------- album pages ----------
+const PAGES=[null,
+ {cam:'com',title:'READ UNCOMMITTED vs READ COMMITTED',lines:[['n','<b>Uncommitted Cam</b> shot Uncle before he committed. He rolled back: a <b>dirty read</b>.'],['y','<b>Committed Cam</b> waited until he decided. True photo. Cost: you wait.']],mem:'<u>UNCOMMITTED</u> shoots guests who haven’t committed. <u>COMMITTED</u> waits until they have.'},
+ {cam:'rcsi',title:'READ COMMITTED SNAPSHOT isolation (RCSI)',lines:[['n','<b>Committed Cam</b> waited and waited for Uncle.'],['y','The <b>snapshot switch</b> used who had committed. No waiting.']],mem:'READ COMMITTED <u>SNAPSHOT</u>: only committed guests, from a snapshot. Never waits.'},
+ {cam:'rep',title:'REPEATABLE READ isolation',lines:[['n','<b>Committed Cam</b>: Brother moved, so he’s in the panorama twice: a <b>non-repeatable read</b>.'],['y','<b>Repeatable Cam</b>: people you’ve shot hold still. Cost: they wait.']],mem:'<u>REPEATABLE</u> READ: shoot someone again, they look the same.'},
+ {cam:'ser',title:'SERIALIZABLE isolation',lines:[['n','<b>Repeatable Cam</b>: Cousin was new, so she slipped in: a <b>phantom</b>.'],['y','<b>Serial Cam</b>: newcomers wait their turn. Cost: they wait.']],mem:'<u>SERIAL</u>IZABLE: everyone takes turns, one after another.'},
+ {cam:'snap',title:'SNAPSHOT isolation',lines:[['n','<b>Serial Cam</b> stopped the party. The <b>snapshot switch</b> took a new snapshot each time: 8:00, then 8:02.'],['y','<b>Snapshot Cam</b>: one 8:00 snapshot for the whole shoot. Photos match, nobody waits. Cost: photos are a bit old.']],mem:'<u>SNAPSHOT</u>: one snapshot for your whole shoot.'}];
+function page(n){const p=PAGES[n],a=Object.values(album[n]||{}),shots=[...a.filter(x=>!x.ok).slice(-2),...a.filter(x=>x.ok).slice(-1)];
+ return `<h2><small>Album page ${n} of 5</small>${p.title}</h2>${shots.length?`<div class="shots">${shots.map(x=>x.html).join('')}</div>`:''}<ul>${p.lines.map(l=>`<li><i class="${l[0]}">${l[0]==='y'?'✓':'✕'}</i><span>${l[1]}</span></li>`).join('')}</ul><div class="mem"><b>REMEMBER</b>${p.mem}</div>`}
+let earned=[];
+function bag(){const b=$('bag');b.hidden=!earned.length;b.innerHTML=`<span>Camera bag:<br>tap to review</span>`+earned.map(n=>`<button data-n="${n}" aria-label="Album page ${n}: ${plain(CAM[PAGES[n].cam].name)}"><svg viewBox="0 0 62 50">${CAM[PAGES[n].cam].art}</svg></button>`).join('')}
+$('bag').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('sheetIn').innerHTML=page(+b.dataset.n);$('sheet').className='on';$('close').focus()};
+$('close').onclick=()=>$('sheet').className='';$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').className=''};
+
+// ---------- scene helpers ----------
+let look=[];
+const scene=(...l)=>{look=l;base()};
+const base=()=>$('stage').className=look.join(' ');
+const calm=()=>{base();$('stamp').className=''};
+const quake=()=>{const e=$('stage');e.className=look.join(' ')+' bad';e.getBoundingClientRect();e.className=look.join(' ')+' bad quake'};
+const stamp=t=>{$('stamp').textContent=t;$('stamp').className='on'};
+const lineup=(m)=>{Object.keys(G).forEach(k=>{const i=m.indexOf(k);place(k,i>=0?SPOT[i]:LEFT,i>=0);G[k].b.classList.remove('dance','ice');G[k].start=G[k].x;G[k].startOn=i>=0});clock(0);aimTo(null,0);$('aim').className=''};
+const GROUP=[null,'bride','groom','bro','aunty'];
+const markStart=()=>Object.values(G).forEach(p=>{p.start=p.x;p.startOn=p.on});
+
+// ---------- the steps ----------
+const S=[];let R0=0;
+const read=(text,set,btn='Next',o={})=>S.push({kind:'read',text,set,btn,r:R0,...o});
+const watch=(text,set,play,end,btn,o={})=>S.push({kind:'watch',text,set,play,end,btn,r:R0,...o});
+const ask=(text,set,opts,ans,play,good,o={})=>S.push({kind:'q',text,set,opts,ans,play,good,r:R0,...o});
+const albumPage=n=>S.push({kind:'page',n,r:n});
+
+// intro
+const idle=()=>{scene();lineup(['aunty','bride','groom','bro','cousin']);tray();camera()};
+read('Lots of people use a database <b>at the same time</b>.',()=>{idle();scene('music');['aunty','bride','groom','bro','cousin'].forEach(k=>G[k].b.classList.add('dance'))},'Next',{intro:1});
+watch('While you <b>read</b> it, others are <b>changing</b> it.',()=>{idle()},async t=>{await t(300);await walk('uncle',SPOT[0]-40,t,1.2);await walk('uncle',RIGHT,t,3.6)},'People come, go and change things while you look.','Next',{intro:1});
+read('So what should you see? <b>Half-done</b> changes? <b>Wait</b> for them to finish? An <b>older copy</b>?',()=>{idle()},'Next',{intro:1});
+read('Your answer is the <b>isolation level</b>. Pick wrong: <b>wrong answers</b>, or <b>everyone waits</b>.',()=>{idle()},'Let’s go to a wedding',{intro:1});
+read('You’re the <b>wedding photographer</b> 📸 You see everything <b>through your camera</b>. Each guest is a <b>row</b>. Each photo is a <b>SELECT</b>.',()=>{scene('me');lineup(GROUP);tray();camera()},'Meet the guests',{intro:1});
+watch('Guests <b>decide</b> where to stand. Press <b>Watch</b>.',()=>{scene();lineup([null,'bride','groom','bro',null]);tray();camera()},
+ async t=>{place('aunty',RIGHT);tag('aunty','deciding');await walk('aunty',SPOT[4],t,1.6);await t(600);commit('aunty');await t(1500);tag('aunty');place('uncle',DOOR);tag('uncle','deciding');await walk('uncle',SPOT[0],t,1.2);await t(900);tag('uncle','rolled');await walk('uncle',DOOR,t,1.2)},
+ '<b>Not committed</b> = still deciding. <b>Committed</b> = decided for sure. <b>Rolled back</b> = changed their mind, as if it never happened.','Next',{intro:1});
+read('Each camera is <b>named after an isolation level</b>, so the name tells you what it does. Watch the <u>highlighted</u> word.',()=>{scene();lineup(GROUP);tray();camera('com')},'Start round 1',{intro:0});
+
+// round 1: Uncommitted Cam vs Committed Cam
+R0=1;
+const r1=()=>{scene();lineup(GROUP);tray();place('uncle',DOOR);tag('uncle','deciding')};
+const uncleIn=async t=>{await walk('uncle',SPOT[0],t,1.4)};
+ask('<b>Round 1.</b> <b>Uncommitted Cam</b> shoots guests even before they commit. Uncle is walking in, <b>not committed</b>. What’s in your photo?',()=>{r1();camera('unc')},['Uncle is in it','Uncle isn’t in it','No photo yet'],0,
+ async t=>{await uncleIn(t);const d=photo(shot(),'Family photo');await t(1200);tag('uncle','rolled');await walk('uncle',DOOR,t,1.4);verdict(d,0,'Dirty read')},
+ 'It shot Uncle before he committed. Then he <b>rolled back</b>. Your photo shows someone who was <b>never there</b>: a <b>dirty read</b>.');
+ask('<b>Committed Cam</b> only shoots guests who have <b>committed</b>. Same Uncle. What happens?',()=>{r1();camera('com')},['Uncle is in it','It waits, then shoots','It shoots, no Uncle'],1,
+ async t=>{await uncleIn(t);hint('⏳ Waiting for Uncle to commit…');await t(1800);tag('uncle','rolled');await walk('uncle',DOOR,t,1.4);hint();clock(1);const d=photo(shot(),'Family photo');await t(500);verdict(d,1,'True')},
+ 'It <b>waited</b> for Uncle to decide. He rolled back, so the photo is true. The cost: you waited.');
+ask('<b>You pick.</b> This photo goes in the <b>wedding album</b>. Uncle is walking in. Which camera?',()=>{r1();camera()},['Uncommitted Cam','Committed Cam'],1,
+ null,'<b>Committed Cam</b> never shoots a guest who hasn’t committed. Album photos must be true.',{pick:['unc','com'],runs:{unc:1,com:2}});
+albumPage(1);
+
+// round 2: the snapshot switch (RCSI)
+R0=2;
+const r2=()=>{scene();lineup(GROUP);tray();place('uncle',DOOR)};
+const dither=async t=>{for(let i=0;i<3;i++){await walk('uncle',SPOT[0],t,1);await t(300);await walk('uncle',SPOT[0]-70,t,.6)}};
+watch('<b>Round 2.</b> Uncle <b>can’t decide</b>: in, out, in again. Watch Committed Cam.',()=>{r2();camera('com');tag('uncle','unsure')},
+ async t=>{const st=performance.now(),tick=setInterval(()=>hint(`⏳ Waiting for Uncle… ${((performance.now()-st)/1000).toFixed(0)} s`),250);try{await dither(t)}finally{clearInterval(tick)}noPhoto('⏳ Still waiting…','Family photo');quake();stamp('Still waiting')},
+ 'Committed Cam waits until Uncle commits. One slow guest means a <b>long wait</b>.','Next');
+read('New: the <b>snapshot switch</b> on the venue. Each time you press, it gives you a <b>snapshot</b> of everyone who had <b>committed</b>.',()=>{r2();camera('rcsi');tag('uncle','unsure')},'Next');
+ask('Switch is <b>on</b>. Uncle still can’t decide. What’s in your photo?',()=>{r2();camera('rcsi');tag('uncle','unsure')},['Uncle is in it','No Uncle, right away','It waits'],1,
+ async t=>{const p=dither(t);await t(1500);const d=photo(shot('saved'),'Family photo');photoBox(1);await t(500);verdict(d,1,'True, no wait');await p},
+ 'You got a snapshot of the <b>committed</b> guests. Uncle hadn’t committed, so he’s not in it, and you didn’t wait. Real name: <b>READ COMMITTED SNAPSHOT isolation</b> (RCSI).');
+albumPage(2);
+
+// round 3: Repeatable Cam (panorama)
+R0=3;
+const r3=()=>{scene('pano');lineup(['bro','bride','groom','aunty',null]);tray();half()};
+const panoL=async t=>{half('L');hint('Left half…');await t(700);const a=shot();flashIt();hint('Now the right half…');half();return a};
+watch('<b>Round 3.</b> A <b>panorama</b> takes two shots: <b>left half</b>, then <b>right half</b>. Watch Committed Cam.',()=>{r3();camera('com')},
+ async t=>{await t(400);const a=await panoL(t);tag('bro','deciding');await walk('bro',SPOT[4],t,2);commit('bro');clock(1);await t(600);const d=photo(a,'Panorama',{b:shot(),wide:1});hint();await t(500);verdict(d,0,'Brother twice');quake();stamp('Same guest twice')},
+ 'Brother was shot on the left, moved, committed, and got shot again on the right. Same guest, two answers: a <b>non-repeatable read</b>.','Next');
+ask('<b>Repeatable Cam</b>: shoot someone again and they look the same, because people you’ve shot <b>hold still</b>. Brother wants to move after the left shot. What happens?',()=>{r3();camera('rep')},['He’s in it twice','He waits, in it once','He’s missing'],1,
+ async t=>{await t(400);const a=await panoL(t);tag('bro','frozen');await t(2000);clock(1);const d=photo(a,'Panorama',{b:shot(),wide:1});hint();await t(500);verdict(d,1,'True');tag('bro','deciding');await walk('bro',SPOT[4],t,2);commit('bro')},
+ 'Brother held still until the panorama was done, so he’s in it <b>once</b>. The cost: Brother waited.');
+albumPage(3);
+
+// round 4: Serial Cam (a new guest)
+R0=4;
+const r4=()=>{scene();lineup(['bride','groom','bro','aunty',null]);tray()};
+watch('<b>Round 4.</b> Shot 1 <b>counts</b> the guests. Shot 2 is the <b>posed</b> photo. Cousin is coming. Watch Repeatable Cam.',()=>{r4();camera('rep')},
+ async t=>{await t(400);photo(shot(),'Shot 1: 4 guests');['bride','groom','bro','aunty'].forEach(k=>tag(k,'frozen'));await t(900);place('cousin',RIGHT);tag('cousin','deciding');await walk('cousin',SPOT[4],t,1.8);commit('cousin');clock(1);await t(700);const d=photo(shot(),'Shot 2: 5 guests');['bride','groom','bro','aunty'].forEach(k=>tag(k));await t(400);verdict(d,0,'Count says 4');quake();stamp('Phantom')},
+ 'Repeatable Cam only holds guests you’ve <b>already shot</b>. Cousin is <b>new</b>. A guest who appears in the middle of your shoot is a <b>phantom</b>.','Next');
+ask('<b>Serial Cam</b>: everyone takes <b>turns</b>. Nobody joins or leaves until you finish. Cousin arrives. What happens?',()=>{r4();scene('rope');camera('ser')},['Cousin is in shot 2','Cousin waits her turn','Cousin pushes Aunty out'],1,
+ async t=>{await t(400);photo(shot(),'Shot 1: 4 guests');place('cousin',RIGHT);tag('cousin','deciding');await walk('cousin',ROPE+14,t,.8);tag('cousin','turn');await t(1600);clock(1);const d=photo(shot(),'Shot 2: 4 guests');await t(400);verdict(d,1,'Matches');scene();tag('cousin','deciding');await walk('cousin',SPOT[4],t,1);commit('cousin')},
+ 'Cousin <b>waited her turn</b> at the rope, so both shots match. The cost: Cousin waited.');
+albumPage(4);
+
+// round 5: Snapshot Cam (dance floor, with time stamps)
+R0=5;
+const DANCE=['aunty','bride','groom','bro'];
+const r5=()=>{scene('music');lineup([...DANCE,null]);tray();DANCE.forEach(k=>G[k].b.classList.add('dance'))};
+const cousinJoins=async t=>{place('cousin',RIGHT);G['cousin'].b.classList.add('dance');tag('cousin','deciding');await walk('cousin',SPOT[4],t,1.4);commit('cousin')};
+watch('<b>Round 5. Dance time!</b> Shot 1 counts the dancers, shot 2 is the posed photo, and Cousin wants to join. Watch Serial Cam.',()=>{r5();camera('ser')},
+ async t=>{await t(700);photo(shot(),'Shot 1: 4 dancers');scene('rope');DANCE.forEach(k=>{G[k].b.classList.remove('dance');tag(k,'w')});place('cousin',RIGHT);await walk('cousin',ROPE+14,t,.8);tag('cousin','turn');hint('Everyone waiting their turn: 5');await t(1500);noPhoto('⏳ Party stopped','Shot 2');quake();stamp('Party stopped')},
+ 'Serial Cam made <b>everyone</b> wait their turn. The photos would match, but the party stopped.','Next');
+watch('Try the <b>snapshot switch</b>. Watch the <b>clock</b>: it gives you a <b>fresh</b> snapshot each time you press.',()=>{r5();camera('rcsi')},
+ async t=>{await t(600);photo(shot('saved'),'Shot 1: 4 dancers');photoBox(1);await t(900);clock(1);await cousinJoins(t);await t(500);clock(2);await t(500);const d=photo(shot('saved'),'Shot 2: 5 dancers');photoBox(2);await t(400);verdict(d,0,'Count says 4');quake();stamp('Phantom')},
+ 'Shot 1 came from <b>8:00</b>, shot 2 from <b>8:02</b>. Cousin joined in between, so they don’t match.','Next');
+ask('<b>Snapshot Cam</b> takes <b>one</b> snapshot at <b>8:00</b>, when you start. Cousin joins at 8:01. What does shot 2 show at 8:02?',()=>{r5();camera('snap');photoBox(0)},['5 dancers, as at 8:02','4 dancers, as at 8:00','No photo, it waits'],1,
+ async t=>{markStart();hint('📸 Snapshot taken: 8:00');await t(600);photo(shot('start'),'Shot 1: 4 dancers',{at:0});photoBox(1);await t(900);clock(1);await cousinJoins(t);hint();await t(500);clock(2);await t(500);const d=photo(shot('start'),'Shot 2: from 8:00',{at:0});await t(400);verdict(d,1,'Matches')},
+ 'Both photos come from your <b>8:00 snapshot</b>, so they match, and nobody waited. The catch: it’s 8:02, but your photos show 8:00. That’s <b>SNAPSHOT isolation</b>.');
+albumPage(5);
+
+// final: the guests come back
+R0=6;
+const quiz=(text,opts,ans,good,no)=>S.push({kind:'pick',text,opts,ans,good,no,r:6});
+quiz('<b>Final 1 of 4.</b> Remember <b>Uncle</b>, who rolled back? The <b>weakest</b> camera that never shows him?',['unc','com','rep'],1,'Committed Cam waits until he commits, so he never sneaks into the album.',{0:['Dirty read','Uncommitted Cam shoots him before he commits.'],2:['Too strict','Repeatable Cam works, but it makes people hold still for nothing here.']});
+quiz('<b>Final 2 of 4.</b> Remember <b>Brother</b> in the panorama? The <b>weakest</b> camera that keeps him in it <b>once</b>?',['com','rep','ser'],1,'Repeatable Cam holds everyone you’ve shot until you’re done.',{0:['Same guest twice','Committed Cam lets him move after the first shot.'],2:['Too strict','Serial Cam works, but it also blocks newcomers you didn’t need to block.']});
+quiz('<b>Final 3 of 4.</b> Remember <b>Cousin</b>, joining between your two shots? Which camera keeps them matching <b>without stopping the party</b>?',['rep','ser','snap'],2,'Snapshot Cam: both photos come from one snapshot, and nobody waits.',{0:['Phantom','Repeatable Cam lets newcomers in.'],1:['Party stopped','Serial Cam matches, but everyone waits.']});
+quiz('<b>Final 4 of 4.</b> The caterer wants a <b>rough</b> headcount, <b>right now</b>. The <b>weakest</b> camera that does the job?',['unc','com','ser'],0,'Rough is fine, and Uncommitted Cam <b>never waits</b>.',{1:['Too strict','A rough count doesn’t need that care. You’d wait for nothing.'],2:['Too strict','Serial Cam stops the whole party for a rough count.']});
+S.push({kind:'album',r:6});
+
+// ---------- flow ----------
+let s=0,tok=0,after,won={},ap=1;
+const ui=(html,btn,f,kind='')=>{const p=$('say');p.innerHTML=html;p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('next').hidden=!btn;$('opts').hidden=!!btn;if(btn){$('next').textContent=btn;$('next').disabled=!f;after=f}};
+async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
+function opts(list,cb){const o=$('opts');o.style.gridTemplateColumns=`repeat(${list.length},minmax(0,1fr))`;o.innerHTML=list.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');o.onclick=e=>{const b=e.target.closest('button');if(b)cb(+b.dataset.i)}}
+function show(i){
+ s=i;tok++;const d=S[i];hint();calm();$('back').disabled=!i;$('back').onclick=()=>show(Math.max(0,s-1));round=d.r;
+ $('main').className=(d.intro?'intro ':'')+(d.kind==='page'||d.kind==='album'?'end':'')+(i===0?' first':'');
+ if(d.kind==='page'){if(!earned.includes(d.n)){earned.push(d.n);earned.sort()}bag();const b=$('bag').querySelector(`[data-n="${d.n}"]`);b?.classList.add('new');
+  $('recap').innerHTML=`<div class="page">${page(d.n)}</div>`;
+  return ui(`<b>Round ${d.n} done!</b> This page goes in your album, and ${plain(CAM[PAGES[d.n].cam].name)} goes in your camera bag.`,d.n<5?`Start round ${d.n+1}`:'Start the final',()=>show(i+1))}
+ if(d.kind==='album'){bag();return albumAt(i,ap=1)}
+ if(d.kind==='pick'){scene();lineup(GROUP);tray('Pick a camera');camera();opts(d.opts.map(k=>plain(CAM[k].name)),k=>{
+   const ok=k===d.ans;if(won[i]===undefined)won[i]=ok;camera(d.opts[k]);
+   if(ok)ui('<span class="c good">Good call</span> '+d.good,'Next',()=>show(i+1),'good');
+   else{quake();stamp(d.no[k][0]);ui(`<span class="c bad">Not quite</span> ${d.no[k][1]}`,'Try again',()=>show(i),'bad')}});
+  return ui(d.text)}
+ d.set();
+ if(d.kind==='read')return ui(d.text,d.btn,()=>show(i+1));
+ if(d.kind==='watch'){const go=()=>{$('again').hidden=true;$('next').textContent='Watching…';$('next').disabled=true;play(d.play,()=>{ui(d.end,d.btn,()=>show(i+1));$('again').hidden=false})};
+  $('again').onclick=()=>show(i);return ui(d.text,'Watch',go)}
+ if(d.pick){opts(d.pick.map(k=>plain(CAM[k].name)),k=>{const cam=d.pick[k],ok=k===d.ans;if(won[i]===undefined)won[i]=ok;const twin=S[i-3+d.runs[cam]];
+   twin.set();camera(cam);ui(`You picked <b>${plain(CAM[cam].name)}</b>. Let’s see…`,'Watching…',0,'watch');
+   play(twin.play,()=>{if(!ok)quake();ui(ok?'<span class="c good">Good call</span> '+d.good:`<span class="c bad">Not quite</span> ${twin.good} Not good enough for the album.`,ok?'Next':'Try again',()=>show(ok?i+1:i),ok?'good':'bad')})});return ui(d.text)}
+ opts(d.opts,k=>{const ok=k===d.ans;if(won[i]===undefined)won[i]=ok;
+  ui(`You said: <b>${d.opts[k]}</b>. Let’s see…`,'Watching…',0,'watch');
+  play(d.play,()=>{if(!ok)quake();ui((ok?'<span class="c good">Right</span> ':`<span class="c bad">Not quite</span> It was “${d.opts[d.ans]}”. `)+d.good,'Next',()=>show(i+1),ok?'good':'bad');$('again').hidden=false;$('again').onclick=()=>show(i)})});
+ ui(d.text);
+}
+// the end: flip through your wedding album, then the cheat sheet
+function albumAt(i,n){ap=n;
+ $('back').onclick=()=>n>1?albumAt(i,n-1):show(i-1);
+ if(n<=5){$('recap').innerHTML=`<div class="page">${page(n)}</div>`;
+  return ui(n===1?`<b>That’s a wrap!</b> Here’s your wedding album, built from <b>your</b> photos.`:`Album page ${n} of 5.`,n<5?'Next page':'Last page: all cameras',()=>albumAt(i,n+1))}
+ const rows=[['unc',0,0,0,'Nobody'],['com',1,0,0,'You wait for guests deciding'],['rcsi',1,0,0,'Nobody (old photos kept)'],['rep',1,1,0,'+ guests you’ve shot'],['ser',1,1,1,'+ anyone joining'],['snap',1,1,1,'Nobody (old photos kept)']];
+ $('recap').innerHTML=`<div class="page"><h2><small>Last page</small>Every camera, side by side</h2><table><colgroup><col><col><col><col><col></colgroup><thead><tr><th></th><th>Uncle<small>dirty read</small></th><th>Brother<small>non-repeat&shy;able</small></th><th>Cousin<small>phantom</small></th><th>Who waits</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${plain(CAM[r[0]].name)}<small>${plain(CAM[r[0]].lvl)}</small></th>${[1,2,3].map(j=>`<td class="${r[j]?'y':'n'}" aria-label="${r[j]?'Safe':'Can happen'}">${r[j]?'✓':'✕'}</td>`).join('')}<td class="w">${r[4]}</td></tr>`).join('')}</tbody></table><div class="mem"><b>IN SQL</b><code>SET TRANSACTION ISOLATION LEVEL REPEATABLE READ</code> picks your camera. READ COMMITTED is the default. The snapshot switch is <code>ALTER DATABASE … SET READ_COMMITTED_SNAPSHOT ON</code>.</div></div>`;
+ const k=Object.values(won),ok=k.filter(Boolean).length;
+ ui(`${k.length?`<b>${ok} of ${k.length}</b> right first time. `:''}Your camera bag stays above: tap any camera to see its page again.`,'Play again',()=>{won={};earned=[];for(const x in album)delete album[x];show(0)});
+}
+$('next').onclick=()=>after&&after();$('top').onclick=()=>{won={};earned=[];for(const x in album)delete album[x];show(0)};
+const h=null;h?.snapshot?.(()=>({v:2,s,won,earned}));
+const start=d=>{if(d?.v===2){won=d.won||{};earned=d.earned||[]}fit();show(d?.v===2?Math.max(0,Math.min(d.s|0,S.length-1)):0)};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+<!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

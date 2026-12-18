@@ -31,6 +31,7 @@ GAMES = [
     ('lock-escalation', 'What is lock escalation?', 'Thousands of small locks turn into one big one.'),
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
+    ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
 ]
 
 # ---------- the street page ----------

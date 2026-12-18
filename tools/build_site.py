@@ -3,11 +3,23 @@
 Run from anywhere:  python3 tools/build_site.py
 Each game's own game.html is written by hand and never touched here.
 To add a game: add its folder with game.html, add it to GAMES below, add its card in street.py, run this.
+
+Testing live without anyone knowing:  python3 tools/build_site.py --test
+writes a full copy into test/ (games included), marked TEST, hidden from search engines, and not counted.
+Commit only test/ to main to try it at https://nitkan7.github.io/arcade/test/
 """
-import json, os, re
+import json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)  # the repo root
+TEST = '--test' in sys.argv
+DEST = os.path.join(OUT, 'test') if TEST else OUT  # where the pages are written
+# in the test copy: hide from search engines, show a TEST badge, count nothing
+HIDE = '<meta name="robots" content="noindex,nofollow">\n' if TEST else ''
+BADGE = '<div style="position:fixed;right:10px;bottom:10px;z-index:99;background:#c8371e;color:#fff;font:700 14px/1 system-ui,sans-serif;padding:8px 12px;border-radius:16px">TEST</div>\n' if TEST else ''
+LIVE = "false" if TEST else "location.hostname==='nitkan7.github.io'"
+if TEST:
+    shutil.rmtree(DEST, ignore_errors=True)
 
 ns = {}
 exec(open(os.path.join(HERE, 'street.py')).read(), ns)
@@ -77,13 +89,15 @@ a[href]:hover h3{{text-decoration:underline}}
 function now(){{var h=new Date().getHours();return h>=5&&h<10?'morning':h>=10&&h<17?'day':h>=17&&h<20?'evening':'night'}}
 setInterval(function(){{document.documentElement.dataset.time=now()}},600000);
 // count visits on the live site only
-if(location.hostname==='nitkan7.github.io'){{var i=new Image();i.src='https://hits.sh/nitkan7.github.io/arcade.svg';}}
+if({LIVE}){{var i=new Image();i.src='https://hits.sh/nitkan7.github.io/arcade.svg';}}
 }})();
 </script>
 </body>
 </html>
 '''
-open(f'{OUT}/index.html', 'w').write(index)
+index = index.replace('<head>\n', '<head>\n' + HIDE, 1).replace('<body>\n', '<body>\n' + BADGE, 1)
+os.makedirs(DEST, exist_ok=True)
+open(f'{DEST}/index.html', 'w').write(index)
 
 # ---------- each game: game.html (the piece itself) + index.html (a page around it) ----------
 for folder, title, line in GAMES:
@@ -138,7 +152,7 @@ a:focus-visible,button:focus-visible{{outline:3px solid #1d5bb8;outline-offset:3
 </div>
 <script>
 (function(){{
-var live=location.hostname==='nitkan7.github.io',base='https://hits.sh/nitkan7.github.io/arcade/{folder}',key='arcade-vote-{folder}';
+var live={LIVE},base='https://hits.sh/nitkan7.github.io/arcade/{folder}',key='arcade-vote-{folder}';
 function count(name){{if(live){{var i=new Image();i.src=base+name+'.svg';}}}}
 count('');
 var btns=[].slice.call(document.querySelectorAll('.fb button')),done=false;
@@ -151,6 +165,10 @@ btns.forEach(function(b){{b.addEventListener('click',function(){{count('/'+b.dat
 </body>
 </html>
 '''
-    open(f'{OUT}/{folder}/index.html', 'w').write(page)
+    page = page.replace('<head>\n', '<head>\n' + HIDE, 1).replace('<body>\n', '<body>\n' + BADGE, 1)
+    if TEST:
+        os.makedirs(f'{DEST}/{folder}', exist_ok=True)
+        shutil.copy(game, f'{DEST}/{folder}/game.html')
+    open(f'{DEST}/{folder}/index.html', 'w').write(page)
 
-print('built: index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))
+print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))

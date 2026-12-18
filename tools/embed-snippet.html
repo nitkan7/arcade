@@ -3,7 +3,7 @@
 // inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
 (function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
 try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
-var m=document.querySelector('main'),tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;m.style.minHeight=''}tall=Math.max(tall,m.offsetHeight);m.style.minHeight=tall+'px';f.style.height=tall+'px'}
-new ResizeObserver(fit).observe(m);addEventListener('resize',fit);})();
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
 </script>
 <style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>

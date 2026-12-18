@@ -53,7 +53,7 @@ html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
 .card.pick{cursor:pointer}.card.pick:hover .paper,.card:focus-visible .paper{stroke:#ffe27a;stroke-width:5}
 .card .chip{transform-box:fill-box;transform-origin:center}.chip.pop{animation:pop .4s}@keyframes pop{50%{transform:scale(1.25)}}
 .card.shake>g{animation:shake .12s 5 alternate}@keyframes shake{from{transform:translate(-3px,0) rotate(-1deg)}to{transform:translate(3px,0) rotate(1deg)}}
-.yarn{fill:none;stroke:#b3121f;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .9s ease-out,opacity .5s}
+.yarn{fill:none;stroke:#b3121f;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 1.3s ease-out,opacity .5s}
 .yarn.snap{opacity:0}.yarn.hot{stroke:#ffe27a;stroke-width:6}
 #lens{transition:transform .8s cubic-bezier(.5,0,.3,1),opacity .3s;opacity:0;pointer-events:none}#lens.on{opacity:1}
 .tape{transform-box:fill-box;transform-origin:center;animation:slap .35s cubic-bezier(.5,0,.8,.4)}@keyframes slap{from{opacity:0;transform:scale(1.8) rotate(10deg)}}
@@ -204,7 +204,7 @@ function tie(a,b,now,o={}){
  $('yarns').append(p);Y[a]=p;
  if(now||QUICK){p.setAttribute('marker-end','url(#ah)');return}
  const len=p.getTotalLength();p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.strokeDashoffset=0;
- setTimeout(()=>{p.style.strokeDasharray='';p.setAttribute('marker-end','url(#ah)')},900);
+ setTimeout(()=>{p.style.strokeDasharray='';p.setAttribute('marker-end','url(#ah)')},1300);
 }
 const cut=a=>{const p=Y[a];if(!p)return;delete Y[a];p.setAttribute('class','yarn snap');setTimeout(()=>p.remove(),600)};
 const hot=(a,on)=>Y[a]?.setAttribute('class','yarn'+(on?' hot':''));
@@ -212,7 +212,7 @@ const lens=n=>{const e=$('lens');if(n==null)return e.setAttribute('class','');e.
 const row=(n,c)=>{const r=$('r'+n);if(r){r.className=c||'';if(c==='new')setTimeout(()=>r.className==='new'&&(r.className=''),700)}};
 const shake=n=>{const g=$('k'+n);g.classList.remove('shake');g.getBoundingClientRect();g.classList.add('shake')};
 // a sticky note pinned to the board: lines are [text, ok | x | run | '']
-const MARK={ok:['✓','#23724a'],x:['✗','#c8371e'],run:['…','#8a5200']};
+const MARK={ok:['✓','#23724a'],x:['✗','#c8371e'],run:['…','#8a5200'],maybe:['?','#8a5200']};
 function note(id,x,y,w,title,lines){
  const old=$(id),h=42+lines.length*25;
  const body=`<g transform="translate(${x} ${y})"><g class="${old||QUICK?'':'new'}">${R(-w/2+3,-h/2+4,w,h,'rgba(60,30,0,.3)',2)}${R(-w/2,-h/2,w,h,'#fff4b8',2)}${R(-28,-h/2-8,56,16,'rgba(255,255,255,.7)',2)}
@@ -344,7 +344,8 @@ async function unlock66(t){
  upd(66,{tape:['KILLED','#4b5258'],mood:'dead',st:['killed','k'],has:null,pop:1});await t(800);
  cut(71);await t(450);upd(71,{st:['free ✓','g'],mood:'happy',pop:1});await t(1300);
  upd(71,{st:['saved ✓','g'],has:null,wants:null,pop:1});await t(700);
- cut(74);await t(450);upd(74,{st:['free ✓','g'],mood:'happy',pop:1});await t(1100);
+ cut(74);await t(450); upd(74,{st:['free ✓','g'],mood:'happy',pop:1});await t(900);
+ $('notes').innerHTML='';note('n3',254,252,460,'Ways out for 66',[['Wait: never ends, its app forgot','x'],['COMMIT from 66’s app: keeps the change','maybe'],['App drops its connection: rolls back too','x'],['Restart SQL Server: rolls back everyone','x'],['KILL 66: rolls back only 66','ok']]);await t(1600);
 }
 
 // ---------- round 3: the timeout trap ----------
@@ -418,12 +419,13 @@ WHERE blocking_session_id &lt;&gt; 0;`,
   opts:[['wait','Wait for 66 to finish'],['kill','<code>KILL 66</code>']],ans:'kill',
   wrong:{wait:['Waiting forever','66 has nothing left to finish. It’s waiting for its app, and its app forgot. A lock wait has no time limit by default.',
    t=>grow(t,[[[71,'1 h 30'],[74,'1 h 26']],[[71,'4 h'],[74,'4 h']],[[71,'Day 2'],[74,'Day 2']]],1000)]},
-  right:[`${OK}Not blocked</span> <b>KILL 66</b> rolls its transaction back: the soup change is undone, the lock goes, and the chain clears. <b>Good:</b> everyone moves. <b>Bad:</b> 66’s change is lost, and a big transaction can take a long time to roll back.`,
+  right:[`${OK}Right call</span> The best fix is COMMIT from 66’s own app, if it still holds that connection and someone can tell it to: the change is kept. Tonight the app forgot, so <b>KILL 66</b> rolls its transaction back: the lock goes and the chain clears. <b>Bad:</b> 66’s change is lost, and rollback takes about as long as the work it undoes, so a big one can run for a long time. The other ways out are on the board.`,
    unlock66]}],
  recap:[['What','<b>Sleeping head blocker:</b> its query finished, its transaction didn’t. The locks stay.'],
   ['Clue','<code>status = sleeping</code> <b>and</b> <code>open_transaction_count &gt; 0</code>. Sleeping alone is normal.'],
   ['Good','KILL rolls it back and frees the whole chain.'],
-  ['Bad','The change is lost, and if the app has the same bug, it happens again tomorrow.']],
+  ['Bad','The change is lost, rollback takes about as long as the work it undoes, and if the app has the same bug, it happens again tomorrow.'],
+  ['Tip','Before you KILL, check how much log it has used. <code>KILL 66 WITH STATUSONLY</code> shows rollback progress. Accelerated Database Recovery (SQL Server 2019+) makes rollback almost instant.']],
  code:`SELECT s.session_id, s.open_transaction_count,
        b.event_info AS last_command
 FROM sys.dm_exec_sessions AS s
@@ -433,7 +435,7 @@ WHERE s.status = 'sleeping'
   AND s.open_transaction_count &gt; 0;`,
  tease:'But how did 66 fall asleep holding a lock? Round 3 rewinds the tape.'},
 {name:'Timeout',steps:[
- {t:'story',read:'<b>Round 3: the timeout trap.</b> Rewind to 01:04. 66’s app sends one batch: open a transaction, change the soup, change the curry, COMMIT. The app gives every call <b>30 seconds</b>.',
+ {t:'story',read:'<b>Round 3: the timeout trap.</b> How did 66, Round 2’s sleeping head blocker, end up asleep while holding a lock? Rewind to 1:04 a.m., about an hour before that 2 a.m. call. 66’s app sends one batch: open a transaction, change the soup, change the curry, COMMIT. The app waits <b>30 seconds</b> for each call, then gives up.',
   scene:t=>batch(t),end:'The app gave up after 30 seconds, logged an error and moved on. 66 fell asleep, and 71 is already stuck behind it.',btn:'Next'},
  {t:'choice',set:t=>batch(t),
   ask:'The app timed out and cancelled the batch. <b>What happened to 66’s transaction?</b>',
@@ -448,7 +450,7 @@ WHERE s.status = 'sleeping'
   wrong:{'300':['Same trap, later','A longer timeout only waits longer. When it runs out, the batch stops and the transaction stays open, just like before.',async t=>{clearBoard();await batch(t,{limit:300})}],
    nolock:['Still stuck','NOLOCK only helps readers, and they read a change that may still be undone. 71 wants to <b>change</b> the soup, so it still waits.',
    async t=>{note('n2',383,258,246,'With NOLOCK',[['readers: read unsaved soup','x'],['71 (a writer): still waits','x']]);await t(900);await grow(t,[[[71,'10 min']],[[71,'30 min']]],900)}]},
-  right:[`${OK}Not blocked</span> With <b>SET XACT_ABORT ON</b>, a cancelled batch rolls its whole transaction back. No sleeping lock, so 71 goes straight in. <b>Bad:</b> it also stops the batch at most errors, which can change how old code behaves. The other fix: catch the error and run <code>IF @@TRANCOUNT &gt; 0 ROLLBACK</code>.`,
+  right:[`${OK}Not blocked</span> Before, the timeout stopped the batch but left the transaction open, so 66 kept its lock on the soup. With <b>SET XACT_ABORT ON</b>, SQL Server undoes the whole transaction by itself when the app gives up. The soup change is undone, the lock goes, and 71 gets the soup at once. <b>Bad:</b> it does the same on most ordinary errors, such as a duplicate key, so old code that carried on after an error now stops. <b>Other fix:</b> the app’s error handler runs <code>IF @@TRANCOUNT &gt; 0 ROLLBACK</code> (if a transaction is still open, undo it).`,
    async t=>{clearBoard();await batch(t,{xa:1})}]}],
  recap:[['What','<b>Timeout trap:</b> a timeout (an attention) stops the batch, not the transaction.'],
   ['Clue','An <b>attention</b> event in Extended Events, then a sleeping session with an open transaction.'],
@@ -479,18 +481,19 @@ COMMIT;`,
   opts:[['prio','<code>SET DEADLOCK_PRIORITY HIGH</code>'],['lt','<code>SET LOCK_TIMEOUT 5000</code>']],ans:'lt',
   wrong:{prio:['Not a deadlock','DEADLOCK_PRIORITY only decides who loses a <b>deadlock</b>. There’s no loop here, so the lock monitor never steps in and 74 keeps waiting.',
    async t=>{await monitorPasses(t);await grow(t,[[[74,'1 h']],[[74,'Day 2']]],1000)}]},
-  right:[`${OK}Right</span> <b>SET LOCK_TIMEOUT 5000</b>: wait 5 seconds for a lock, then give up with <b>error 1222</b>. <b>Good:</b> no endless queue. <b>Bad:</b> it cancels only the statement, not the transaction. Handle the error (Round 3!), or 74 could become the next sleeping head blocker.`,
+  right:[`${OK}Right</span> <b>SET LOCK_TIMEOUT 5000</b>: wait 5 seconds for a lock, then give up with <b>error 1222</b>. <b>Good:</b> no endless queue. <b>Bad:</b> it cancels only the statement, not the transaction. If the app ignores the error, 74’s transaction stays open and 74 falls asleep. 74 only read the curry, so it holds no locks and blocks nobody. <b>But if 74 had changed a row first</b>, say the soup, it would keep that ${X} lock while asleep, and everyone who wants the soup would queue behind it: a new sleeping head blocker, just like 66. <b>Fix:</b> <code>SET XACT_ABORT ON</code> (Round 3) makes error 1222 roll the whole transaction back, or catch it and run <code>IF @@TRANCOUNT &gt; 0 ROLLBACK</code>.`,
    async t=>{upd(74,{st:['0 s','w'],mood:'flat',pop:1});await t(600);for(const v of ['1 s','2 s','3 s','4 s','5 s']){upd(74,{st:[v,'w'],pop:1});await t(550)}
     upd(74,{tape:['ERROR 1222','#c8371e'],st:['gave up','k'],wants:null,pop:1});cut(74);await t(900);
-    note('n1',254,258,310,'SET LOCK_TIMEOUT 5000',[['waited 5 s, then error 1222','ok'],['statement cancelled','ok'],['transaction: still open!','x']]);await t(1500)}]}],
+    note('n1',254,250,420,'SET LOCK_TIMEOUT 5000',[['waited 5 s, then error 1222','ok'],['statement cancelled','ok'],['transaction: still open!','x'],['74 asleep, no locks: blocks nobody',''],['a writer here: new head blocker','x']]);await t(1500)}]}],
  recap:[['What','<b>Deadlock:</b> a loop, broken by SQL Server in seconds (error 1205). <b>Blocking:</b> a line, left alone.'],
   ['Clue','<code>SELECT @@LOCK_TIMEOUT;</code> shows -1 by default: wait forever.'],
   ['Good','<code>SET LOCK_TIMEOUT</code> puts a limit on the wait.'],
-  ['Bad','Error 1222 cancels the statement only. Roll back, or you’ve made a new sleeper.']],
+  ['Bad','Error 1222 cancels the statement only. A reader like 74 then sleeps holding no locks. A session that changed rows keeps its Exclusive locks and becomes the next sleeping head blocker. <code>SET XACT_ABORT ON</code> or a ROLLBACK in the error handler prevents it.']],
  code:`SET LOCK_TIMEOUT 5000;  -- ms
 -- a lock wait over 5 s: error 1222
 -- the transaction is still open:
-IF @@TRANCOUNT &gt; 0 ROLLBACK;`}];
+IF @@TRANCOUNT &gt; 0 ROLLBACK;
+-- or SET XACT_ABORT ON: 1222 rolls it all back`}];
 
 // every screen in order
 const deck=[{t:'start'}];
@@ -501,7 +504,8 @@ const inRound=r=>deck.map((d,i)=>i).filter(i=>deck[i].r===r&&DEC(i));
 
 let s=0,won={},tok=0,after,phase='';
 const ui=(html,btn,f,kind='')=>{const p=$('say');p.innerHTML=html;p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('opts').hidden=true;const b=$('next');b.hidden=btn==null;b.textContent=btn||'';b.disabled=!f;b.className='';after=f;size()};
-async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
+const PACE=1.5;// every watched scene plays this many times slower
+async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms*PACE);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
 const calm=()=>{$('stage').className='';$('stamp').className=''};
 const loud=x=>{const e=$('stage'),m=$('stamp');e.className='bad';e.getBoundingClientRect();e.className='bad quake';m.textContent=x;m.style.fontSize=Math.min(40,Math.max(17,e.clientWidth*.84/(x.length*.68)))+'px';m.className='on'};
 const pickable=on=>document.querySelectorAll('.card').forEach(g=>{g.classList.toggle('pick',on);g.setAttribute('tabindex',on?'0':'-1')});

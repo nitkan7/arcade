@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blocking: you're the Detective</title>
+<meta name="claude:search" content="A browser game about SQL Server blocking in four rounds. The player is a detective with a cork board of stuck sessions, each a polaroid card joined by red yarn that means waits for: find the head blocker, catch a sleeping session with an open transaction, see how an app timeout leaves locks behind, and tell blocking from a deadlock. Wrong answers play out with loud stamps. Flat illustration.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--line:light-dark(#dcd7cf,#3a3530);--x:#c8371e;--s:#1d5bb8;--ok:#23724a;--w:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(20px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}code{font:600 .88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+button{font:600 17px/1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}
+.c{display:inline-block;border-radius:5px;padding:0 7px;font-weight:700;color:#fff;background:#141210;white-space:nowrap}
+.c.x,.c.bad{background:var(--x)}.c.s{background:var(--s)}.c.good{background:var(--ok)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
+</style>
+</head>
+<body>
+<main id="main">
+<style>
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pick button{min-height:46px;padding:0 2px;font-size:16px;border-width:1.5px;background:var(--panel)}
+#pick small{display:block;margin-top:3px;font-size:14px;font-weight:400;white-space:nowrap;color:var(--soft)}
+#pick .now{background:var(--ink);border-color:var(--ink);color:var(--bg)}#pick .now small{color:inherit}
+#pick .done{background:var(--ok);border-color:var(--ok);color:#fff}#pick .done small{color:#fff}
+#pick button:disabled{opacity:.45;cursor:default;border-style:dashed}
+#say{min-height:92px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,20px);line-height:1.38;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say code{background:rgba(0,0,0,.08);border-radius:4px;padding:0 3px}
+</style>
+<div id="head"><h1>Blocking: you’re the Detective</h1><button id="top">Start over</button></div>
+<section id="pick" aria-label="Pick a round"></section>
+<p id="say" aria-live="polite"></p>
+
+<style>
+#stage{position:relative;flex:1 1 auto;min-height:220px;max-height:440px;border-radius:10px;overflow:hidden;background:#c8955c}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+#cork{transition:fill .4s}.bad #cork{fill:#b0503f}
+.card{transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .4s;outline:none}
+.card.off{opacity:0}.card.gone{opacity:0;transition:opacity .7s}
+.card.pick{cursor:pointer}.card.pick:hover .paper,.card:focus-visible .paper{stroke:#ffe27a;stroke-width:5}
+.card .chip{transform-box:fill-box;transform-origin:center}.chip.pop{animation:pop .4s}@keyframes pop{50%{transform:scale(1.25)}}
+.card.shake>g{animation:shake .12s 5 alternate}@keyframes shake{from{transform:translate(-3px,0) rotate(-1deg)}to{transform:translate(3px,0) rotate(1deg)}}
+.yarn{fill:none;stroke:#b3121f;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 1.3s ease-out,opacity .5s}
+.yarn.snap{opacity:0}.yarn.hot{stroke:#ffe27a;stroke-width:6}
+#lens{transition:transform .8s cubic-bezier(.5,0,.3,1),opacity .3s;opacity:0;pointer-events:none}#lens.on{opacity:1}
+.tape{transform-box:fill-box;transform-origin:center;animation:slap .35s cubic-bezier(.5,0,.8,.4)}@keyframes slap{from{opacity:0;transform:scale(1.8) rotate(10deg)}}
+.quake #board{animation:quake .5s 2}@keyframes quake{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,4px)}}
+#glow{opacity:0;pointer-events:none}.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.28}}
+#stamp{position:absolute;left:50%;bottom:5%;max-width:96%;white-space:nowrap;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:5px 14px;font-weight:700;font-size:clamp(21px,6.6vw,40px);line-height:1.1;text-transform:uppercase;display:none;pointer-events:none}
+#notes .new,#bot .new{transform-box:fill-box;transform-origin:center;animation:pop .45s}
+#bot{transition:transform 1s cubic-bezier(.5,0,.3,1),opacity .4s;opacity:0}#bot.on{opacity:1}#bot .ant{animation:blink 1s infinite alternate}@keyframes blink{to{fill:#c8371e}}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}@keyframes slam{from{opacity:0;transform:translateX(-50%) rotate(8deg) scale(2.6)}}
+</style>
+<div id="stage"><svg id="svg" role="img" aria-label="A detective's cork board. Each card is a database session; red yarn goes from a waiting session to the session it waits for."></svg><div id="stamp" aria-hidden="true"></div></div>
+
+<style>
+#ev{background:var(--panel);border-radius:10px;padding:8px 10px}
+#ev p{font-size:14px;line-height:1.3;color:var(--soft);margin-bottom:4px}
+#ev table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:16px;line-height:1.2}
+#ev th{text-align:left;font-weight:600;font-size:14px;color:var(--soft);padding:2px 4px;border-bottom:1.5px solid var(--line)}
+#ev td{padding:4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#ev td:first-child,#ev td:nth-child(2){font-weight:700}
+#ev tr.hid{display:none}#ev tr.new{animation:rowin .6s}@keyframes rowin{from{background:#ffe27a}}
+#ev tr.free td{color:var(--ok);text-decoration:line-through}#ev tr.dead td{color:var(--soft);text-decoration:line-through}
+#ev tr.hl td{background:light-dark(#fff1b8,#4a3f17)}
+#ev .zero{color:var(--ok)}
+.start #ev,.read #ev,.noev #ev{display:none}
+#recap{display:none;flex:1;align-content:center;gap:12px;background:var(--panel);border-radius:10px;padding:16px;line-height:1.36}
+#recap p{display:grid;grid-template-columns:82px 1fr;gap:12px;align-items:start}#recap p>.c{text-align:center;font-size:15px;padding:1px 6px}
+#recap pre{margin:0;background:light-dark(#f1eee8,#171513);border-radius:6px;padding:8px 10px;font:600 14px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}
+.end #stage,.end #ev{display:none}.end #recap{display:grid}
+</style>
+<section id="ev" aria-live="polite"><p id="evcap"></p><table><colgroup><col style="width:22%"><col style="width:25%"><col><col style="width:24%"></colgroup><thead><tr><th>Session</th><th>Waits for</th><th>Wants</th><th>Waiting</th></tr></thead><tbody id="evb"></tbody></table></section>
+<section id="recap"></section>
+
+<style>
+nav{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px}#back:disabled{opacity:.3;cursor:default}
+#next{background:var(--ink);color:var(--bg)}#next:disabled{opacity:.5;cursor:default}#next.tap{background:none;color:var(--ink);opacity:1;border-style:dashed}
+#low{color:var(--soft);font-size:13px;line-height:1.35}
+@media(max-width:560px){nav button{padding:0 10px;font-size:16px}#back{padding:0 12px}main{gap:8px;padding-top:8px}#say{min-height:108px;font-size:16px;padding:8px 11px;line-height:1.34}.end #say{min-height:0}#pick button{font-size:14px}#pick small{font-size:13px;margin-top:2px}#ev table{font-size:15px}#ev th{font-size:13px}#ev td{padding:3px 4px}#recap{font-size:15px;padding:10px;gap:9px}#recap p{grid-template-columns:62px 1fr;gap:9px}#recap p>.c{font-size:14px;padding:1px 3px}#recap pre{font-size:12.5px}main:not(.start) #low{display:none}}
+@media(max-width:350px){#pick{gap:4px}#pick button{font-size:13px}#pick small{font-size:12px}}
+@media(max-height:480px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto;column-gap:16px;padding-top:8px}
+#head,#pick,#say,nav,#low{grid-column:1}nav{grid-row:5;align-self:end}main.noev #pick{display:none}#head h1{font-size:19px}#pick button{font-size:13px;min-height:42px}#pick small{font-size:12px}#say{min-height:0;font-size:16px;padding:8px 11px;align-self:start}#ev{grid-column:1;grid-row:4;align-self:start;padding:4px 8px}#ev table{font-size:13px;line-height:1.1}#ev th{font-size:12px;padding:1px 4px}#ev td{padding:1px 4px}#ev .c{font-size:12px;padding:0 4px}#ev p{display:none}#say{font-size:15px;line-height:1.3}nav{padding:4px 0}nav{gap:6px}nav button{min-height:44px;font-size:14px;padding:0 8px;white-space:nowrap}#stage{grid-column:2;grid-row:1/6;max-height:none}#recap{grid-column:2;grid-row:1/6;font-size:15px;padding:10px;gap:8px}main:not(.start) #low{display:none}}
+</style>
+<style>
+#opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}#opts[hidden]{display:none}
+#opts button{min-height:52px;text-align:left;font-size:17px;line-height:1.22;padding:8px 14px;background:var(--panel);border-width:2px}
+#opts code{font-size:.92em}
+@media(max-width:560px){#opts{gap:6px}#opts button{min-height:48px;font-size:16px;padding:6px 12px}}
+@media(max-height:480px) and (min-width:600px){#opts{grid-column:1;grid-row:4;grid-template-columns:1fr;gap:5px;align-self:start}#opts button{min-height:44px;font-size:14px;padding:4px 10px}}
+</style>
+<section id="opts" hidden aria-label="Your answer"></section>
+<nav><button id="back">Back</button><button id="again" hidden>Watch again</button><button id="next">Play</button></nav>
+<p id="low">Simplified: made-up sessions and times, one lock per pot (row), default READ COMMITTED with RCSI off. Built from Microsoft’s docs, not lab numbers yet.</p>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const R=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
+const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const X='<span class="c x">Exclusive (X)</span>',S='<span class="c s">Shared (S)</span>';
+const OK='<span class="c good">',NO='<span class="c bad">';
+
+// ---------- the board ----------
+const speck=Array.from({length:60},(_,i)=>`<circle cx="${(i*37)%120}" cy="${(i*53)%120}" r="${1+(i%3)*.7}" fill="${i%2?'#a8743f':'#dcae78'}"/>`).join('');
+// the lock monitor: SQL Server's background task that looks for deadlocks
+const BOT=`<g transform="scale(1.35)">${L('M0 -80V-64','#56636b',4)}<circle class="ant" cy="-82" r="6" fill="#ffe27a"/>${R(-26,-66,52,36,'#aeb9bd',11)}${R(-19,-58,38,16,'#1d2b4d',8)}<circle cx="-8" cy="-50" r="3.4" fill="#ffe27a"/><circle cx="8" cy="-50" r="3.4" fill="#ffe27a"/>${R(-20,-28,40,26,'#56636b',6)}${R(-12,-22,24,8,'#ffe27a',3)}<circle cx="-12" cy="2" r="7" fill="#1f272d"/><circle cx="12" cy="2" r="7" fill="#1f272d"/>${R(-48,12,96,22,'#141210',6)}<text y="28" font-size="15" fill="#fff">Lock monitor</text></g><g class="say"></g>`;
+svg.innerHTML=`<defs><pattern id="ck" width="120" height="120" patternUnits="userSpaceOnUse">${speck}</pattern>
+ <clipPath id="photo"><rect x="-56" y="-55" width="58" height="72"/></clipPath>
+ <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b3121f"/></marker></defs>
+ <g id="board"><rect id="cork" x="-600" y="-400" width="1700" height="1100" fill="#c8955c"/><rect x="-600" y="-400" width="1700" height="1100" fill="url(#ck)" opacity=".55"/>
+ <g id="yarns"></g><g id="cards"></g><g id="notes"></g>
+ <g id="bot" style="transform:translate(640px,300px)">${BOT}</g>
+ <g id="lens" transform="translate(254 169)"><circle r="30" fill="#fff" fill-opacity=".28" stroke="#141210" stroke-width="7"/>${L('M21 21L44 44','#141210',11)}${L('M-14 -12Q-8 -20 2 -21','#fff',4)}</g></g>
+ <rect id="glow" x="-600" y="-400" width="1700" height="1100" fill="#ff2a1a"/>`;
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const k=Math.min(b.width/508,b.height/338),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${254-w/2} ${169-h/2} ${w} ${h}`)};
+new ResizeObserver(fit).observe($('stage'));
+
+// what each person looks like; chefs change pots (X), tasters read them (S)
+const LOOK={
+ a:{top:'#e7a52c',skin:'#c98a5e',shade:'#a96d45',hc:'#2a1c18',hair:'bun',bg:'#d6ebf2'},
+ b:{top:'#d45c86',skin:'#f0bd95',shade:'#d39a70',hc:'#7a3d1e',hair:'short',bg:'#f6e2c4'},
+ c:{chef:1,skin:'#e7ab80',shade:'#c98a5f',hc:'#3a2418',hair:'short',scarf:'#c8371e',bg:'#cfe6dc'},
+ d:{chef:1,skin:'#9a6240',shade:'#7c4b2e',hc:'#17110f',hair:'bun',scarf:'#1d5bb8',bg:'#f3d9d2'},
+ e:{top:'#8f6bc4',skin:'#f3c7a0',shade:'#d6a37b',hc:'#c98a2b',hair:'bun',bg:'#e3e6f5'},
+ f:{top:'#7aa5d8',skin:'#b97a50',shade:'#975f3b',hc:'#1c1512',hair:'short',bg:'#f2ecc6'},
+ g:{chef:1,skin:'#d08f62',shade:'#ad7047',hc:'#4a2a1a',hair:'short',scarf:'#23724a',bg:'#efe0f5'},
+ h:{top:'#2f9e8f',skin:'#d99c72',shade:'#b97c52',hc:'#8d9397',hair:'bun',bg:'#fde6d8'}};
+function face(o,mood){
+ const x=-27,sk=o.skin,ey=-21;
+ let s=`<g transform="translate(0 6)">`;
+ s+=P(`M${x-31} 24Q${x-29} -2 ${x} -4Q${x+29} -2 ${x+31} 24Z`,o.chef?'#fff':o.top);
+ s+=o.chef?[3,12].map(y=>`<circle cx="${x-6}" cy="${y}" r="2.2" fill="#9aa3a8"/><circle cx="${x+6}" cy="${y}" r="2.2" fill="#9aa3a8"/>`).join('')+P(`M${x-10} -5H${x+10}L${x+4} 3L${x} 0L${x-4} 3Z`,o.scarf)
+  :P(`M${x-13} 24L${x-12} 1H${x+12}L${x+13} 24Z`,'#f7f3ea')+L(`M${x-10} 1L${x-6} -6M${x+10} 1L${x+6} -6`,'#f7f3ea',3);
+ s+=R(x-5,-12,10,9,o.shade,3)+`<ellipse cx="${x}" cy="${ey-1}" rx="15" ry="16" fill="${sk}"/>`;
+ s+=P(o.hair==='bun'?`M${x-16} ${ey-1}Q${x-19} ${ey-20} ${x} ${ey-19}Q${x+18} ${ey-19} ${x+15} ${ey-4}Q${x+8} ${ey-11} ${x-3} ${ey-10}Q${x-11} ${ey-9} ${x-11} ${ey+2}Z`:`M${x-16} ${ey}Q${x-18} ${ey-20} ${x+1} ${ey-19}Q${x+17} ${ey-18} ${x+15} ${ey-5}Q${x+7} ${ey-7} ${x+1} ${ey-12}Q${x-4} ${ey-6} ${x-11} ${ey-6}L${x-12} ${ey+2}Z`,o.hc);
+ if(o.hair==='bun'&&!o.chef)s+=`<circle cx="${x-11}" cy="${ey-18}" r="7" fill="${o.hc}"/>`;
+ if(o.chef)s+=`<circle cx="${x-10}" cy="${ey-24}" r="9" fill="#fff"/><circle cx="${x+10}" cy="${ey-24}" r="9" fill="#e6eaeb"/><circle cx="${x}" cy="${ey-28}" r="11" fill="#fff"/>${R(x-15,ey-23,30,11,'#fff',2)}`;
+ const eyes=`<circle cx="${x-5}" cy="${ey}" r="2" fill="#1d1a18"/><circle cx="${x+5}" cy="${ey}" r="2" fill="#1d1a18"/>`;
+ const m={
+  calm:eyes+L(`M${x-5} ${ey+7}Q${x} ${ey+11} ${x+5} ${ey+7}`,'#7c2d20',2),
+  flat:eyes+L(`M${x-4} ${ey+8}H${x+4}`,'#7c2d20',2)+L(`M${x-9} ${ey-6}L${x-3} ${ey-5}M${x+3} ${ey-5}L${x+9} ${ey-6}`,'#1d1a18',1.8),
+  angry:eyes+L(`M${x-9} ${ey-8}L${x-3} ${ey-4}M${x+9} ${ey-8}L${x+3} ${ey-4}`,'#1d1a18',2.2)+L(`M${x-5} ${ey+10}Q${x} ${ey+5} ${x+5} ${ey+10}`,'#7c2d20',2.2),
+  shock:`<circle cx="${x-5}" cy="${ey}" r="3.6" fill="#fff"/><circle cx="${x+5}" cy="${ey}" r="3.6" fill="#fff"/>`+eyes+`<ellipse cx="${x}" cy="${ey+9}" rx="3.4" ry="4.2" fill="#7c2d20"/>`,
+  happy:L(`M${x-8} ${ey}Q${x-5} ${ey-4} ${x-2} ${ey}M${x+2} ${ey}Q${x+5} ${ey-4} ${x+8} ${ey}`,'#1d1a18',2)+P(`M${x-6} ${ey+6}Q${x} ${ey+14} ${x+6} ${ey+6}Z`,'#7c2d20'),
+  sleep:L(`M${x-8} ${ey}Q${x-5} ${ey+3} ${x-2} ${ey}M${x+2} ${ey}Q${x+5} ${ey+3} ${x+8} ${ey}`,'#1d1a18',2)+`<ellipse cx="${x+1}" cy="${ey+9}" rx="2.4" ry="2" fill="#7c2d20"/><text x="${x+17}" y="${ey-12}" font-size="11" fill="#1d2b4d">z</text><text x="${x+23}" y="${ey-21}" font-size="15" fill="#1d2b4d">Z</text>`,
+  dead:L(`M${x-8} ${ey-3}L${x-2} ${ey+3}M${x-2} ${ey-3}L${x-8} ${ey+3}M${x+2} ${ey-3}L${x+8} ${ey+3}M${x+8} ${ey-3}L${x+2} ${ey+3}`,'#1d1a18',1.8)+L(`M${x-4} ${ey+9}H${x+4}`,'#7c2d20',2)};
+ return s+(m[mood]||m.calm)+'</g>';
+}
+// the app's laptop, for the card that isn't a session
+const laptop=()=>R(-50,-42,46,32,'#1d2b4d',3)+L('M-44 -34H-26M-44 -27H-18M-44 -20H-30','#7fd1c6',3)+P('M-54 -8H0L-5 -2H-49Z','#aeb9bd')+R(-56,-10,58,3,'#8d979c',1);
+// a little glass pot: soup is red, curry is yellow
+const POT={soup:['#e0522f','#f27a52'],curry:['#d79a1e','#efbb45']};
+const pot=(x,y,k)=>P(`M${x-10} ${y-6}H${x+10}V${y+5}Q${x+10} ${y+9} ${x+6} ${y+9}H${x-6}Q${x-10} ${y+9} ${x-10} ${y+5}Z`,'#e4f3f1')+P(`M${x-8} ${y-2}H${x+8}V${y+4}Q${x+8} ${y+7} ${x+5} ${y+7}H${x-5}Q${x-8} ${y+7} ${x-8} ${y+4}Z`,POT[k][0])+R(x-12,y-8,24,4,'#aeb9bd',2);
+const LK={X:'#c8371e',S:'#1d5bb8'};
+const CHIP={w:['#f2b632','#141210'],b:['#141210','#fff'],g:['#23724a','#fff'],k:['#6b747a','#fff'],n:['#1d2b4d','#fff'],r:['#c8371e','#fff']};
+function cardSVG(c){
+ const [f,ink]=CHIP[c.st[1]],w=c.wants,h=c.has,t=String(c.st[0]);
+ let s=`<g>${R(-58,-59,124,126,'rgba(60,30,0,.3)',3)}<rect class="paper" x="-62" y="-63" width="124" height="126" rx="3" fill="#fbf8f1"/>`;
+ s+=`<g clip-path="url(#photo)">${R(-56,-55,58,72,LOOK[c.look].bg)}${c.app?laptop():face(LOOK[c.look],c.mood)}</g>`;
+ s+=`<text x="33" y="-22" font-size="${c.app?28:34}" fill="#141210">${c.n}</text>`;
+ s+=`<g class="chip${c.pop?' pop':''}">${R(4,-10,57,25,f,5)}<text x="32.5" y="8" font-size="16" fill="${ink}"${t.length>6?' textLength="51" lengthAdjust="spacingAndGlyphs"':''}>${t}</text></g>`;
+ if(h)s+=R(-57,23,56,33,LK[h[0]],5)+pot(-38,40,h[1])+`<text x="-13" y="46" font-size="19" fill="#fff">${h[0]}</text>`;
+ if(w)s+=`<rect x="5" y="24" width="54" height="31" rx="5" fill="#fff" stroke="${LK[w[0]]}" stroke-width="2.5" stroke-dasharray="5 3"/>`+pot(23,40,w[1])+`<text x="47" y="46" font-size="19" fill="${LK[w[0]]}">${w[0]}</text>`;
+ if(c.tape)s+=`<g transform="translate(0 ${c.app?28:0}) rotate(-9)"><g class="tape">${R(-74,-6,148,30,c.tape[1],3)}<text x="0" y="15" font-size="18" fill="#fff" letter-spacing=".04em">${c.tape[0]}</text></g></g>`;
+ return s+`<circle cx="0" cy="-62" r="7" fill="#c8371e"/><circle cx="-2" cy="-64" r="2.4" fill="#ff9a86"/></g>`;
+}
+
+// ---------- puppets ----------
+let B={},Y={},QUICK=0;
+const pos=c=>`translate(${c.x}px,${c.y}px)`+(c.k?` scale(${c.k})`:'');
+function draw(n){const c=B[n],g=$('k'+n);if(!g)return;g.innerHTML=cardSVG(c);c.pop=0}
+function pin(c){
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.id='k'+c.n;g.setAttribute('class','card'+(QUICK?'':' off'));g.setAttribute('tabindex','-1');g.setAttribute('role','button');g.setAttribute('aria-label',c.app?'The app':'Session '+c.n);
+ g.style.transform=pos(c)+(QUICK?'':' scale(1.35)');$('cards').append(g);
+ B[c.n]={mood:'calm',...c};draw(c.n);
+ if(!QUICK){g.getBoundingClientRect();g.setAttribute('class','card');g.style.transform=pos(c)}
+ g.onclick=()=>accuse(c.n);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accuse(c.n)}};
+}
+const upd=(n,o)=>{Object.assign(B[n],o);if(QUICK)B[n].pop=0;draw(n)};
+// red yarn from a waiting card to the card it waits for
+function edge(a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.min(70/Math.abs(dx||1e-9),71/Math.abs(dy||1e-9));return [a.x+dx*t,a.y+dy*t]}
+function tie(a,b,now,o={}){
+ const A=B[a],Z=B[b];let [x1,y1]=edge(A,Z),[x2,y2]=edge(Z,A);const dy=o.dy||0;y1+=dy;y2+=dy;
+ const mx=(x1+x2)/2,my=(y1+y2)/2+(o.bend??(Math.abs(x2-x1)>40?14:0));
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',`M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`);p.setAttribute('class','yarn');
+ $('yarns').append(p);Y[a]=p;
+ if(now||QUICK){p.setAttribute('marker-end','url(#ah)');return}
+ const len=p.getTotalLength();p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.strokeDashoffset=0;
+ setTimeout(()=>{p.style.strokeDasharray='';p.setAttribute('marker-end','url(#ah)')},1300);
+}
+const cut=a=>{const p=Y[a];if(!p)return;delete Y[a];p.setAttribute('class','yarn snap');setTimeout(()=>p.remove(),600)};
+const hot=(a,on)=>Y[a]?.setAttribute('class','yarn'+(on?' hot':''));
+const lens=n=>{const e=$('lens');if(n==null)return e.setAttribute('class','');e.setAttribute('class','on');e.style.transform=`translate(${B[n].x-10}px,${B[n].y-8}px)`};
+const row=(n,c)=>{const r=$('r'+n);if(r){r.className=c||'';if(c==='new')setTimeout(()=>r.className==='new'&&(r.className=''),700)}};
+const shake=n=>{const g=$('k'+n);g.classList.remove('shake');g.getBoundingClientRect();g.classList.add('shake')};
+// a sticky note pinned to the board: lines are [text, ok | x | run | '']
+const MARK={ok:['✓','#23724a'],x:['✗','#c8371e'],run:['…','#8a5200'],maybe:['?','#8a5200']};
+function note(id,x,y,w,title,lines){
+ const old=$(id),h=42+lines.length*25;
+ const body=`<g transform="translate(${x} ${y})"><g class="${old||QUICK?'':'new'}">${R(-w/2+3,-h/2+4,w,h,'rgba(60,30,0,.3)',2)}${R(-w/2,-h/2,w,h,'#fff4b8',2)}${R(-28,-h/2-8,56,16,'rgba(255,255,255,.7)',2)}
+  <text x="${-w/2+12}" y="${-h/2+27}" font-size="19" fill="#141210" style="text-anchor:start">${title}</text>
+  ${lines.map((l,i)=>{const m=MARK[l[1]];return `<text x="${-w/2+12}" y="${-h/2+52+i*25}" font-size="18.5" font-weight="600" fill="${m&&l[1]!=='run'?m[1]:'#3d3833'}" style="text-anchor:start;font-weight:600">${m?`<tspan font-weight="700">${m[0]}</tspan> `:''}${l[0]}</text>`}).join('')}</g></g>`;
+ if(old)old.innerHTML=body;else $('notes').insertAdjacentHTML('beforeend',`<g id="${id}">${body}</g>`);
+}
+// the lock monitor walks over, says something, and leaves
+const bot=(x,y)=>{const e=$('bot');if(x==null){e.setAttribute('class','');e.style.transform='translate(640px,300px)';say();return}e.setAttribute('class','on');e.style.transform=`translate(${x}px,${y}px)`};
+function say(t){const g=$('bot').querySelector('.say');if(!t)return g.innerHTML='';const w=t.length*9.8+26;g.innerHTML=`<g class="new">${R(48,-96,w,36,'#fff',9)}${P('M50 -84L36 -72L54 -72Z','#fff')}<text x="${48+w/2}" y="-72" font-size="18" fill="#141210">${t}</text></g>`}
+function clearBoard(){B={};Y={};['cards','yarns','notes'].forEach(i=>$(i).innerHTML='');lens();bot()}
+// run a script instantly: used to set up a board without the show
+async function quick(f){QUICK=1;try{await f(async()=>{})}finally{QUICK=0}}
+// wait times growing on several cards at once
+async function grow(t,frames,ms=900){for(const f of frames){f.forEach(([n,v])=>upd(n,{st:[v,'w'],mood:'angry',pop:1}));await t(ms)}}
+
+// ---------- round 1 and 2 cases: find the head blocker ----------
+// every card in the order it arrives; "by" = who it waits for (blocking_session_id)
+const CHAIN=[
+ {n:66,x:74,y:100,look:'g',has:['X','soup'],st:['asleep','n'],mood:'sleep'},
+ {n:71,x:254,y:100,look:'d',has:['X','curry'],wants:['X','soup'],by:66,st:['12 min','w'],mood:'angry'},
+ {n:74,x:434,y:100,look:'h',wants:['S','curry'],by:71,st:['8 min','w'],mood:'flat'}];
+const CASES=[{
+ read:`<b>Case 1.</b> Each card is a <b>session</b> (one connection). A chef changing a pot (a row) holds an ${X} lock. A taster wants ${S} to read. A red string means <b>“waits for”</b>.`,
+ cap:'What SQL Server shows in <code>sys.dm_exec_requests</code>: every session, and who it waits for (<code>blocking_session_id</code>).',
+ steps:[
+  {n:52,x:74,y:169,look:'c',has:['X','soup'],st:['busy','b']},
+  {n:55,x:254,y:169,look:'d',has:['X','curry'],wants:['X','soup'],by:52,st:['3 min','w'],mood:'flat'},
+  {n:61,x:434,y:169,look:'a',wants:['S','curry'],by:55,st:['1 min','w'],mood:'flat'}],
+ rows:[[52,0,null,'busy'],[55,52,['X','soup'],'3 min'],[61,55,['S','curry'],'1 min']],
+ ask:'Two strings, one queue: a <b>blocking chain</b>. <b>Who started it?</b> Tap the card of the <b>head blocker</b>.',
+ head:52,
+ good:`${OK}Caught</span> <b>52 is the head blocker.</b> It blocks 55 (and, through 55, 61), and it waits for nobody: its <code>blocking_session_id</code> is 0.`,
+ bad:{61:['Still stuck','61 was at the very back of the chain. Killing it freed nobody: its user got an error, and its retry is back in the queue.'],
+  55:['Stuck again','55 was blocking 61, but it was waiting for 52 too. Killing it undid its change to the curry, and when it tried again it got stuck behind 52.']},
+ btn:'Start case 2'
+},{
+ read:`<b>Case 2: lunch rush.</b> Six sessions. This time your evidence is the usual query from the docs: only <b>blocked</b> sessions, longest wait first.`,
+ cap:'The usual query: only sessions that are blocked (<code>blocking_session_id &lt;&gt; 0</code>), longest wait first.',
+ steps:[
+  {n:58,x:254,y:79,look:'g',has:['X','soup'],st:['busy','b']},
+  {n:64,x:254,y:259,look:'c',has:['X','curry'],st:['busy','b']},
+  {n:70,x:74,y:79,look:'e',wants:['S','curry'],by:64,st:['9 min','w'],mood:'angry'},
+  {n:64,wants:['X','soup'],by:58,st:['6 min','w'],mood:'angry'},
+  {n:73,x:434,y:79,look:'b',wants:['S','soup'],by:58,st:['2 min','w'],mood:'flat'},
+  {n:81,x:434,y:259,look:'f',wants:['S','curry'],by:64,st:['1 min','w'],mood:'flat'},
+  {n:85,x:74,y:259,look:'d',wants:['X','curry'],by:64,st:['30 s','w'],mood:'flat'}],
+ rows:[[70,64,['S','curry'],'9 min'],[64,58,['X','soup'],'6 min'],[73,58,['S','soup'],'2 min'],[81,64,['S','curry'],'1 min'],[85,64,['X','curry'],'30 s']],
+ ask:'70 has waited the longest. 64 has the most strings. <b>Who’s the head blocker?</b> Tap a card.',
+ head:58,
+ good:`${OK}Caught</span> <b>58!</b> It waits for nobody, so it isn’t even in the list: it’s the number under <b>Waits for</b> that never shows up under <b>Session</b>. 58 is running a big UPDATE on the soup.`,
+ bad:{70:['Still stuck','70 has waited the longest, but waiting isn’t blocking. Killing it freed nobody, and its retry is back in the queue.'],
+  73:['Still stuck','73 waits for 58, just like 64 does. Killing it freed nobody, and its retry is back in the queue.'],
+  81:['Still stuck','81 was at the end of a string. Killing it freed nobody, and its retry is back in the queue.'],
+  85:['Still stuck','85 was at the end of a string. Killing it freed nobody, and its retry is back in the queue.'],
+  64:['Half stuck','64 was blocking three sessions, but it was waiting for 58 too. Killing it freed 70, 81 and 85 and undid 64’s change. 73 is still stuck behind 58, and so is 64’s retry.']},
+ btn:'Watch 58 finish',
+ drain:1
+},{
+ read:`<b>Round 2: asleep.</b> 2 a.m., and your phone buzzes: the soup screen is frozen. Three sessions on the board tonight.`,
+ cap:'The usual query: only sessions that are blocked, longest wait first.',
+ steps:CHAIN,
+ rows:[[71,66,['X','soup'],'12 min'],[74,71,['S','curry'],'8 min']],
+ ask:'Same trick as Round 1. <b>Tap the head blocker.</b>',
+ head:66,
+ good:`${OK}Caught</span> <b>66 is the head blocker</b>, and again it isn’t in the list. But look closer: it’s <b>asleep</b>.`,
+ bad:{71:['Stuck again','71 was blocking 74, but it was waiting for 66 too. Killing it undid its change to the curry, and its retry is stuck behind 66.'],
+  74:['Still stuck','74 was at the back of the chain. Killing it freed nobody, and its retry is back in the queue.']},
+ btn:'Next'
+}];
+const by=k=>{const m={};CASES[k].steps.forEach(s=>{if('by' in s)m[s.n]=s.by});return m};
+function rows(k){
+ const C=CASES[k];$('evcap').innerHTML=C.cap;
+ $('evb').innerHTML=C.rows.map(r=>`<tr id="r${r[0]}" class="hid"><td>${r[0]}</td><td>${r[1]?r[1]:'<span class="zero">0 (nobody)</span>'}</td><td>${r[2]?`<span class="c ${r[2][0].toLowerCase()}" title="wait type LCK_M_${r[2][0]}">${r[2][0]}</span> ${r[2][1]}`:'–'}</td><td>${r[3]}</td></tr>`).join('');
+}
+// lay out a case: with t, card by card (the slow, watchable version); without, all at once
+async function build(k,t){
+ clearBoard();rows(k);
+ for(const s of CASES[k].steps){
+  if(t)await t(s.by&&B[s.n]?1300:950);
+  if(B[s.n])upd(s.n,{...s,pop:1});else pin(s);
+  if(s.by)tie(s.n,s.by,!t);
+  if(s.by||CASES[k].rows.some(r=>r[0]===s.n&&!r[1]))row(s.n,t?'new':'');
+ }
+ if(t)await t(1100);
+}
+// KILL a session: its change is undone, its strings go, anyone waiting for it moves on
+async function kill(k,n,t){
+ const M=by(k);
+ upd(n,{tape:['KILLED','#4b5258'],mood:'dead',st:['killed','k'],has:null,wants:null,pop:1});shake(n);row(n,'dead');
+ await t(900);cut(n);
+ const freed=Object.keys(M).filter(v=>M[v]==n&&B[v]&&!B[v].tape);
+ for(const v of freed){cut(v);await t(350);upd(v,{st:['free ✓','g'],mood:'happy',pop:1});row(v,'free')}
+ if(freed.length){await t(1300);freed.forEach(v=>$('k'+v).classList.add('gone'));await t(700)}
+ // a session that was waiting tries again, and queues behind the same blocker
+ if(M[n]){const s=CASES[k].steps.find(q=>q.n==n&&q.wants);upd(n,{tape:null,mood:'flat',st:['retry','w'],wants:s.wants,has:null,pop:1});await t(800);tie(n,M[n]);row(n,'new');$('r'+n).lastChild.textContent='just now';await t(900);upd(n,{mood:'angry'})}
+ else await t(600);
+ Object.values(B).forEach(c=>{if(!c.tape&&c.st[1]==='w'&&!$('k'+c.n).classList.contains('gone')){c.mood='angry';draw(c.n)}});
+}
+// follow the strings from a card to the front of the queue
+async function trace(k,n,t){
+ const M=by(k);let a=n;lens(a);await t(900);
+ while(M[a]!=null){hot(a,1);row(a,'hl');await t(500);a=M[a];lens(a);await t(900)}
+}
+async function caught(k,t){const h=CASES[k].head;lens(h);await t(700);upd(h,{tape:['HEAD BLOCKER','#23724a'],pop:1});row(h,'hl');await t(900)}
+// the head blocker commits: its lock goes, and everyone behind it moves, one string at a time
+async function drain(k,t){
+ const M=by(k),gone=new Set();lens();Object.keys(Y).forEach(a=>hot(a,0));
+ let front=[CASES[k].head];
+ upd(front[0],{tape:null,st:['saved ✓','g'],mood:'happy',has:null,pop:1});await t(1300);
+ while(front.length){
+  const next=Object.keys(M).map(Number).filter(v=>front.includes(M[v])&&!gone.has(v));
+  front.forEach(f=>{$('k'+f).classList.add('gone');gone.add(f)});
+  for(const v of next){cut(v);await t(450);upd(v,{st:['free ✓','g'],mood:'happy',pop:1});row(v,'free')}
+  if(!next.length)break;await t(1500);
+  for(const v of next){if(Object.values(M).some(b=>b==v)){upd(v,{st:['saved ✓','g'],has:null,wants:null,pop:1});await t(250)}}
+  await t(next.some(v=>Object.values(M).some(b=>b==v))?1100:300);front=next;
+ }
+ await t(900);
+}
+
+// ---------- round 2: the sleeping suspect ----------
+const chain=()=>build(2);
+const N1=['66’s transaction',[['BEGIN TRAN','ok'],['UPDATE soup','ok'],['COMMIT','x']]];
+const N2=['dm_exec_sessions',[['open transactions: 1',''],['last: UPDATE soup',''],['idle for: 1 hour','']]];
+const n1=()=>note('n1',130,258,232,...N1),n2=()=>note('n2',383,258,246,...N2);
+async function unlock66(t){
+ lens();upd(66,{st:['undo…','w'],mood:'shock',pop:1});await t(1300);
+ upd(66,{tape:['KILLED','#4b5258'],mood:'dead',st:['killed','k'],has:null,pop:1});await t(800);
+ cut(71);await t(450);upd(71,{st:['free ✓','g'],mood:'happy',pop:1});await t(1300);
+ upd(71,{st:['saved ✓','g'],has:null,wants:null,pop:1});await t(700);
+ cut(74);await t(450); upd(74,{st:['free ✓','g'],mood:'happy',pop:1});await t(900);
+ $('notes').innerHTML='';note('n3',254,252,460,'Ways out for 66',[['Wait: never ends, its app forgot','x'],['COMMIT from 66’s app: keeps the change','maybe'],['App drops its connection: rolls back too','x'],['Restart SQL Server: rolls back everyone','x'],['KILL 66: rolls back only 66','ok']]);await t(1600);
+}
+
+// ---------- round 3: the timeout trap ----------
+// 66's app sends one batch; the app gives up after `limit` seconds
+async function batch(t,o={}){
+ const lim=o.limit||30,xa=o.xa,L=[['BEGIN TRAN',''],['UPDATE soup',''],['UPDATE curry',''],['COMMIT','']],i=0;
+ const nb=()=>note('n1',130,258,232,xa?'With XACT_ABORT ON':'66’s batch',L);
+ pin({n:'App',app:1,x:74,y:100,look:'a',st:[lim+' s','b']});await t(800);
+ pin({n:66,x:254,y:100,look:'g',st:['running','b']});nb();await t(1000);
+ L[i][1]='ok';nb();await t(700);
+ L[i+1][1]='ok';nb();upd(66,{has:['X','soup'],pop:1});await t(1000);
+ L[i+2][1]='run';nb();upd(66,{st:['slow…','b'],pop:1});
+ for(const v of lim>30?['200 s','100 s','10 s','0 s']:['20 s','10 s','5 s','0 s']){upd('App',{st:[v,'b'],pop:1});await t(650)}
+ upd('App',{tape:['TIMEOUT','#c8371e'],st:['0 s','r'],pop:1});note('n2',383,258,246,'The app',[['timeout: cancel sent','x']]);await t(1200);
+ L[i+2][1]='x';L[i+3]=['COMMIT never sent','x'];nb();
+ if(xa){L.push(['ROLLBACK (automatic)','ok']);nb();upd(66,{st:['undo…','w'],mood:'shock',pop:1});await t(1300);upd(66,{has:null,st:['idle','k'],mood:'calm',pop:1})}
+ else{upd(66,{st:['stopped','k'],mood:'flat',pop:1});await t(1100);upd(66,{st:['asleep','n'],mood:'sleep',pop:1})}
+ await t(700);note('n2',383,258,246,'The app',[['timeout: cancel sent','x'],['error logged',''],['connection: back in pool','']]);await t(1300);
+ pin({n:71,x:434,y:100,look:'d',wants:['X','soup'],st:['…','w'],mood:'flat'});await t(1000);
+ if(xa){upd(71,{has:['X','soup'],wants:null,st:['free ✓','g'],mood:'happy',pop:1})}
+ else{tie(71,66);upd(71,{st:['1 min','w'],pop:1})}
+ await t(1000);
+}
+
+// ---------- round 4: forever? ----------
+async function loop(){
+ clearBoard();
+ pin({n:88,x:164,y:100,look:'c',has:['X','soup'],wants:['X','curry'],st:['…','w'],mood:'angry'});
+ pin({n:92,x:344,y:100,look:'d',has:['X','curry'],wants:['X','soup'],st:['…','w'],mood:'angry'});
+ tie(88,92,1,{bend:-58,dy:-24});tie(92,88,1,{bend:58,dy:24});
+}
+async function monitorBreaks(t){
+ bot(150,292);await t(1100);say('Loop found!');await t(1300);say('92 is cheaper to undo');await t(1400);
+ upd(92,{tape:['ERROR 1205','#c8371e'],mood:'dead',st:['victim','k'],has:null,wants:null,pop:1});shake(92);await t(700);
+ cut(92);cut(88);await t(500);upd(88,{st:['free ✓','g'],mood:'happy',wants:null,pop:1});await t(1300);
+ upd(88,{st:['saved ✓','g'],has:null,pop:1});say('Back in 5 s');await t(1200);bot();await t(500);
+}
+async function monitorPasses(t){bot(150,292);await t(1200);say('No loop here.');await t(1400);say('Not my job.');await t(1200);bot();await t(700)}
+
+// ---------- the rounds ----------
+// a choice: set lays out the board, opts are the buttons, wrong[key] = [stamp, why, show]
+const ROUNDS=[
+{name:'Chain',steps:[{t:'case',k:0},{t:'case',k:1}],
+ recap:[['What','<b>Head blocker:</b> the session at the front of a blocking chain. It blocks others and waits for nobody.'],
+  ['Clue','Each blocked session names its blocker (<code>blocking_session_id</code>). Follow them to the one that shows 0.'],
+  ['Good','Blocking is locks doing their job. Most of it lasts milliseconds.'],
+  ['Bad','One slow session stops a whole chain, even sessions that never touched its row (70 only wanted curry).'],
+  ['Don’t','KILL at random: you lose work and the queue stays.']],
+ code:`SELECT session_id, blocking_session_id,
+       wait_type, wait_time
+FROM sys.dm_exec_requests
+WHERE blocking_session_id &lt;&gt; 0;`,
+ tease:'In Round 2, the head blocker isn’t even running anything…'},
+{name:'Asleep',steps:[{t:'case',k:2},
+ {t:'choice',set:async()=>{chain();lens(66)},
+  ask:'66 is the head blocker, but it isn’t running anything: no query, no CPU. <b>Can it really be blocking 71?</b>',
+  opts:[['idle','No: it’s idle, so it’s harmless'],['lock','Yes: it’s still holding a lock']],ans:'lock',
+  wrong:{idle:['Still stuck','Nothing moved, and nothing will. A query can finish while its <b>transaction</b> stays open, and the transaction keeps every lock it took.',
+   t=>grow(t,[[[71,'40 min'],[74,'36 min']],[[71,'1 h 10'],[74,'1 h 6']]],1100)]},
+  right:[`${OK}Right</span> <b>Locks belong to the transaction, not the query.</b> 66’s UPDATE finished an hour ago, but nobody sent COMMIT, so its Exclusive lock on the soup is still there.`,
+   async t=>{lens(66);await t(700);n1();await t(1400)}]},
+ {t:'choice',set:async()=>{chain();n1()},
+  ask:'Your boss wants proof. All three of these are true for 66 in <code>sys.dm_exec_sessions</code>. <b>Which one shows it’s holding locks?</b>',
+  opts:[['sleep','<code>status = sleeping</code>'],['tran','<code>open_transaction_count = 1</code>'],['cpu','<code>cpu_time</code> isn’t going up']],ans:'tran',
+  wrong:{sleep:['Not proof','Most sessions on a busy server look like this: idle connections waiting in the app’s pool, holding nothing. Sleeping is normal. Sleeping <b>with an open transaction</b> isn’t.',
+   async t=>{for(const [n,x,l] of [[51,304,'a'],[53,384,'e'],[57,464,'f']]){pin({n,x,y:262,k:.62,look:l,st:['asleep','n'],mood:'sleep'});await t(500)}await t(900)}]},
+  right:[`${OK}Proof</span> Sleeping <b>plus</b> an open transaction = holding locks while doing nothing. <code>sys.dm_exec_input_buffer</code> even shows its last command.`,
+   async t=>{lens(66);await t(700);n2();await t(1400)}]},
+ {t:'choice',set:async()=>{chain();n1();n2()},
+  ask:'It’s 2 a.m. and 66’s app has no idea it left a transaction open. <b>What do you do?</b>',
+  opts:[['wait','Wait for 66 to finish'],['kill','<code>KILL 66</code>']],ans:'kill',
+  wrong:{wait:['Waiting forever','66 has nothing left to finish. It’s waiting for its app, and its app forgot. A lock wait has no time limit by default.',
+   t=>grow(t,[[[71,'1 h 30'],[74,'1 h 26']],[[71,'4 h'],[74,'4 h']],[[71,'Day 2'],[74,'Day 2']]],1000)]},
+  right:[`${OK}Right call</span> The best fix is COMMIT from 66’s own app, if it still holds that connection and someone can tell it to: the change is kept. Tonight the app forgot, so <b>KILL 66</b> rolls its transaction back: the lock goes and the chain clears. <b>Bad:</b> 66’s change is lost, and rollback takes about as long as the work it undoes, so a big one can run for a long time. The other ways out are on the board.`,
+   unlock66]}],
+ recap:[['What','<b>Sleeping head blocker:</b> its query finished, its transaction didn’t. The locks stay.'],
+  ['Clue','<code>status = sleeping</code> <b>and</b> <code>open_transaction_count &gt; 0</code>. Sleeping alone is normal.'],
+  ['Good','KILL rolls it back and frees the whole chain.'],
+  ['Bad','The change is lost, rollback takes about as long as the work it undoes, and if the app has the same bug, it happens again tomorrow.'],
+  ['Tip','Before you KILL, check how much log it has used. <code>KILL 66 WITH STATUSONLY</code> shows rollback progress. Accelerated Database Recovery (SQL Server 2019+) makes rollback almost instant.']],
+ code:`SELECT s.session_id, s.open_transaction_count,
+       b.event_info AS last_command
+FROM sys.dm_exec_sessions AS s
+CROSS APPLY sys.dm_exec_input_buffer(
+       s.session_id, NULL) AS b
+WHERE s.status = 'sleeping'
+  AND s.open_transaction_count &gt; 0;`,
+ tease:'But how did 66 fall asleep holding a lock? Round 3 rewinds the tape.'},
+{name:'Timeout',steps:[
+ {t:'story',read:'<b>Round 3: the timeout trap.</b> How did 66, Round 2’s sleeping head blocker, end up asleep while holding a lock? Rewind to 1:04 a.m., about an hour before that 2 a.m. call. 66’s app sends one batch: open a transaction, change the soup, change the curry, COMMIT. The app waits <b>30 seconds</b> for each call, then gives up.',
+  scene:t=>batch(t),end:'The app gave up after 30 seconds, logged an error and moved on. 66 fell asleep, and 71 is already stuck behind it.',btn:'Next'},
+ {t:'choice',set:t=>batch(t),
+  ask:'The app timed out and cancelled the batch. <b>What happened to 66’s transaction?</b>',
+  opts:[['gone','Rolled back: the soup change is gone'],['open','Still open: the soup is still locked']],ans:'open',
+  wrong:{gone:['Still open','A timeout cancels the <b>batch</b>, not the transaction. SQL Server stops where it is and waits for the app to send ROLLBACK. This app never does.',
+   async t=>{upd(71,{mood:'calm',st:['…','w'],pop:1});await t(1200);await grow(t,[[[71,'5 min']],[[71,'20 min']],[[71,'1 h']]],900)}]},
+  right:[`${OK}Right</span> A timeout is an <b>attention</b> event: SQL Server stops the batch but keeps the transaction, and its locks, until the app sends ROLLBACK. This app logged the error and moved on. That’s how 66 fell asleep.`,
+   async t=>{lens(66);await t(600);note('n2',383,258,246,'Timeout = attention',[['batch: stopped','ok'],['transaction: still open','x'],['soup lock: kept','x']]);await t(1500)}]},
+ {t:'choice',set:t=>batch(t),
+  ask:'You can’t fix every app’s error handling tonight. <b>What stops a timeout from leaving a transaction open?</b>',
+  opts:[['300','Raise the app’s timeout to 300 s'],['nolock','Make the readers use NOLOCK'],['xa','<code>SET XACT_ABORT ON</code> in the batch']],ans:'xa',
+  wrong:{'300':['Same trap, later','A longer timeout only waits longer. When it runs out, the batch stops and the transaction stays open, just like before.',async t=>{clearBoard();await batch(t,{limit:300})}],
+   nolock:['Still stuck','NOLOCK only helps readers, and they read a change that may still be undone. 71 wants to <b>change</b> the soup, so it still waits.',
+   async t=>{note('n2',383,258,246,'With NOLOCK',[['readers: read unsaved soup','x'],['71 (a writer): still waits','x']]);await t(900);await grow(t,[[[71,'10 min']],[[71,'30 min']]],900)}]},
+  right:[`${OK}Not blocked</span> Before, the timeout stopped the batch but left the transaction open, so 66 kept its lock on the soup. With <b>SET XACT_ABORT ON</b>, SQL Server undoes the whole transaction by itself when the app gives up. The soup change is undone, the lock goes, and 71 gets the soup at once. <b>Bad:</b> it does the same on most ordinary errors, such as a duplicate key, so old code that carried on after an error now stops. <b>Other fix:</b> the app’s error handler runs <code>IF @@TRANCOUNT &gt; 0 ROLLBACK</code> (if a transaction is still open, undo it).`,
+   async t=>{clearBoard();await batch(t,{xa:1})}]}],
+ recap:[['What','<b>Timeout trap:</b> a timeout (an attention) stops the batch, not the transaction.'],
+  ['Clue','An <b>attention</b> event in Extended Events, then a sleeping session with an open transaction.'],
+  ['Good','<code>SET XACT_ABORT ON</code> rolls the whole transaction back when the batch is cancelled.'],
+  ['Bad','It also stops the batch at most errors, so test old code first.']],
+ code:`SET XACT_ABORT ON;
+BEGIN TRAN;
+  UPDATE ... -- soup
+  UPDATE ... -- curry
+COMMIT;`,
+ tease:'Last question: if nobody acts, does blocking ever end?'},
+{name:'Forever?',steps:[
+ {t:'choice',set:loop,
+  ask:'88 holds the soup and wants the curry. 92 holds the curry and wants the soup. A loop: a <b>deadlock</b>. Nobody does anything. <b>What happens?</b>',
+  opts:[['ever','They wait forever'],['broken','SQL Server breaks it']],ans:'broken',
+  wrong:{ever:['Not forever','A loop can never end on its own, so SQL Server doesn’t let it sit: its lock monitor looks for loops every 5 seconds by default and breaks them.',
+   async t=>{for(const v of ['1 s','2 s','3 s','4 s']){upd(88,{st:[v,'w'],pop:1});upd(92,{st:[v,'w'],pop:1});await t(550)}await monitorBreaks(t)}]},
+  right:[`${OK}Right</span> SQL Server’s <b>lock monitor</b> looks for loops every 5 seconds by default. It rolls back the session that’s cheaper to undo and sends it <b>error 1205</b>. The other one carries on.`,monitorBreaks]},
+ {t:'choice',set:async()=>chain(),
+  ask:'Back to 66’s chain: no loop, just a line. Nobody does anything. <b>What happens?</b>',
+  opts:[['broken','SQL Server breaks it too'],['ever','They wait until someone acts']],ans:'ever',
+  wrong:{broken:['Nobody’s coming','The lock monitor only breaks loops. A chain isn’t a loop, so it walks right past, and everyone keeps waiting.',
+   async t=>{await monitorPasses(t);await grow(t,[[[71,'3 h'],[74,'3 h']],[[71,'Day 2'],[74,'Day 2']]],1000)}]},
+  right:[`${OK}Right</span> <b>Blocking isn’t a deadlock.</b> A chain could still end (the head blocker might finish), so the lock monitor leaves it alone. And a lock wait has no time limit by default.`,
+   async t=>{await monitorPasses(t);await grow(t,[[[71,'40 min'],[74,'36 min']]],900)}]},
+ {t:'choice',set:async()=>chain(),
+  ask:'You can’t watch the board all night. <b>What stops 74 from waiting forever?</b>',
+  opts:[['prio','<code>SET DEADLOCK_PRIORITY HIGH</code>'],['lt','<code>SET LOCK_TIMEOUT 5000</code>']],ans:'lt',
+  wrong:{prio:['Not a deadlock','DEADLOCK_PRIORITY only decides who loses a <b>deadlock</b>. There’s no loop here, so the lock monitor never steps in and 74 keeps waiting.',
+   async t=>{await monitorPasses(t);await grow(t,[[[74,'1 h']],[[74,'Day 2']]],1000)}]},
+  right:[`${OK}Right</span> <b>SET LOCK_TIMEOUT 5000</b>: wait 5 seconds for a lock, then give up with <b>error 1222</b>. <b>Good:</b> no endless queue. <b>Bad:</b> it cancels only the statement, not the transaction. If the app ignores the error, 74’s transaction stays open and 74 falls asleep. 74 only read the curry, so it holds no locks and blocks nobody. <b>But if 74 had changed a row first</b>, say the soup, it would keep that ${X} lock while asleep, and everyone who wants the soup would queue behind it: a new sleeping head blocker, just like 66. <b>Fix:</b> <code>SET XACT_ABORT ON</code> (Round 3) makes error 1222 roll the whole transaction back, or catch it and run <code>IF @@TRANCOUNT &gt; 0 ROLLBACK</code>.`,
+   async t=>{upd(74,{st:['0 s','w'],mood:'flat',pop:1});await t(600);for(const v of ['1 s','2 s','3 s','4 s','5 s']){upd(74,{st:[v,'w'],pop:1});await t(550)}
+    upd(74,{tape:['ERROR 1222','#c8371e'],st:['gave up','k'],wants:null,pop:1});cut(74);await t(900);
+    note('n1',254,250,420,'SET LOCK_TIMEOUT 5000',[['waited 5 s, then error 1222','ok'],['statement cancelled','ok'],['transaction: still open!','x'],['74 asleep, no locks: blocks nobody',''],['a writer here: new head blocker','x']]);await t(1500)}]}],
+ recap:[['What','<b>Deadlock:</b> a loop, broken by SQL Server in seconds (error 1205). <b>Blocking:</b> a line, left alone.'],
+  ['Clue','<code>SELECT @@LOCK_TIMEOUT;</code> shows -1 by default: wait forever.'],
+  ['Good','<code>SET LOCK_TIMEOUT</code> puts a limit on the wait.'],
+  ['Bad','Error 1222 cancels the statement only. A reader like 74 then sleeps holding no locks. A session that changed rows keeps its Exclusive locks and becomes the next sleeping head blocker. <code>SET XACT_ABORT ON</code> or a ROLLBACK in the error handler prevents it.']],
+ code:`SET LOCK_TIMEOUT 5000;  -- ms
+-- a lock wait over 5 s: error 1222
+-- the transaction is still open:
+IF @@TRANCOUNT &gt; 0 ROLLBACK;
+-- or SET XACT_ABORT ON: 1222 rolls it all back`}];
+
+// every screen in order
+const deck=[{t:'start'}];
+ROUNDS.forEach((R,r)=>{R.at=deck.length;R.steps.forEach(q=>deck.push({...q,r,q}));deck.push({t:'recap',r})});
+deck.push({t:'end'});
+const DEC=i=>['case','choice'].includes(deck[i].t);
+const inRound=r=>deck.map((d,i)=>i).filter(i=>deck[i].r===r&&DEC(i));
+
+let s=0,won={},tok=0,after,phase='';
+const ui=(html,btn,f,kind='')=>{const p=$('say');p.innerHTML=html;p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('opts').hidden=true;const b=$('next');b.hidden=btn==null;b.textContent=btn||'';b.disabled=!f;b.className='';after=f;size()};
+const PACE=1.5;// every watched scene plays this many times slower
+async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms*PACE);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
+const calm=()=>{$('stage').className='';$('stamp').className=''};
+const loud=x=>{const e=$('stage'),m=$('stamp');e.className='bad';e.getBoundingClientRect();e.className='bad quake';m.textContent=x;m.style.fontSize=Math.min(40,Math.max(17,e.clientWidth*.84/(x.length*.68)))+'px';m.className='on'};
+const pickable=on=>document.querySelectorAll('.card').forEach(g=>{g.classList.toggle('pick',on);g.setAttribute('tabindex',on?'0':'-1')});
+const lines=a=>a.map(l=>`<p><span class="c ${l[0]==='Good'?'good':l[0]==='Bad'?'bad':''}">${l[0]}</span><span>${l[1]}</span></p>`).join('');
+function picker(){
+ const now=deck[s].r;
+ $('pick').innerHTML=ROUNDS.map((R,i)=>`<button data-r="${i}" class="${i===now?'now':inRound(i).every(j=>won[j]!==undefined)?'done':''}" ${i===now?'aria-current="step"':''}>Round ${i+1}<small>${R.name}</small></button>`).join('');
+}
+$('pick').onclick=e=>{const b=e.target.closest('button[data-r]');if(b)show(ROUNDS[b.dataset.r].at)};
+const nextLabel=i=>deck[i+1].t==='recap'?'Finish the round':'Next';
+async function show(i){
+ s=i;tok++;phase='';calm();pickable(false);$('back').disabled=!i;picker();
+ const d=deck[i],my=tok;
+ $('main').className=d.t==='start'?'start':d.t==='recap'||d.t==='end'?'end':d.t==='case'?'read':'noev';
+ if(d.t==='start'){
+  build(1);$('yarns').innerHTML='';Y={};Object.keys(B).forEach(n=>upd(n,{mood:'angry',st:['stuck','w'],has:null,wants:null}));
+  return ui('<b>Blocking</b> = one session waits for a lock that another session holds. It usually lasts milliseconds. Today it doesn’t: nothing moves, and users are shouting. Your job: find who started it, the <b>head blocker</b>, and why it won’t let go.','Play',()=>show(1));
+ }
+ if(d.t==='case'){
+  const C=CASES[d.k];phase='read';clearBoard();
+  const run=()=>{phase='watch';$('main').className='';tok++;$('next').textContent='Watching…';$('next').disabled=true;$('again').hidden=true;
+   play(t=>build(d.k,t),()=>{phase='accuse';pickable(true);ui(C.ask,'Tap a card',0);$('next').className='tap';$('again').hidden=false})};
+  $('again').onclick=run;
+  return ui(C.read+' Press <b>Watch</b>.','Watch',run);
+ }
+ if(d.t==='story'){
+  phase='read';clearBoard();
+  const run=()=>{phase='watch';clearBoard();$('next').textContent='Watching…';$('next').disabled=true;$('again').hidden=true;
+   play(d.scene,()=>{ui(d.end,d.btn||nextLabel(i),()=>show(i+1));$('again').hidden=false})};
+  $('again').onclick=run;
+  return ui(d.read+' Press <b>Watch</b>.','Watch',run);
+ }
+ if(d.t==='choice'){
+  phase='ask';clearBoard();await quick(d.set);if(my!==tok)return;
+  ui(d.ask,null);$('opts').innerHTML=d.opts.map(o=>`<button data-k="${o[0]}">${o[1]}</button>`).join('');$('opts').hidden=false;return;
+ }
+ if(d.t==='recap'){
+  const R=ROUNDS[d.r],ids=inRound(d.r),n=ids.filter(j=>won[j]).length;
+  $('recap').innerHTML=lines(R.recap)+`<pre>${R.code}</pre>`;
+  return ui(`<b>Round ${d.r+1} done:</b> ${n} of ${ids.length} right first time${n===ids.length?', sharp eyes!':'.'} ${R.tease||''}`,d.r<3?`Start round ${d.r+2}`:'Close the case',()=>show(i+1));
+ }
+ const ids=deck.map((x,j)=>j).filter(DEC),n=ids.filter(j=>won[j]).length;
+ $('recap').innerHTML=lines([['Chain','Follow <code>blocking_session_id</code> to the session that shows 0: the <b>head blocker</b>.'],
+  ['Asleep','Sleeping <b>with an open transaction</b> = locks held for nothing. KILL rolls it back.'],
+  ['Timeout','A timeout leaves the transaction open. <code>SET XACT_ABORT ON</code> closes the trap.'],
+  ['Forever?','SQL Server breaks a deadlock in seconds. Blocking waits until someone acts, or <code>LOCK_TIMEOUT</code>.'],
+  ['Good','Blocking keeps data correct. Short transactions keep it short.']]);
+ ui(`<b>Case closed, Detective.</b> ${Object.keys(won).length?`${n} of ${ids.length} right first time. `:''}Here’s the whole case file on <b>blocking</b>:`,'Play again',()=>{won={};show(0)});
+}
+function accuse(n){
+ if(phase!=='accuse')return;
+ const k=deck[s].k,C=CASES[k],ok=n===C.head;if(won[s]===undefined)won[s]=ok;
+ phase='result';pickable(false);$('main').className='';
+ const good=()=>{ui(C.good,C.btn,C.drain?()=>{phase='drain';ui('58 saves its change (COMMIT) and lets go of its lock…','Watching…',0,'watch');play(t=>drain(k,t),()=>ui(`${OK}Not blocked</span> Everyone behind 58 moved, one string at a time. This chain cleared <b>on its own</b>, because 58 was a slow query that finished. Lucky.`,'Finish the round',()=>show(s+1),'good'))}:()=>show(s+1),'good')};
+ if(ok){ui('You point at '+n+'. Let’s check…','Watching…',0,'watch');return play(t=>caught(k,t),good)}
+ ui(`The boss runs <code>KILL ${n}</code>. Let’s see…`,'Watching…',0,'watch');
+ play(t=>kill(k,n,t),()=>{loud(C.bad[n][0]);ui(`${NO}Wrong suspect</span> `+C.bad[n][1],'Show the right way',()=>{
+  calm();build(k);ui(`Follow the strings from ${n}…`,'Watching…',0,'watch');play(async t=>{await t(500);await trace(k,n,t);await caught(k,t)},good)},'bad')});
+}
+$('opts').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)choose(b.dataset.k)};
+function choose(key){
+ if(phase!=='ask')return;
+ const i=s,d=deck[i],ok=key===d.ans;if(won[i]===undefined)won[i]=ok;phase='result';
+ const label=k=>d.opts.find(o=>o[0]===k)[1];
+ const good=()=>ui(d.right[0],nextLabel(i),()=>show(i+1),'good');
+ ui(`You pick: ${label(key)}. Let’s see…`,'Watching…',0,'watch');
+ if(ok)return play(d.right[1],good);
+ const w=d.wrong[key]||d.wrong[Object.keys(d.wrong)[0]];
+ play(w[2],()=>{loud(w[0]);ui(`${NO}Not quite</span> `+w[1],'Show the right way',async()=>{
+  calm();tok++;clearBoard();await quick(d.set);ui(`Now watch the right answer: <b>${label(d.ans)}</b>`,'Watching…',0,'watch');play(async t=>{await t(700);await d.right[1](t)},good)},'bad')});
+}
+$('next').onclick=()=>after&&after();
+$('back').onclick=()=>show(['','read','ask'].includes(phase)?Math.max(0,s-1):s);
+$('top').onclick=()=>{won={};show(0)};
+// the frame is sized by the snippet at the end of the page
+function size(){}
+const h=null;h?.snapshot?.(()=>({v:2,s,won}));
+const start=d=>{const ok=d?.v===2;won=ok&&d.won||{};fit();show(ok?Math.max(0,Math.min(d.s|0,deck.length-1)):0)};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

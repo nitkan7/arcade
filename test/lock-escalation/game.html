@@ -53,6 +53,7 @@ p{margin:0}
 .c{display:inline-block;background:var(--ink);color:var(--bg);border-radius:5px;padding:2px 9px;font-weight:700;font-size:15px;text-align:center}
 .c.good{background:#23724a;color:#fff}.c.bad{background:#c8371e;color:#fff}
 .end .who,.end .table{display:none}.end #recap{display:grid}
+#recap p.more{display:block;margin-top:4px}#recap .more a{display:flex;align-items:center;justify-content:center;min-height:50px;padding:6px 16px;border-radius:8px;background:#1d2b4d;color:#ffe27a;font-weight:700;text-align:center;text-decoration:none}#recap .more a:focus-visible{outline:3px solid var(--b);outline-offset:3px}
 #grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
 #grid i{height:clamp(22px,3.8vw,28px);border-radius:4px;background:var(--cell);display:grid;place-items:center;color:#fff;transition:background .2s}
 #grid svg{width:62%;max-width:18px;height:70%;opacity:0;transform:scale(.3);transition:transform .2s,opacity .2s}
@@ -83,6 +84,7 @@ p{margin:0}
 <p><span class="c good">Good</span><span>It saves memory. One lock to look after, not thousands.</span></p>
 <p><span class="c bad">Bad</span><span>Others have to wait, even for rows you never touched.</span></p>
 <p><span class="c">Avoid it</span><span>Change rows in small batches, and commit after each one.</span></p>
+<p class="more"><a href="../purge/" target="_top">Now see it in production: the nightly purge that ran late →</a></p>
 </section>
 
 <style>
@@ -96,6 +98,18 @@ button[hidden]{display:none}button:disabled{opacity:.3;cursor:default}
 #head{display:flex;gap:12px;align-items:center;justify-content:space-between}#head button{flex:none;min-height:40px;font-size:15px;padding:0 12px;border-width:1.5px}
 small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
 @media(max-width:560px){#say{min-height:102px;font-size:17px}button{padding:0 14px;font-size:16px}}
+</style>
+<style>
+/* the same bright text box as the Lock Manager: yellow = read or question, green = right or working, red = wrong or bad, white = watch */
+#say{background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say .c{font-size:inherit;line-height:1.25;padding:0 7px;white-space:nowrap}
+#say .c:not(.a,.b,.good,.bad){background:#141210;color:#fff}
+.c.a{background:#c8371e;color:#fff}.c.b{background:#1d5bb8;color:#fff}
+button.yes,#yes{background:#23724a;border-color:#23724a;color:#fff}button.no,#no{background:#f2b632;border-color:#f2b632;color:#141210}
+@media (prefers-reduced-motion:reduce){#say.in{animation:none}}
 </style>
 <nav>
 <button id="back">Back</button>
@@ -122,16 +136,18 @@ const $=i=>document.getElementById(i),grid=$('grid');
 grid.innerHTML=Array(100).fill('<i><svg><use href="#lock"/></svg></i>').join('');
 const cells=[...grid.children],still=matchMedia('(prefers-reduced-motion:reduce)');
 // n: squares locked by A, b: square used by B
-const G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ';
+const G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ',SA='<span class="c a">Session A</span>',SB='<span class="c b">Session B</span>';
+const pop=k=>{const e=$('say');e.className=k||'';void e.offsetWidth;e.classList.add('in')};
+
 const steps=[
  {n:0,tb:'Quiet for now',say:'It’s when SQL Server swaps thousands of small locks for one big lock. Let’s watch it happen.',next:'Start'},
- {n:10,tb:'Quiet for now',say:'Session A updates lots of rows, and locks each one. A lock means “I’m changing this, please wait.”'},
- {n:10,b:84,tb:'Updated its row',say:'Session B updates a different row. No problem, they don’t touch each other.'},
- {n:49,tb:'Finished and gone',say:'Session A keeps going, and the locks pile up. Every lock uses a bit of memory, and the limit is close…'},
+ {n:10,tb:'Quiet for now',say:SA+' updates lots of rows, and locks each one. A lock means “I’m changing this, please wait.”'},
+ {n:10,b:84,tb:'Updated its row',say:SB+' updates a different row. No problem, they don’t touch each other.'},
+ {n:49,tb:'Finished and gone',say:SA+' keeps going, and the locks pile up. Every lock uses a bit of memory, and the limit is close…'},
  {n:56,slab:1,esc:1,tb:'Quiet for now',say:'<b>This is lock escalation.</b> Thousands of row locks just became one table lock.',tip:G+'One lock needs far less memory.'},
- {n:56,slab:1,want:95,tb:'Wants another row',say:'Session B wants another row that Session A never touched. What happens?',ask:1},
- {n:56,slab:1,want:95,wait:1,tb:'Waiting… 0 s',say:'Session B has to wait. The big lock covers every row.',tip:B+'Everyone else gets blocked.',next:'Can we avoid it?'},
- {n:0,batch:1,ta:'Batch 1 of 8',tb:'Wants more rows',say:'Yes: 1,000 rows at a time. Each batch commits and frees its locks.',tip:'No lock escalation, so Session B gets in every time.',next:'Show me the recap'},
+ {n:56,slab:1,want:95,tb:'Wants another row',say:SB+' wants another row that '+SA+' never touched. What happens?',ask:1},
+ {n:56,slab:1,want:95,wait:1,tb:'Waiting… 0 s',say:SB+' has to wait. The big lock covers every row.',tip:B+'Everyone else gets blocked.',next:'Can we avoid it?'},
+ {n:0,batch:1,ta:'Batch 1 of 8',tb:'Wants more rows',say:'<b>Yes: use small batches, not one big one.</b> Update 1,000 rows at a time and commit after each batch, so its locks are freed before the next.',tip:'Each batch stays far below 5,000 locks: no lock escalation, so '+SB+' gets in every time.',next:'Show me the recap'},
  {n:0,end:1,tb:'',say:'That’s lock escalation: good for memory, bad for anyone waiting.',next:'Start again'}
 ];
 let s=0,shown=0,timer=0,guess='';
@@ -141,7 +157,7 @@ const label=(k,slab)=>{$('count').textContent=slab?'1 table lock':(k*100).toLoca
 function show(i,jump){
  clearInterval(timer);s=i;const o=steps[i];$('ta').textContent=o.ta||'Updating 8,000 rows';
  $('tb').textContent=o.tb;$('sb').className=o.wait?'wait':'';
- const say=$('say');say.innerHTML=(o.wait&&guess?guess+' ':'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'');document.querySelector('main').className=o.end?'end':'';
+ const say=$('say');say.innerHTML=(o.wait&&guess?guess+' ':'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'');document.querySelector('main').className=o.end?'end':'';pop(o.wait?(guess==='You got it!'?'good':'bad'):o.batch?'good':'');
  $('back').disabled=!i;$('next').hidden=!!o.ask;$('yes').hidden=$('no').hidden=!o.ask;$('next').textContent=o.next||'Next';
  $('replay').hidden=!o.esc;$('next').disabled=false;grid.className='';cells.forEach(c=>c.style.transform='');
  const done=()=>{shown=o.n;paint(o.n,o);label(o.n,o.slab);$('slab').className=o.slab?'on':''};
@@ -154,7 +170,7 @@ function show(i,jump){
 }
 // the key moment, in slow beats: cross the limit, shake, fly together, one big lock
 function escalate(o,done){
- const end=$('say').innerHTML;$('say').innerHTML='Session A crosses the line. Too many small locks…';
+ const end=$('say').innerHTML;$('say').innerHTML=SA+' crosses the line. Too many small locks…';pop('watch');
  $('next').disabled=$('replay').disabled=true;$('slab').className='';let k=49;paint(k,o);label(k);
  const hit=()=>{$('lim').textContent='Limit reached!';$('lim').className='hit now'};
  const wait=(f,ms)=>timer=setTimeout(f,ms);
@@ -162,7 +178,7 @@ function escalate(o,done){
  const shake=()=>{grid.className='shake';wait(fly,1300)};
  const fly=()=>{const g=grid.getBoundingClientRect(),x=g.left+g.width/2,y=g.top+g.height/2;grid.className='fly';
   cells.slice(0,k).forEach(c=>{const b=c.getBoundingClientRect();c.style.transform=`translate(${x-b.left-b.width/2}px,${y-b.top-b.height/2}px)`});wait(land,900)};
- const land=()=>{done();$('say').innerHTML=end;wait(()=>{grid.className='';cells.forEach(c=>c.style.transform='');$('next').disabled=$('replay').disabled=false},900)};
+ const land=()=>{done();$('say').innerHTML=end;pop('');wait(()=>{grid.className='';cells.forEach(c=>c.style.transform='');$('next').disabled=$('replay').disabled=false},900)};
  wait(climb,500);
 }
 // 8 batches of 10 squares: lock 10, commit, move on. In every batch Session B updates one more row of its own.

@@ -1,0 +1,150 @@
+"""Builds SQL Dex Arcade's generated pages: index.html (the street) and <game>/index.html (the page around each game).
+
+Run from anywhere:  python3 tools/build_site.py
+Each game's own game.html is written by hand and never touched here.
+To add a game: add its folder with game.html, add it to GAMES below, add its card in street.py, run this.
+"""
+import json, os, re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.dirname(HERE)  # the repo root
+
+ns = {}
+exec(open(os.path.join(HERE, 'street.py')).read(), ns)
+main, PAL = ns['main'], ns['PAL']
+
+GAMES = [
+    # folder, page title, one-line description
+    ('lock-manager', 'You are the Lock Manager', 'Grant or wait? 4 rounds, 17 decisions.'),
+    ('lock-escalation', 'What is lock escalation?', 'Thousands of small locks turn into one big one.'),
+    ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
+]
+
+# ---------- the street page ----------
+body = main[main.index('<x-dc>') + 6: main.index('</x-dc>')]
+body = re.sub(r'<helmet>.*?</helmet>', '', body, flags=re.S)
+
+# SVG attributes can't hold var(): move every {{t.x}} attribute of a tag into one style attribute
+def fix_tag(m):
+    tag = m.group(0)
+    found = re.findall(r'\s([\w-]+)="\{\{t\.(\w+)\}\}"', tag)
+    if not found:
+        return tag
+    tag = re.sub(r'\s([\w-]+)="\{\{t\.(\w+)\}\}"', '', tag)
+    style = ';'.join(f'{a}:var(--{k})' for a, k in found)
+    return tag.replace('<', '<', 1).rstrip('>').rstrip() + f' style="{style}">'
+body = re.sub(r'<(?:rect|path|circle|g)\b[^>]*>', fix_tag, body)
+body = re.sub(r'\{\{t\.(\w+)\}\}', r'var(--\1)', body)
+
+# the time-of-day switch: plain buttons instead of the mockup's loop
+buttons = ''.join(f'<button type="button" class="tod" data-t="{k}" aria-pressed="false">{v}</button>'
+                  for k, v in [('auto', 'Now'), ('morning', 'Morning'), ('day', 'Day'), ('evening', 'Evening'), ('night', 'Night')])
+body, n = re.subn(r'<div style="[^"]*padding-bottom: 14px[^"]*">\s*<span[^>]*>Time of day:</span>.*?</sc-for>\s*</div>\s*', '', body, flags=re.S)
+assert n == 1, 'time of day row not found'
+assert '{{' not in body, re.findall(r'.{40}\{\{.{40}', body)
+
+css_vars = '\n'.join(
+    f'html[data-time={k}]{{' + ';'.join(f'--{n}:{v}' for n, v in p.items() if n != 'label') + '}'
+    for k, p in PAL.items())
+labels = json.dumps({k: p['label'] for k, p in PAL.items()})
+
+index = f'''<!DOCTYPE html>
+<html lang="en" data-time="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Dex Arcade: games and simulations for SQL Server</title>
+<meta name="description" content="Games and simulations about how SQL Server works inside. Be the Lock Manager, watch lock escalation happen, and more.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<script>
+// pick the street's look from the reader's clock before the page paints
+(function(){{var h=new Date().getHours();document.documentElement.dataset.time=h>=5&&h<10?'morning':h>=10&&h<17?'day':h>=17&&h<20?'evening':'night'}})();
+</script>
+<style>
+{css_vars}
+body{{margin:0}}
+a:focus-visible,button:focus-visible{{outline:3px solid #1d5bb8;outline-offset:3px}}
+a[href]:hover h3{{text-decoration:underline}}
+</style>
+</head>
+<body>
+{body}
+<script>
+(function(){{
+// the street follows the reader's clock; look again every 10 minutes
+function now(){{var h=new Date().getHours();return h>=5&&h<10?'morning':h>=10&&h<17?'day':h>=17&&h<20?'evening':'night'}}
+setInterval(function(){{document.documentElement.dataset.time=now()}},600000);
+// count visits on the live site only
+if(location.hostname==='nitkan7.github.io'){{var i=new Image();i.src='https://hits.sh/nitkan7.github.io/arcade.svg';}}
+}})();
+</script>
+</body>
+</html>
+'''
+open(f'{OUT}/index.html', 'w').write(index)
+
+# ---------- each game: game.html (the piece itself) + index.html (a page around it) ----------
+for folder, title, line in GAMES:
+    game = os.path.join(OUT, folder, 'game.html')
+    if not os.path.exists(game):
+        raise SystemExit(f'{folder}/game.html is missing')
+    if 'frameElement' not in open(game).read():
+        print(f'warning: {folder}/game.html does not resize its frame: paste tools/embed-snippet.html before </body>')
+    issue = ('https://github.com/nitkan7/arcade/issues/new?title=' + title.replace(' ', '%20').replace('?', '%3F') +
+             '%3A%20&body=Which%20step%20or%20round%3A%0A%0AWhat%20was%20wrong%20or%20confusing%3A%0A')
+    page = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · SQL Dex Arcade</title>
+<meta name="description" content="{line}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif}}
+.bar{{background:#1d2b4d;color:#fff}}
+.in{{max-width:900px;margin:0 auto;padding:0 16px}}
+.bar .in{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:56px}}
+.bar a{{color:#ffe27a;font-weight:700;text-decoration:none;padding:12px 0}}
+.bar span{{color:#d5dcef;font-size:15px}}
+iframe{{display:block;width:100%;height:700px;border:0;margin:8px 0 0}}
+.fb{{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0 28px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);margin-top:8px}}
+.fb button{{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer}}
+.fb button:disabled{{opacity:.45;cursor:default}}
+.fb a{{color:light-dark(#1d5bb8,#7fb0ff);font-weight:600}}
+#thanks{{font-weight:600}}
+a:focus-visible,button:focus-visible{{outline:3px solid #1d5bb8;outline-offset:3px}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><a href="../">← SQL Dex Arcade</a><span>Games and simulations for SQL Server</span></div></div>
+<div class="in">
+<iframe src="game.html" title="{title}"></iframe>
+<div class="fb">
+<span>Was this fun?</span>
+<button type="button" data-v="up" aria-label="Yes, it was fun">👍 Yes</button>
+<button type="button" data-v="down" aria-label="Not really">👎 Not really</button>
+<span id="thanks" aria-live="polite"></span>
+<a href="{issue}" target="_blank" rel="noopener">Something wrong or confusing? Tell me on GitHub</a>
+</div>
+</div>
+<script>
+(function(){{
+var live=location.hostname==='nitkan7.github.io',base='https://hits.sh/nitkan7.github.io/arcade/{folder}',key='arcade-vote-{folder}';
+function count(name){{if(live){{var i=new Image();i.src=base+name+'.svg';}}}}
+count('');
+var btns=[].slice.call(document.querySelectorAll('.fb button')),done=false;
+try{{done=!!localStorage.getItem(key)}}catch(e){{}}
+function thank(){{btns.forEach(function(b){{b.disabled=true}});document.getElementById('thanks').textContent='Thanks!'}}
+if(done)thank();
+btns.forEach(function(b){{b.addEventListener('click',function(){{count('/'+b.dataset.v);try{{localStorage.setItem(key,b.dataset.v)}}catch(e){{}}thank()}})}});
+}})();
+</script>
+</body>
+</html>
+'''
+    open(f'{OUT}/{folder}/index.html', 'w').write(page)
+
+print('built: index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))

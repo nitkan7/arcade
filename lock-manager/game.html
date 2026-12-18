@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>You are the Lock Manager</title>
+<meta name="claude:search" content="A browser game that teaches SQL Server lock types and lock compatibility in four rounds: Shared and Exclusive, Update and deadlocks, intent locks and table locks, schema locks and NOLOCK. The player runs the locks of a busy kitchen, where pots are rows and the kitchen is the table, and taps Grant or Wait. Wrong answers end in cartoon disasters. Flat art, 17 decisions, a full compatibility chart at the end.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--cell:light-dark(#dcd7cf,#3a3530);--x:#c8371e;--s:#1d5bb8;--ok:#23724a;--w:#f2b632;--u:#7b3fa0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(20px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:600 17px/1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}.embed #stage{min-height:clamp(232px,44vw,340px)}
+</style>
+</head>
+<body>
+<main id="main">
+<style>
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#say{min-height:92px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,20px);line-height:1.38;text-wrap:pretty}
+ #say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say .c:not(.x,.bad,.s,.good,.u,.sm){background:#141210;color:#fff}
+.c{display:inline-block;border-radius:5px;padding:0 7px;font-weight:700;color:#fff;background:var(--soft);white-space:nowrap}
+.c.x,.c.bad{background:var(--x)}.c.s{background:var(--s)}.c.u{background:var(--u)}.c.sm{background:#8a5200}.c.good{background:var(--ok)}
+:root .c:not(.x,.bad,.s,.good,.u,.sm){background:var(--ink);color:var(--bg)}
+</style>
+<div id="head"><h1>You are the Lock Manager</h1><button id="top">Start over</button></div>
+<section id="pick" aria-label="Pick a round"></section>
+<p id="say" aria-live="polite"></p>
+
+<style>
+#stage{position:relative;flex:1 1 auto;min-height:232px;max-height:430px;border-radius:10px;overflow:hidden;background:#3b857d}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+.who{transition:transform .7s cubic-bezier(.4,0,.3,1),opacity .45s}
+.who .reach{opacity:0}.who.act .reach{opacity:1}.who.act .rest{opacity:0}.ready,.spoon,.beard,.web{display:none}.peek .ready,.peek .spoon,.old .beard,.old .web{display:block}.peek .held{display:none}.who.act.hammer .reach{animation:hit .5s infinite alternate ease-in;transform-origin:18px 56px}@keyframes hit{from{transform:rotate(-28deg)}to{transform:rotate(8deg)}}.who.act.clip .reach{animation:none}.who.act.clip .pen{animation:salt .4s infinite}.who.act.peek .reach{animation:dip 1.5s infinite ease-in-out}
+.who.act.taste .reach{animation:dip 1.5s infinite ease-in-out}
+.held .drop{animation:drop .9s infinite ease-in}
+@keyframes drop{0%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translate(8px,34px)}}
+.wait .foot{animation:tap .4s infinite alternate}@keyframes tap{to{transform:translate(0,-6px)}}
+.m{display:none}.happy .m1,.flat .m2,.shock .m3,.angry .m4,.fire .m5{display:block}
+.face{transition:fill .3s}.angry .face,.fire .face{fill:#e2553b}
+.shock .flip,.fire .flip{animation:jump .35s infinite alternate ease-out}.angry .flip{animation:rage .12s infinite alternate}
+@keyframes jump{to{translate:0 -9px}}@keyframes rage{from{translate:-1.5px 0}to{translate:1.5px 0}}
+.flame{animation:flick .16s infinite alternate;transform-origin:24px 16px}@keyframes flick{from{transform:scale(.9,.85)}to{transform:scale(1.1,1.12)}}
+.puff{animation:puff .7s infinite ease-out}@keyframes puff{from{opacity:.95;transform:none}to{opacity:0;transform:translate(var(--d),-16px)}}
+.steam{animation:up 3s infinite linear;opacity:0}.steam:nth-of-type(2){animation-delay:1s}.steam:nth-of-type(3){animation-delay:2s}
+@keyframes up{0%{opacity:0;transform:none}30%{opacity:.55}100%{opacity:0;transform:translate(0,-34px)}}
+.ring{opacity:0}.ring.on{opacity:1;animation:march 1s infinite linear}@keyframes march{to{stroke-dashoffset:-22}}
+.tag,.it,.stat{transform-box:fill-box;transform-origin:center}.tag.pop,.stat.pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.22)}}
+.soup,.top{transition:fill .7s}
+.it.new{animation:plop .6s cubic-bezier(.3,1.5,.6,1)}@keyframes plop{from{opacity:0;transform:translate(0,-46px) scale(1.5)}}
+.bob{animation:bob 2.2s infinite alternate ease-in-out}@keyframes bob{to{transform:translate(0,4px)}}
+.boil,.cold,.burnt{display:none}.is-boil .boil,.is-cold .cold,.is-burnt .burnt{display:block}.is-cold .steam,.is-burnt .steam{display:none}
+.boil circle{animation:blob .5s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:center}.boil circle:nth-child(2n){animation-delay:-.3s}@keyframes blob{from{transform:scale(.75)}to{transform:scale(1.2)}}
+.smoke{animation:smoke 1.8s infinite linear;transform-box:fill-box;transform-origin:center}.smoke:nth-child(2){animation-delay:-.6s}.smoke:nth-child(3){animation-delay:-1.2s}
+@keyframes smoke{0%{opacity:0;transform:scale(.4)}25%{opacity:.9}100%{opacity:0;transform:translate(10px,-80px) scale(1.7)}}
+#poof{display:none}#poof.on{display:block}#poof circle{animation:poof .8s both ease-out;transform-box:fill-box;transform-origin:center}@keyframes poof{from{opacity:1;transform:scale(.3)}60%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) scale(1.5)}}
+#bonk{display:none}#bonk.on{display:block;animation:pop .3s 2;transform-box:fill-box;transform-origin:center}
+#wall{transition:fill .4s}#lines{transition:stroke .4s}#glow{opacity:0}#beam{opacity:0}
+#outside{transform-origin:392px 168px}.zoomin #outside{animation:zoomin 2.9s both cubic-bezier(.5,0,.7,.6)}@keyframes zoomin{70%{opacity:1}100%{transform:scale(3.4);opacity:0}}
+.zoomout #outside{animation:zoomout 1.3s both ease-out}@keyframes zoomout{from{transform:scale(3.4);opacity:0}50%{opacity:1}}
+#door,#outside,.badge,#shelf,#confetti,#loop,#crack,#crash,#oops,#sun{display:none}.crash #crash,#oops.on{display:block}.badges .who:not(.nob) .badge,.outside #outside,.door #door,.shelf #shelf,.party #confetti,.party #sun{display:block}
+#loop.on{display:block}#loop .spin{animation:spin 3s infinite linear;transform-origin:0 0}@keyframes spin{to{transform:rotate(360deg)}}
+.crash #crack{display:block}.crash #rail{transform:rotate(7deg) translate(20px,26px);transition:transform .35s cubic-bezier(.6,0,1,.6);transform-origin:212px 0}
+.brick{animation:brick .55s both cubic-bezier(.5,0,1,.6)}@keyframes brick{from{transform:translate(0,-260px) rotate(-120deg)}}
+.dust{animation:smoke 2s infinite linear;transform-box:fill-box;transform-origin:center}
+#shelf .new{animation:pop .5s}.party #sky{fill:#8fd0ee}.party #moon,.party .star{display:none}
+#confetti rect{animation:conf 3.2s infinite linear}@keyframes conf{from{transform:translate(0,-120px) rotate(0)}to{transform:translate(20px,400px) rotate(540deg)}}
+.bad #wall{fill:#7d2c35}.bad #lines{stroke:#93404a}.bad #lamp{fill:#ff4a36}.bad #beam{opacity:.35}
+.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.26}}
+.quake #world{animation:quake .5s 2}@keyframes quake{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,4px)}}
+#stamp{position:absolute;left:50%;bottom:5%;max-width:96%;white-space:nowrap;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:5px 14px;font-weight:700;font-size:clamp(21px,6.6vw,40px);line-height:1.1;text-transform:uppercase;display:none}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}@keyframes slam{from{opacity:0;transform:translateX(-50%) rotate(8deg) scale(2.6)}}
+@media (prefers-reduced-motion:reduce){.smoke{opacity:.8}.steam{opacity:.5}#poof.on{display:none}}
+</style>
+<div id="stage"><svg id="svg" role="img" aria-label="A kitchen with two pots. Tasters and chefs come to the stove and ask for locks."></svg><div id="stamp" aria-hidden="true"></div></div>
+
+<style>
+#notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#notes>span{grid-column:1/-1;font-size:14px;line-height:1.2;color:var(--soft)}
+#notes div{background:var(--panel);border-radius:6px;padding:6px 4px;text-align:center;font-size:15px;line-height:1.25;font-weight:700}
+#notes small{display:block;font-size:14px;font-weight:600;color:var(--soft)}
+#notes .yes{background:var(--ok);color:#fff}#notes .no{background:var(--w);color:#141210}#notes .yes small{color:#fff}#notes .no small{color:#141210}
+#notes .new{animation:pop .5s}
+#pick{display:grid;grid-template-columns:1fr 1fr 1fr 1.36fr;gap:6px}#pick small{display:block;margin-top:3px;font-size:14px;font-weight:400;white-space:nowrap;color:var(--soft)}#pick .now small,#pick .done small{color:inherit}
+#pick button{min-height:46px;padding:0 2px;font-size:16px;border-width:1.5px;background:var(--panel)}
+#pick .done{background:var(--ok);border-color:var(--ok);color:#fff}#pick .now{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.start #notes,.pre #notes{display:none}
+#recap{display:none;flex:1;align-content:center;gap:12px;background:var(--panel);border-radius:10px;padding:16px;line-height:1.36}
+#recap table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed;font-size:16px;line-height:1.2}
+#recap col:first-child{width:27%}#recap .big col:first-child{width:33%}#recap .two col:first-child{width:36%}
+#recap th{font-weight:600;text-align:center;padding:2px}#recap tbody th{text-align:left}#recap thead th:first-child{text-align:left;font-weight:400;color:var(--soft);font-size:13px;vertical-align:bottom}
+#recap td{text-align:center;font-weight:700;border-radius:6px;padding:9px 2px}
+#recap .y{background:var(--ok);color:#fff}#recap .n{background:var(--w);color:#141210}
+#recap .big{border-spacing:3px;font-size:15px}#recap .big td{padding:5px 1px}#recap .big th{font-size:14px}
+#recap p{display:grid;grid-template-columns:82px 1fr;gap:12px;align-items:start}#recap p>.c{text-align:center;font-size:15px;padding:1px 6px}
+#recap code{font:600 .88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.end #stage,.end #notes{display:none}.end #recap{display:grid}
+#recap .cmp thead th{vertical-align:bottom}#recap .cmp tbody th{vertical-align:middle}#recap .cmp svg{display:block;width:100%;max-width:130px;height:100px;margin:0 auto 4px}#recap .cmp td{font-weight:600;font-size:15px;padding:8px 4px}#recap .cmp td.o{background:var(--cell);color:var(--ink)}
+</style>
+<section id="notes"></section>
+<section id="recap"></section>
+
+<style>
+nav{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px}#back:disabled{opacity:.3;cursor:default}#next{background:var(--ink);color:var(--bg)}
+#grant{background:var(--ok);border-color:var(--ok);color:#fff}#wait{background:var(--w);border-color:var(--w);color:#141210}
+#next:disabled{opacity:.35;cursor:default}
+#low{color:var(--soft);font-size:13px;line-height:1.35}
+@media(max-width:560px){nav button{padding:0 10px;font-size:16px}#back{padding:0 12px}main{gap:8px;padding-top:8px}#say{min-height:112px;font-size:16px}.end #say{min-height:0}.end #low{display:none}#recap th{padding:2px}#notes div{font-size:14px}#notes small{font-size:13px}#notes>span{font-size:13px}#recap{font-size:15px;padding:10px;gap:8px}#recap table{font-size:14px;border-spacing:3px}#recap p{grid-template-columns:62px 1fr;gap:9px}#recap p>.c{font-size:14px;padding:1px 3px}#recap td{padding:7px 1px}#recap .big{font-size:13px;border-spacing:2px}#recap .big th{font-size:12.5px;line-height:1.1}#recap .big thead th{font-size:11.5px}#recap .big col:first-child{width:31%}#recap .big td{padding:4px 0}#recap .cmp{table-layout:fixed}#recap .cmp col:first-child{width:25%}#recap .cmp svg{height:60px;margin-bottom:2px}#recap .cmp th .c{font-size:13.5px;padding:0 3px}#recap .cmp td{font-size:14px;padding:6px 1px;line-height:1.15}#pick button{font-size:14px}#pick small{font-size:13px;margin-top:2px}#stage{min-height:226px}#say{min-height:108px;padding:8px 11px;line-height:1.34}main:not(.start,.lowon) #low,.end #pick{display:none}#recap p{line-height:1.3}}
+@media(max-height:480px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto 1fr auto auto;column-gap:16px;padding-top:8px}
+#head h1{font-size:19px}#head,#pick,#say,nav,#low{grid-column:1}#pick button{font-size:14px;min-height:42px}#pick small{font-size:13px;margin-top:1px}main:not(.start,.lowon) #low{display:none}#say{padding:8px 11px;align-self:start}#say{min-height:0;font-size:16px}#stage{grid-column:2;grid-row:1/4}#notes{grid-column:2;grid-row:4/6;align-self:start}#recap{grid-column:2;grid-row:1/6;font-size:15px;padding:10px;gap:7px}#recap td{padding:5px}}
+</style>
+<style>@media(max-width:350px),(max-height:480px) and (min-width:600px){#pick{gap:4px;grid-template-columns:1fr 1fr 1fr 1.5fr}#pick button{font-size:13px;padding:0 1px;white-space:nowrap}#pick small{font-size:12.5px;letter-spacing:-.01em}}@media(max-height:480px) and (min-width:600px) and (max-width:720px){#pick button{font-size:12px}#pick small{font-size:11.5px}}</style>
+<nav><button id="back">Back</button><button id="again" hidden>Watch again</button><button id="next">Start</button><button id="grant" hidden>Grant</button><button id="wait" hidden>Wait</button></nav>
+<div id="low">Simplified: default READ COMMITTED with RCSI off, and no page locks.</div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const S='<span class="c s">Shared (S)</span>',X='<span class="c x">Exclusive (X)</span>';
+
+// ---------- drawing ----------
+const R=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
+const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const BODY='M-35 134L-31 58Q-28 33 0 33Q28 33 31 58L35 134Z';
+const kindOf=o=>o.chef?'cook':o.clip?'clip':o.hammer?'hammer':'taste';
+function person(id,o){
+ const chef=o.chef,top=o.top,dark=o.dark,sk=o.skin;
+ const spoon=line('M50 14L66 44','#dfe5e8',5)+'<ellipse cx="68" cy="48" rx="8" ry="6" fill="#dfe5e8"/>';
+ const tool=chef?`<g class="held" transform="translate(56 8)"></g><g class="spoon">${spoon}</g>`
+  :o.clip?`<g transform="rotate(8 56 14)">${R(40,-8,34,42,'#8a5a34',3)}${R(43,-3,28,34,'#fff',2)}${R(50,-11,14,7,'#aeb9bd',2)}${line('M48 6H66M48 13H66M48 20H60','#9aa3a8',2.4)}</g><g class="pen">${line('M60 18L70 4','#1d5bb8',4)}</g>`
+  :o.hammer?line('M50 24L58 -22','#a8713f',6)+R(42,-36,34,16,'#56636b',3):spoon;
+ return `<g class="who ${kindOf(o)} happy" id="${id}" style="opacity:0"><g class="flip">
+ ${R(-22,128,17,50,'#2d3440')}<g class="foot">${R(5,128,17,50,'#2d3440')}${R(4,174,25,9,'#1b1f27',4)}</g>${R(-23,174,25,9,'#1b1f27',4)}
+ ${shape(BODY,top)}${shape('M35 134L31 58Q29 40 16 35Q21 80 17 134Z',dark)}
+ ${chef?`${[60,80,100].map(y=>`<circle cx="-8" cy="${y}" r="2.8" fill="#9aa3a8"/><circle cx="7" cy="${y}" r="2.8" fill="#9aa3a8"/>`).join('')}`:o.hammer?`${shape('M-32 60L-14 34L-6 70L6 70L14 34L32 60L34 120H-34Z','#f58a1f')}${line('M-32 96H32','#ffe27a',8)}`:o.clip?`${shape('M-12 35L0 62L12 35Z','#fff')}${shape('M-3 42H3L5 72L0 80L-5 72Z','#c8371e')}`:`${shape('M-20 134L-18 72H18L20 134Z','#f7f3ea')}${line('M-16 72L-10 38M16 72L10 38','#f7f3ea',5)}`}
+ ${R(-9,22,18,18,o.shade,5)}<ellipse class="face" rx="27" ry="29" fill="${sk}"/><ellipse cx="-25" cy="3" rx="6" ry="8" fill="${o.shade}"/>
+ ${chef?shape('M-17 35L17 35L8 47L0 42L-8 47Z',o.scarf):''}
+ ${shape(o.hair==='bun'?'M-28 5Q-34 -30 0 -32Q32 -31 27 -4Q16 -18 -6 -15Q-20 -13 -20 5Z':'M-28 2Q-31 -32 2 -32Q31 -30 27 -6Q12 -10 2 -19Q-6 -9 -19 -8L-21 4Z',o.hc)}
+ ${o.hair==='bun'?`<circle cx="-20" cy="-30" r="12" fill="${o.hc}"/>`:''}
+ ${chef?`<circle cx="-20" cy="-46" r="15" fill="#fff"/><circle cx="19" cy="-46" r="15" fill="#e6eaeb"/><circle cx="0" cy="-53" r="18" fill="#fff"/>${R(-26,-42,52,23,'#fff',3)}${shape('M12 -42H23Q26 -42 26 -39V-22Q26 -19 23 -19H12Z','#e6eaeb')}`:''}
+ <circle cx="6" cy="1" r="3.3" fill="#1d1a18"/><circle cx="19" cy="1" r="3.3" fill="#1d1a18"/>${line('M13 5L15 10H12',o.shade,2.4)}
+ <g class="m m1">${line('M4 15Q12 22 19 14','#7c2d20',3)}</g><g class="m m2">${line('M6 17H18','#7c2d20',3)}${line('M1 -8L9 -6M16 -6L24 -8','#1d1a18',2.6)}</g><g class="m m3"><circle cx="6" cy="1" r="7" fill="#fff"/><circle cx="20" cy="1" r="7" fill="#fff"/><circle cx="7" cy="1" r="2.6" fill="#1d1a18"/><circle cx="20" cy="1" r="2.6" fill="#1d1a18"/><ellipse cx="13" cy="19" rx="6.5" ry="8" fill="#7c2d20"/>${[[-34,-12],[-38,4],[34,-14]].map(q=>shape(`M${q[0]} ${q[1]}q6 9 0 12q-6 -3 0 -12`,'#bfe6ff')).join('')}</g>
+ <g class="m m4">${line('M0 -10L10 -4M25 -10L16 -4','#1d1a18',3.6)}${R(4,12,17,9,'#fff',3)}${line('M4 16.5H21M10 12V21M15 12V21','#7c2d20',1.6)}<circle class="puff" style="--d:-16px" cx="-34" cy="0" r="7" fill="#fff"/><circle class="puff" style="--d:16px" cx="34" cy="0" r="7" fill="#fff"/></g>
+ <g class="m m5"><circle cx="6" cy="1" r="7" fill="#fff"/><circle cx="20" cy="1" r="7" fill="#fff"/><circle cx="7" cy="1" r="2.6" fill="#1d1a18"/><circle cx="20" cy="1" r="2.6" fill="#1d1a18"/><ellipse cx="17" cy="17" rx="7" ry="7" fill="#7c2d20"/><g transform="translate(17 15) rotate(-34) scale(1.3) translate(-20 -16)"><g class="flame">${shape('M18 16Q44 -10 66 -6Q60 2 92 8Q72 14 84 24Q56 22 58 34Q36 30 18 18Z','#f7a11b')}${shape('M22 16Q44 4 58 6Q54 12 70 14Q52 18 48 24Q34 22 22 17Z','#ffe27a')}</g></g></g>
+ ${o.hammer?`<g class="beard">${shape('M-22 8Q-24 52 6 60Q32 50 27 6Q20 12 12 10Q2 8 -8 12Z','#cfd5d8')}${line('M4 18Q12 24 20 17','#7c2d20',3)}</g>${shape('M-31 -10Q-30 -44 2 -44Q32 -42 31 -12Z','#ffd02e')}${R(-34,-14,74,7,'#e9b400',3)}${R(-4,-48,10,34,'#e9b400',4)}<g class="web">${line('M-34 -10L-60 -34M-34 -2L-62 -6M-33 8L-58 22M-44 -18L-46 -4L-43 12M-53 -27L-56 -5L-51 18','#fff',1.8)}</g>`:''}
+ ${o.shades?`${R(-4,-7,15,12,'#17110f',4)}${R(14,-7,15,12,'#17110f',4)}${line('M-26 -4H28','#17110f',3)}`:''}${o.clip?`<circle cx="6" cy="1" r="8" fill="none" stroke="#33404a" stroke-width="2.4"/><circle cx="21" cy="1" r="8" fill="none" stroke="#33404a" stroke-width="2.4"/>`:''}
+ ${o.hammer?'':`<g class="badge">${line('M-14 36L-16 62M2 38L-12 62','#ffe27a',3)}${R(-27,60,24,28,'#ffe27a',3)}${R(-21,65,12,9,'#1d5bb8',2)}${line('M-22 79H-8M-22 84H-12','#141210',2)}</g>`}
+ <g class="ready">${line('M-24 60L-30 84L-18 80',dark,13)}<circle cx="-15" cy="78" r="8" fill="${sk}"/><g class="carry2" transform="translate(-13 64) rotate(-30)"></g></g>
+ <g class="rest">${line('M20 54Q33 74 25 98',dark,15)}<g class="carry" transform="translate(27 114)"></g><circle cx="24" cy="104" r="8" fill="${sk}"/></g>
+ <g class="reach">${tool}${line('M18 56L43 47L49 25',dark,15)}<circle cx="50" cy="15" r="8.5" fill="${sk}"/></g></g>
+ <g class="tagbox" transform="translate(0 ${chef?-74:o.hammer?-74:-38})"></g></g>`;
+}
+// what can be in a pot; each piece is drawn around 0,0
+const ING={
+ chilli:shape('M-11 -5Q-2 10 13 5Q4 2 -3 -8Z','#a31515')+line('M-7 -7L-12 -12','#2f7d3a',4),
+ carrot:'<circle r="9" fill="#ff8f1f"/><circle r="5" fill="#ffc27a"/>',
+ pea:'<circle cx="-5" cy="2" r="5.5" fill="#4fae3c"/><circle cx="5" cy="3" r="5.5" fill="#3d9330"/><circle cy="-5" r="5.5" fill="#6cc955"/>',
+ leaf:shape('M-12 5Q-8 -11 12 -8Q10 9 -12 5Z','#2f8f46')+line('M-9 4L7 -4','#8fd39b',2),
+ corn:R(-6,-7,12,14,'#ffd93b',4)+line('M-6 0H6M0 -7V7','#d9a916',1.6),
+ potato:'<ellipse rx="11" ry="8" fill="#f1dfa8"/><circle cx="-3" cy="-2" r="1.6" fill="#c9ad63"/><circle cx="4" cy="2" r="1.6" fill="#c9ad63"/>'};
+const SPOT={chilli:[[-34,188],[4,206],[36,187]],carrot:[[-12,189],[-38,209],[27,207]],pea:[[14,188],[-18,207],[43,206]],leaf:[[-26,198],[18,197]],corn:[[0,194],[32,197]],potato:[[-22,192],[20,205]]};
+const pot=(n,x,k)=>`<g id="pot${n}" transform="translate(${x} 226) scale(${k}) translate(0 -226)">
+ ${[-.22,.02,.24].map(q=>line(`M${120*q} 138q-7 -9 0 -17t0 -17`,'#fff',5).replace('<path','<path class="steam"')).join('')}
+ <g class="burnt">${[-18,6,22].map(a=>`<circle class="smoke" cx="${a}" cy="136" r="22" fill="#2b2527"/>`).join('')}</g>
+ ${R(-76,172,18,12,'#22292f',4)}${R(58,172,18,12,'#22292f',4)}
+ ${shape('M-60 150H60V212Q60 226 46 226H-46Q-60 226 -60 212Z','#e4f3f1')}
+ <path class="soup" d="M-54 170H54V210Q54 220 44 220H-44Q-54 220 -54 210Z"/><ellipse class="top" cy="170" rx="54" ry="8"/>
+ <g class="items"></g>
+ <g class="cold">${shape('M-54 166L-30 158L-8 167L14 157L38 166L54 160V176H-54Z','#d8f1ff')}${line('M-30 182v22M-40 187l20 12M-20 187l-20 12M22 184v22M12 189l20 12M32 189l-20 12','#fff',4)}</g>
+ <g class="burnt">${shape('M-40 152Q-46 132 -30 118Q-28 132 -18 128Q-16 106 2 94Q0 114 14 120Q22 112 22 104Q40 124 34 152Z','#f7a11b')}${shape('M-22 152Q-24 138 -12 132Q-4 138 2 120Q10 134 18 134Q24 142 18 152Z','#ffe27a')}</g>
+ ${line('M-47 160V206','#fff',5)}${R(-64,144,128,10,'#aeb9bd',5)}${R(-64,144,128,4,'#d3dbdd',2)}
+ <g class="boil">${[[-50,146,13],[-28,138,16],[-4,134,18],[22,138,16],[48,146,13],[-64,168,10],[66,172,11],[-66,192,8],[68,198,8],[64,216,10],[-62,214,9]].map(c=>`<circle class="soup" cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g></g>`;
+const tiles=()=>{let d='';for(let y=226;y>-300;y-=34)d+=`M-600 ${y}H1300`;for(let x=-600;x<1300;x+=68)for(let y=226,i=0;y>-300;y-=34,i++)d+=`M${x+(i%2)*34} ${y}v-34`;return `<path id="lines" d="${d}" stroke="#468f87" stroke-width="2" fill="none"/>`};
+const pan=(x,w,c)=>line(`M${x} -8V${20}`,'#2c6a63',6)+shape(`M${x-w} 20H${x+w}Q${x+w} ${20+w} ${x} ${20+w}Q${x-w} ${20+w} ${x-w} 20Z`,c);
+svg.innerHTML=`
+ <g id="world"><rect id="wall" x="-600" y="-400" width="1900" height="700" fill="#3b857d"/>${tiles()}
+ <g id="rail">${R(212,-14,900,8,'#2c6a63',4)}${pan(330,24,'#2f716a')}${pan(462,18,'#2f716a')}${pan(640,28,'#2f716a')}<path id="beam" d="M578 12L430 330H726Z" fill="#ff7a5c"/>${R(564,-8,28,9,'#1f272d',2)}<path id="lamp" d="M566 1H590V10Q590 22 578 22Q566 22 566 10Z" fill="#8e5a55"/>${pan(740,20,'#2f716a')}</g>
+ ${R(-60,20,120,130,'#f3e3c3',5)}<rect id="sky" x="-51" y="29" width="102" height="112" fill="#1d2b4d"/><circle id="moon" cx="22" cy="58" r="13" fill="#ffe9a8"/><circle id="sun" cx="20" cy="66" r="19" fill="#ffd02e"/>${[[-32,50],[-10,80],[30,105],[-28,116]].map(s=>`<circle class="star" cx="${s[0]}" cy="${s[1]}" r="2.2" fill="#fff"/>`).join('')}${R(-3,29,6,112,'#f3e3c3')}${R(-51,82,102,6,'#f3e3c3')}
+ ${R(-600,296,1900,60,'#c96f45')}${Array.from({length:32},(_,i)=>shape(`M${-600+i*60} 296h30l-8 40h-30z`,'#f3e3c3')).join('')}
+ ${R(104,297,102,10,'#2c6a63',4)}${R(112,300,86,3,'#ffe27a',1)}
+ <g id="door">${R(99,34,114,266,'#f3e3c3',4)}${R(108,43,96,257,'#e8b06a')}${R(108,43,96,60,'#f2c689')}${shape('M108 43L84 58V304L108 300Z','#a8603a')}<circle cx="91" cy="184" r="4" fill="#ffe27a"/></g>
+ <g id="crack">${line('M300 -60L322 -10L304 24L338 58L318 96L346 130M322 -10L356 4M338 58L378 70M304 24L270 40','#1d2226',6)}${line('M640 -40L618 10L644 48L622 92','#1d2226',5)}</g>
+ <g id="shelf" transform="translate(0 -20)"><g class="new">${R(512,84,92,8,'#a8713f',2)}${R(520,92,6,12,'#7d4f28')}${R(590,92,6,12,'#7d4f28')}${[['#c8371e',518],['#4fae3c',540],['#ffd93b',562],['#8f6bc4',584]].map(j=>R(j[1],62,16,22,'#e4f3f1',3)+R(j[1]+2,68,12,14,j[0],2)+R(j[1],58,16,6,'#56636b',2)).join('')}</g></g>
+ <g id="people"></g>
+ ${R(212,236,900,68,'#37434c')}${R(206,224,912,14,'#1f272d',4)}${R(212,286,900,18,'#2a343b')}
+ ${pot(1,330,1)}${pot(2,534,.8)}
+ ${[[330,'Row 1: soup'],[534,'Row 2: curry']].map((t,i)=>`<text x="${t[0]}" y="259" font-size="21" fill="#fff">${t[1]}</text><g id="stat${i+1}"></g>`).join('')}
+ ${[640,700,760].map(x=>`<circle cx="${x}" cy="262" r="10" fill="#1f272d"/>`).join('')}
+ <g id="poof">${[[-30,-26],[0,-40],[32,-24],[-16,8],[20,10]].map(a=>`<circle cx="330" cy="170" r="26" fill="#fff" style="--x:${a[0]}px;--y:${a[1]}px"/>`).join('')}</g>
+ <g transform="translate(330 92)"><g id="loop"><g class="spin">${[0,180].map(a=>`<g transform="rotate(${a})">${line('M-30 -10A32 32 0 0 1 24 -21','#ffe27a',7)}${shape('M18 -36L38 -12L12 -8Z','#ffe27a')}</g>`).join('')}</g></g></g>
+ <path id="bonk" d="M330 62L339 84L362 78L349 98L366 114L342 114L336 138L324 117L301 124L311 103L294 88L318 86Z" fill="#ffe27a" stroke="#f08a1c" stroke-width="5" stroke-linejoin="round"/>
+ <rect class="ring" id="ring1" x="248" y="136" width="164" height="96" rx="14" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="13 9"/>
+ <rect class="ring" id="ring2" x="466" y="152" width="136" height="80" rx="14" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="13 9"/>
+ <rect class="ring" id="ring3" x="102" y="30" width="108" height="274" rx="8" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="13 9"/>
+ <rect class="ring" id="ring4" x="232" y="134" width="376" height="98" rx="14" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="13 9"/>
+ <g id="crash">${[[236,214,12],[356,30,-18],[372,96,30],[432,206,-8],[560,120,16],[180,286,-20],[620,210,25]].map((b,i)=>`<g transform="translate(${b[0]} ${b[1]}) rotate(${b[2]})"><g class="brick" style="animation-delay:${i*.07}s">${R(-19,-10,38,20,'#c96f45',2)}${R(-19,4,38,6,'#a35530',2)}</g></g>`).join('')}${[240,340,450,560].map((x,i)=>`<circle class="dust" style="animation-delay:-${i*.5}s" cx="${x}" cy="200" r="30" fill="#e9dccb"/>`).join('')}</g>
+ <g id="oops"><g class="brick">${R(-21,-11,42,22,'#c96f45',2)}${R(-21,5,42,6,'#a35530',2)}</g></g>
+ <g id="outside">${R(-600,-400,1900,700,'#1d2b4d')}${[[130,30],[215,-4],[520,22],[590,-2],[20,50],[700,40],[560,62]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.4" fill="#fff"/>`).join('')}<circle cx="150" cy="18" r="0" fill="#ffe9a8"/>
+  ${R(40,96,168,200,'#a8603a')}${R(30,86,188,14,'#7a4226')}${R(112,118,84,26,'#f3e3c3',4)}<text x="154" y="137" font-size="17" fill="#141210">Bakery</text>${[[112,160],[160,160],[112,212],[160,212]].map(q=>R(q[0],q[1],34,36,'#ffe9a8',2)).join('')}
+  ${R(502,110,190,186,'#5c7fa8')}${R(492,100,210,14,'#3f5d82')}${R(520,130,76,26,'#f3e3c3',4)}<text x="558" y="149" font-size="17" fill="#141210">Bar</text>${[[520,172],[566,172],[520,222],[566,222]].map(q=>R(q[0],q[1],32,34,'#ffe9a8',2)).join('')}
+  ${R(222,34,266,262,'#f0c987')}${R(440,34,48,262,'#dcae68')}${R(212,22,286,16,'#8f4526',3)}
+  ${R(236,48,238,38,'#141210',5)}<text x="355" y="75" font-size="25" fill="#ffe27a">Table: Kitchen</text>
+  ${R(232,132,62,164,'#f3e3c3',3)}${R(239,139,48,157,'#a8603a')}<circle cx="279" cy="222" r="4" fill="#ffe27a"/>
+  ${R(304,102,174,146,'#f3e3c3',4)}${R(311,109,160,132,'#3b857d')}${R(311,199,160,42,'#37434c')}${R(311,193,160,8,'#1f272d')}
+  ${[[352,'#e0522f','Row 1'],[432,'#d79a1e','Row 2']].map(q=>R(q[0]-27,147,54,46,'#e4f3f1',6)+R(q[0]-23,157,46,33,q[1],4)+R(q[0]-30,143,60,7,'#aeb9bd',3)+`<text x="${q[0]}" y="226" font-size="19" fill="#fff">${q[2]}</text>`).join('')}
+  ${R(-600,296,1900,60,'#6b6f7a')}${R(-600,296,1900,8,'#9a9ea8')}
+  <g id="crew" transform="translate(556 118)"></g></g>
+ <g id="confetti">${Array.from({length:34},(_,i)=>`<rect x="${-30+i*22}" y="-20" width="9" height="14" fill="${['#ffd02e','#e0522f','#fff','#4fae3c','#8fd0ee'][i%5]}" style="animation-delay:-${(i*.73%3.2).toFixed(2)}s;transform-box:fill-box"/>`).join('')}</g></g><rect id="glow" x="-600" y="-400" width="1900" height="800" fill="#ff2a1a"/>`;
+const cast={
+ F:{top:'#7aa5d8',dark:'#5a86ba',skin:'#b97a50',shade:'#975f3b',hc:'#1c1512',hair:'short'},
+ E:{top:'#8f6bc4',dark:'#7150a5',skin:'#f3c7a0',shade:'#d6a37b',hc:'#c98a2b',hair:'bun'},
+ A:{top:'#e7a52c',dark:'#c5851a',skin:'#c98a5e',shade:'#a96d45',hc:'#2a1c18',hair:'bun'},
+ B:{top:'#d45c86',dark:'#b2436c',skin:'#f0bd95',shade:'#d39a70',hc:'#7a3d1e',hair:'short'},
+ C:{chef:1,top:'#fff',dark:'#dde3e5',skin:'#e7ab80',shade:'#c98a5f',hc:'#3a2418',hair:'short',scarf:'#c8371e'},
+ G:{clip:1,top:'#56636b',dark:'#424d54',skin:'#e0a67e',shade:'#c0865e',hc:'#8d9397',hair:'bun'},
+ N:{shades:1,top:'#2f9e8f',dark:'#1f7c70',skin:'#d99c72',shade:'#b97c52',hc:'#17110f',hair:'short'},
+ H:{hammer:1,top:'#3b4a78',dark:'#2c385e',skin:'#d08f62',shade:'#ad7047',hc:'#4a2a1a',hair:'short'},
+ D:{chef:1,top:'#fff',dark:'#dde3e5',skin:'#9a6240',shade:'#7c4b2e',hc:'#17110f',hair:'bun',scarf:'#1d5bb8'}};
+$('people').innerHTML=Object.entries(cast).map(([k,o])=>person('p'+k,o)).join('');
+// grow the view to fit the frame: 508 x 338 is always visible, the rest is extra wall
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const k=Math.min(b.width/508,b.height/338),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${355-w/2} ${330-h} ${w} ${h}`)};
+new ResizeObserver(fit).observe($('stage'));
+
+// ---------- puppets ----------
+const Q=155,P1=264,P1b=396,P2=468,on={};
+const place=(g,x)=>g.style.transform=`translate(${x}px,118px)`;
+const HUE={S:'#1d5bb8',X:'#c8371e',U:'#7b3fa0',IS:'#1d5bb8',IX:'#c8371e','Sch-S':'#1d5bb8','Sch-M':'#8a5200'},NAME={S:'Shared',X:'Exclusive',U:'Update'};
+// a speech bubble (o.say), or a lock label: filled = has it, dashed = wants it
+function tag(k,o={}){
+ const g=$('p'+k).querySelector('.tagbox'),dx=o.dx||0,dy=o.dy||0;
+ if(o.say){const w=Math.max(60,o.say.length*10.6+18);g.innerHTML=`<g class="tag pop">${R(dx-w/2,-33,w,33,'#fff',8)}${shape('M-7 -2L0 8L7 -2Z','#fff')}<text x="${dx}" y="-10" font-size="19" fill="#141210">${o.say}</text></g>`;return}
+ const t=o.lab||(o.kind&&[NAME[o.kind],`${o.verb||'has'} ${o.kind}`,o.kind]);
+ if(!t){g.innerHTML='';return}
+ const c=HUE[t[2]],has=(o.verb||'has')==='has',w=Math.max(106,...t.slice(0,2).map(q=>q.length*10.4+12));
+ g.innerHTML=`<g class="tag pop"><g transform="translate(0 ${dy})">${has?R(dx-w/2,-46,w,46,c,8):`<rect x="${dx-w/2+1}" y="-45" width="${w-2}" height="44" rx="8" fill="#fff" stroke="${c}" stroke-width="3" stroke-dasharray="7 4"/>`}<text x="${dx}" y="-26" font-size="19" fill="${has?'#fff':c}">${t[0]}</text><text x="${dx}" y="-8" font-size="18" fill="${has?'#fff':c}">${t[1]}</text></g></g>`;
+}
+function go(k,x,o={}){
+ const g=$('p'+k);
+ if(!on[k]){g.style.transition='none';place(g,x-60);g.getBoundingClientRect();g.style.transition='';on[k]=1}
+ place(g,x);g.style.opacity=1;
+ g.querySelector('.flip').setAttribute('transform',x===P1b?'scale(-1 1)':'');
+ g.setAttribute('class',`who ${kindOf(cast[k])} ${o.act?'act':''} ${o.peek?'peek':''} ${o.old?'old':''} ${o.verb==='wants'&&o.lab?'nob':''} ${o.wait?'wait':''} ${o.mood||'happy'}`);
+ if(o.ing){const i=ING[o.ing];g.querySelectorAll('.carry,.carry2').forEach(e=>e.innerHTML=i);g.querySelector('.held').innerHTML=i+`<g class="drop">${i}</g>`}
+ tag(k,o);
+}
+const bye=(...a)=>a.forEach(k=>{if(!on[k])return;const g=$('p'+k);on[k]=0;g.style.opacity=0;tag(k);const m=/translate\(([-\d.]+)/.exec(g.style.transform);place(g,+m[1]+60);g.classList.remove('act')});
+// fill a pot: items = what is in it, o.draft = not committed yet, o.st = boil | cold | burnt
+const inside={1:[],2:[]};
+function cook(n,items,o={}){
+ const p=$('pot'+n),c=o.st==='burnt'?['#2a2021','#4a3432']:o.st==='cold'?['#9fb9c4','#c4dbe4']:items.includes('chilli')?['#e0522f','#f27a52']:n===2?['#d79a1e','#efbb45']:['#f3cd6b','#fbe09a'];
+ p.setAttribute('class',o.st?'is-'+o.st:'');
+ p.querySelectorAll('.soup').forEach(e=>e.style.fill=c[0]);p.querySelector('.top').style.fill=c[1];
+ p.querySelector('.items').innerHTML=o.st==='burnt'?'':items.map(k=>SPOT[k].map((q,i)=>`<g transform="translate(${q})"><g class="it ${inside[n].includes(k)?'':'new'}"><g class="bob" style="animation-delay:-${i*.7}s">${ING[k]}</g></g></g>`).join('')).join('');
+ inside[n]=items;
+ const x=n===1?330:534,d=!!o.draft,w=d?126:74;
+ $('stat'+n).innerHTML=`<g class="stat ${d?'pop':''}">${R(x-w/2,266,w,22,d?'#ffe27a':'#23724a',5)}<text x="${x}" y="283" font-size="18" fill="${d?'#141210':'#fff'}">${d?'not saved yet':'saved'}</text></g>`;
+}
+const flash=(id,ms=800)=>{const e=$(id);e.setAttribute('class','');e.getBoundingClientRect();e.setAttribute('class','on');setTimeout(()=>e.setAttribute('class',''),ms)};
+// the loud part: red kitchen, shaking, and the name of the problem stamped on top
+const calm=()=>{base();$('stamp').className=''};
+let look=[];
+const base=()=>$('stage').className=look.join(' ');
+const quake=x=>{const e=$('stage');const k=look.join(' ')+(x?' '+x:'')+' bad';e.className=k;e.getBoundingClientRect();e.className=k+' quake'};
+const stamp=t=>{$('stamp').textContent=t;$('stamp').className='on'};
+const aim=n=>[1,2,3,4].forEach(i=>$('ring'+i).setAttribute('class','ring'+(i===n?' on':'')));
+
+// ---------- the round ----------
+const only=(...k)=>bye(...Object.keys(cast).filter(q=>!k.includes(q)));
+const has=(k,x,kind,ing)=>go(k,x,{kind,act:1,ing}),wants=(k,kind,ing)=>go(k,Q,{kind,verb:'wants',ing}),waits=(k,kind)=>go(k,Q,{kind,verb:'wants',wait:1,mood:'flat'});
+// U = tasting with an ingredient ready; lab = a label with its own two lines [line 1, line 2, colour]
+const peek=(k,x,ing)=>go(k,x,{kind:'U',act:1,peek:1,ing}),at=(k,x,lab,o={})=>go(k,x,{lab,act:1,...o}),asks=(k,lab,o={})=>go(k,o.x||Q,{lab,verb:'wants',...o}),stuck=(k,lab,o={})=>asks(k,lab,{wait:1,mood:'flat',...o});
+const scene=(...l)=>{look=l;base()};
+const I1=`<span class="c s">Intent Shared (IS)</span>`,I2=`<span class="c x">Intent Exclusive (IX)</span>`,U=`<span class="c u">Update (U)</span>`,M=`<span class="c sm">Schema Modification (Sch-M)</span>`,Z=`<span class="c s">Schema Stability (Sch-S)</span>`;
+const L={ix:['wants IX','at the door','IX'],is:['wants IS','at the door','IS'],ixIn:['Door: IX','Pot: X','IX'],isIn:['Door: IS','Pot: S','IS'],sAll:['Shared (S)','all pots','S'],xAll:['Exclusive','all pots','X'],m:['Sch-M','wants it','Sch-M'],mIn:['Sch-M','has it','Sch-M'],n:['NOLOCK','wants Sch-S','Sch-S'],nIn:['NOLOCK','has Sch-S','Sch-S'],both:['Pot: S','+ Sch-S','S']};
+// an angry queue at the door, used whenever nobody needed to wait
+async function queue(t,k,cry){await t(700);go(k,Q,{wait:1,mood:'flat',say:'Why?'});go('E',118,{wait:1,mood:'flat'});await t(900);go('F',84,{wait:1,mood:'flat'});await t(700);quake();go(k,Q,{mood:'angry',say:cry});go('E',118,{mood:'angry'});go('F',84,{mood:'angry'});await t(1000);stamp('Waiting for nothing')}
+const N=(a,b)=>`<b>Round ${a} of 4: ${b}.</b> `;
+const CC=['chilli','carrot'],CCP=['chilli','carrot','pea'];
+const ROUNDS=[
+{name:'Share or wait',sub:'S, X',where:'same pot',
+ pre:[{text:N(1,'share or wait')+`Nobody touches a pot without a lock from you. ${S} = “I’m only tasting” (reading). ${X} = “I’m changing it” (writing).`,
+  set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1,'S');has('C',P2,'X','corn')}}],
+ qs:[{ans:'grant',note:['S','S',1],
+  ask:`This taster has a ${S} lock on the soup. Another taster wants a Shared lock on the same pot. <b>What do you say?</b>`,
+  set(){only('A','B');cook(1,[]);cook(2,['potato']);has('A',P1,'S');wants('B','S');aim(1)},
+  async right(t){has('B',P1b,'S');await t(1500);go('A',P1,{act:1,say:'Mild!'});await t(500);go('B',P1b,{act:1,say:'Mild!'});await t(1300);has('A',P1,'S');has('B',P1b,'S')},
+  good:'<b>Shared + Shared: grant.</b> Both taste, and both get the same answer. Tasting doesn’t change the soup, so any number can do it together.',
+  async wrong(t){waits('B','S');await t(1100);go('B',Q,{wait:1,mood:'flat',say:'Why?'});go('E',118,{wait:1,mood:'flat'});await t(1000);go('F',84,{wait:1,mood:'flat'});await t(700);cook(1,[],{st:'cold'});quake();go('A',P1,{mood:'shock',say:'Brrr!'});go('B',Q,{mood:'angry',say:'COME ON!'});go('E',118,{mood:'angry'});go('F',84,{mood:'angry'});await t(1000);stamp('Waiting for nothing')},
+  bad:'A whole queue, and the soup went cold. Nobody was changing it, so they could all have tasted it together.'},
+ {ans:'wait',note:['S','X',0],
+  ask:`A taster is still tasting the mild soup. Now a chef wants an ${X} lock to add <b>chilli</b>. <b>What do you say?</b>`,
+  set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1,'S');wants('C','X','chilli');aim(1)},
+  async right(t){waits('C','X');await t(2200);go('A',P1,{say:'Mild!'});await t(1300);bye('A');await t(500);has('C',P1,'X','chilli');await t(1300);cook(1,['chilli'],{draft:1});await t(900)},
+  good:'<b>Shared + Exclusive: wait.</b> The taster finishes and the Shared lock goes. Now the chef gets in. Tasting is quick, so it’s usually a short wait.',
+  async wrong(t){has('C',P1b,'X','chilli');go('A',P1,{act:1,say:'Mild…'});await t(1700);cook(1,['chilli'],{draft:1,st:'boil'});await t(500);quake();go('A',P1,{mood:'fire',say:'HOT!!'});go('C',P1b,{mood:'shock',say:'Sorry!'});await t(1300);stamp('Changed mid-read')},
+  bad:'The soup turned spicy in the middle of a taste! A reader needs the row to hold still until the read is done.'},
+ {ans:'wait',note:['X','S',0],
+  ask:`The chef has the ${X} lock and put chilli in, but <b>hasn’t saved it yet</b>. A taster wants a ${S} lock. <b>What do you say?</b>`,
+  set(){only('B','C');cook(1,['chilli'],{draft:1});cook(2,['potato']);has('C',P1,'X','chilli');wants('B','S');aim(1)},
+  async right(t){waits('B','S');await t(2200);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(1300);bye('C');await t(500);has('B',P1,'S');await t(900);go('B',P1,{act:1,say:'Spicy!'});await t(1000)},
+  good:'<b>Exclusive + Shared: wait.</b> The chef saves (COMMIT), the lock goes, and the taster gets the finished soup. Ever had a SELECT that just hangs? Often it’s this.',
+  async wrong(t){has('B',P1b,'S');await t(1100);go('B',P1b,{act:1,say:'It’s spicy!'});await t(1600);go('C',P1,{mood:'flat',say:'Nah, undo!'});await t(900);flash('poof');cook(1,[]);quake();await t(700);go('B',P1b,{mood:'shock',say:'It’s MILD?!'});go('C',P1,{});await t(900);stamp('Dirty read')},
+  bad:'The chef took the chilli out again (ROLLBACK). The soup was never officially spicy, but the taster already told everyone. That’s a <b>dirty read</b>.'},
+ {ans:'wait',note:['X','X',0],
+  ask:`This chef has the ${X} lock and is adding <b>carrots</b>. A second chef wants to add <b>peas</b> to the same pot. <b>What do you say?</b>`,
+  set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);has('C',P1,'X','carrot');wants('D','X','pea');aim(1)},
+  async right(t){waits('D','X');await t(1400);cook(1,['chilli','carrot'],{draft:1});await t(1000);cook(1,['chilli','carrot']);go('C',P1,{say:'Saved!'});await t(1200);bye('C');await t(500);has('D',P1,'X','pea');await t(1100);cook(1,['chilli','carrot','pea'],{draft:1});await t(1000);cook(1,['chilli','carrot','pea']);go('D',P1,{say:'Saved!'});await t(900)},
+  good:'<b>Exclusive + Exclusive: wait.</b> One chef at a time, so the soup ends up with both: carrots and peas.',
+  async wrong(t){has('D',P1b,'X','pea');await t(1200);go('C',P1+14,{act:1,kind:'X'});go('D',P1b-14,{act:1,kind:'X'});flash('bonk',700);await t(700);go('C',P1,{act:1,kind:'X'});go('D',P1b,{act:1,kind:'X'});cook(1,['chilli','carrot'],{draft:1});await t(600);cook(1,['chilli','carrot']);go('C',P1,{say:'Saved!'});await t(1500);flash('poof');cook(1,['chilli','pea'],{st:'boil'});go('D',P1b,{say:'Saved!'});quake();await t(700);go('C',P1,{mood:'angry',say:'My carrots!'});go('D',P1b,{mood:'shock',say:'Oops'});await t(900);stamp('Lost update')},
+  bad:'Both started from the same soup. The second chef saved over the first, so the carrots are gone. That’s a <b>lost update</b>.'},
+ {ans:'grant',
+  ask:`Last one, look closely. A chef has an ${X} lock on the <b>soup</b>. Another chef wants an Exclusive lock on the <b>curry</b>. <b>What do you say?</b>`,
+  set(){only('C','D');cook(1,['chilli','carrot','pea']);cook(2,['potato']);has('D',P1,'X','leaf');wants('C','X','corn');aim(2)},
+  async right(t){const a=['chilli','carrot','pea'],b=['potato'];has('C',P2,'X','corn');for(const [x,y] of [['leaf','corn'],['corn','leaf']]){has('D',P1,'X',x);has('C',P2,'X',y);await t(1200);a.push(x);b.push(y);cook(1,[...a]);cook(2,[...b]);go('D',P1,{act:1,say:'Saved!'});go('C',P2,{act:1,say:'Saved!'});await t(1100)}has('D',P1,'X');has('C',P2,'X')},
+  good:'<b>Different pots: grant.</b> Both chefs work at the same time and nobody waits. Your notes only matter when it’s the same row.',
+  async wrong(t){waits('C','X');await t(1400);go('C',Q,{wait:1,mood:'flat',say:'My curry…'});await t(1400);cook(2,['potato'],{st:'burnt'});quake();go('C',Q,{mood:'angry',say:'IT’S FREE!'});go('D',P1,{mood:'shock',say:'Fire!'});await t(1200);stamp('Waiting for nothing')},
+  bad:'Nobody was touching the curry, and it burned while its chef stood there. A row lock only protects its own row.'}],
+ chart:['S','X'],
+ recap:[['What','<b>Shared and Exclusive:</b> readers share a row, a writer needs it alone.'],['Good','Nobody reads a half-done change, and changes take turns.'],['Bad','One slow change, and everyone behind it waits.'],['See it','In <code>sys.dm_tran_locks</code>, <code>request_status</code> says GRANT or WAIT too.']]},
+
+{name:'Taste first',sub:'U',where:'same pot',
+ pre:[
+ {text:N(2,'taste first')+`Two chefs want to change the soup. Both <b>taste it first</b>, with a plain ${S} lock. Press <b>Watch</b> to see what happens.`,low:'This needs Shared locks that are kept until the change, for example with REPEATABLE READ.',
+  set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);const o={kind:'S',act:1,peek:1};go('C',P1,{...o,ing:'carrot'});go('D',P1b,{...o,ing:'pea'})},
+  async play(t){const w={kind:'X',verb:'wants',peek:1,mood:'flat'};await t(700);go('C',P1,{peek:1,say:'Carrots now!'});await t(1300);go('C',P1,w);await t(900);go('D',P1b,{peek:1,say:'Peas now!'});await t(1300);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,mood:'flat',say:'You leave.'});go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1300);$('loop').setAttribute('class','on');quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(700)},
+  end:`To change the soup, each chef needs the <b>other one</b> to stop tasting. Nobody moves: a <b>deadlock</b>. Shared was the wrong lock for this job.`,btn:'Next'},
+ {text:`<b>The fix:</b> ${U} = “I’m tasting now, and <b>I’m the one who changes it next</b>.” Only one chef can have it. Tasters can still join.`,
+  set(){only('B','C','D');cook(1,['chilli']);cook(2,['potato']);peek('C',P1,'carrot');has('B',P1b,'S');stuck('D',['Update','wants U','U'],{ing:'pea'})},btn:'Next'},
+ {text:`<b>S, U and X side by side.</b> Update sits in the middle: it reads like Shared, but it reserves the next change.`,cmp:1}],
+ qs:[
+ {ans:'grant',note:['S + U',1],
+  ask:`A taster has a ${S} lock on the soup. This chef wants an ${U} lock: a taste first, with the chilli ready. <b>What do you say?</b>`,
+  set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1b,'S');wants('C','U','chilli');aim(1)},
+  async right(t){peek('C',P1,'chilli');await t(1500);go('A',P1b,{act:1,say:'Mild!'});await t(500);go('C',P1,{act:1,peek:1,say:'Mild!'});await t(1400);has('A',P1b,'S');peek('C',P1,'chilli')},
+  good:'<b>Shared + Update: grant.</b> The chef is only tasting so far. Nothing changes, so the taster isn’t bothered.',
+  async wrong(t){waits('C','U');await queue(t,'C','JUST A TASTE!')},
+  bad:'The chef only wanted a taste first. Nothing was changing yet, so this whole queue was for nothing.'},
+ {ans:'grant',note:['U + S',1],
+  ask:`Now the chef has the ${U} lock and is still only tasting. A taster wants a ${S} lock. <b>What do you say?</b>`,
+  set(){only('B','C');cook(1,[]);cook(2,['potato']);peek('C',P1,'chilli');wants('B','S');aim(1)},
+  async right(t){has('B',P1b,'S');await t(1500);go('B',P1b,{act:1,say:'Mild!'});await t(1500);has('B',P1b,'S')},
+  good:'<b>Update + Shared: grant.</b> Unlike Exclusive, an Update lock still lets tasters in, because nothing has changed yet.',
+  async wrong(t){waits('B','S');await queue(t,'B','COME ON!')},
+  bad:'The chef hasn’t put anything in yet. Everyone could have kept tasting.'},
+ {ans:'wait',note:['S + U→X',0],
+  ask:`The chef has decided: chilli! To add it, ${U} must turn into ${X}. But a taster still has a ${S} lock. <b>What do you say?</b>`,
+  set(){only('B','C');cook(1,[]);cook(2,['potato']);has('B',P1b,'S');go('C',P1,{kind:'X',verb:'wants',act:1,peek:1,ing:'chilli'});aim(1)},
+  async right(t){go('C',P1,{kind:'X',verb:'wants',peek:1,mood:'flat'});await t(2000);go('B',P1b,{say:'Done!'});await t(1200);bye('B');await t(500);has('C',P1,'X','chilli');await t(1200);cook(1,['chilli'],{draft:1});await t(1000);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(700)},
+  good:'<b>Update to Exclusive: wait for the tasters.</b> When the last one leaves, U turns into X and the chilli goes in.',
+  async wrong(t){has('C',P1,'X','chilli');go('B',P1b,{act:1,say:'Mild…'});await t(1600);cook(1,['chilli'],{draft:1,st:'boil'});await t(500);quake();go('B',P1b,{mood:'fire',say:'HOT!!'});go('C',P1,{mood:'shock',say:'Sorry!'});await t(1200);stamp('Changed mid-read')},
+  bad:'Tasting next to an Update lock is fine. Changing the pot is not, until every taster is out.'},
+ {ans:'wait',note:['U + U',0],
+  ask:`This chef has an ${U} lock, carrots ready. A second chef wants one too, for peas. Both are only tasting now. <b>What do you say?</b>`,
+  set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);peek('C',P1,'carrot');wants('D','U','pea');aim(1)},
+  async right(t){waits('D','U');await t(1300);has('C',P1,'X','carrot');await t(900);cook(1,CC,{draft:1});await t(900);cook(1,CC);go('C',P1,{say:'Saved!'});await t(1100);bye('C');await t(400);peek('D',P1,'pea');await t(1200);has('D',P1,'X','pea');await t(800);cook(1,CCP,{draft:1});await t(900);cook(1,CCP);go('D',P1,{say:'Saved!'});await t(800)},
+  good:'<b>Update + Update: wait.</b> This is what U is for: one planned change at a time. Carrots, then peas, and no deadlock.',
+  async wrong(t){peek('D',P1b,'pea');await t(1400);const w={kind:'X',verb:'wants',peek:1,mood:'flat'};go('C',P1,w);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,say:'You leave.'});await t(1100);go('C',P1,w);go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1100);$('loop').setAttribute('class','on');cook(1,['chilli'],{st:'cold'});quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(1500);$('loop').setAttribute('class','');go('C',P1,{act:1,kind:'X'});go('D',P1b,{mood:'shock',say:'Why me?!'});await t(500)},
+  bad:'With two Update locks we’re back to the <b>deadlock</b>: each waits for the other. SQL Server ends it by throwing one out (error 1205).'}],
+ chart:['S','U','X'],
+ recap:[['What','<b>Update lock:</b> read now, and reserve the next change.'],['Good','Readers still get in, and two writers can’t end up in this deadlock.'],['Bad','Only one U per row, so the writers line up.'],['In SQL','Every UPDATE uses a U lock on its own, while it finds the row.'],['Use it','Reading a row first and changing it later? Add <code>WITH (UPDLOCK)</code> to the SELECT, so nobody else can plan a change to it.']]},
+
+{name:'The whole table',sub:'IS, IX',where:'the whole building',
+ pre:[
+ {text:N(3,'the whole table')+`Let’s step outside. This <b>whole building</b> is one SQL table, named Kitchen. The pots inside are its <b>rows</b>. Press <b>Watch</b> to go in.`,
+  set(){$('crew').innerHTML='';only('A','C');scene('outside','zoomout');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('A',L.is)},
+  async play(t){await t(500);scene('outside','zoomin','door');await t(2900);scene('door')},
+  end:`Back inside. So far you locked <b>one pot</b> (a row). Now people also need a lock on the <b>whole building</b> (the table).`,btn:'Next'},
+ {text:`Everyone signs in at the door first. ${I1} = “I’ll taste a pot”. ${I2} = “I’ll change a pot”.`,
+  set(){scene('door');only('A','C');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('A',L.is)}}],
+ qs:[
+ {ans:'grant',note:['IX + IX',1],
+  ask:`A chef signed in with ${I2} and is changing the soup. Another chef wants IX too, for the <b>curry</b>. <b>What do you say?</b>`,
+  set(){scene('door');only('C','D');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('D',L.ix,{ing:'corn'});aim(2)},
+  async right(t){at('D',P2,L.ixIn,{ing:'corn'});await t(1500);cook(1,[...CCP,'leaf']);cook(2,['potato','corn']);go('C',P1,{act:1,say:'Saved!'});go('D',P2,{act:1,say:'Saved!'});await t(1300);at('C',P1,L.ixIn);at('D',P2,L.ixIn)},
+  good:'<b>IX + IX: grant.</b> IX only says “I’ll change some pot in here”. If both want the same pot, the lock on that pot decides.',
+  async wrong(t){stuck('D',L.ix);await t(1300);go('D',Q,{wait:1,mood:'flat',say:'My curry…'});await t(1300);cook(2,['potato'],{st:'burnt'});quake();go('D',Q,{mood:'angry',say:'IT’S FREE!'});go('C',P1,{mood:'shock',say:'Fire!'});await t(1200);stamp('Waiting for nothing')},
+  bad:'They wanted different pots! Two IX locks at the door are no problem at all.'},
+ {ans:'wait',note:['IX + S',0],
+  ask:`A chef is inside, changing a pot (IX). An inspector wants a ${S} lock on the <b>whole building</b> (the table), to count every pot. <b>What do you say?</b>`,
+  set(){scene('door');only('C','G');cook(1,[]);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'chilli'});asks('G',['wants S','all pots','S']);aim(4)},
+  async right(t){stuck('G',['wants S','all pots','S']);await t(1200);cook(1,['chilli'],{draft:1});await t(1000);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(1100);bye('C');await t(400);at('G',P1b+30,L.sAll);await t(1600);go('G',P1b+30,{act:1,say:'All counted!'});await t(1000)},
+  good:'<b>IX + Shared on the building: wait.</b> One look at the door says someone inside is changing something. No need to check every pot.',
+  async wrong(t){at('G',P1b+30,L.sAll);await t(1300);go('G',P1b+30,{act:1,say:'No chilli.'});await t(1300);cook(1,['chilli'],{draft:1,st:'boil'});quake();await t(600);go('C',P1,{act:1,say:'Chilli!'});go('G',P1b+30,{mood:'shock',say:'WHAT?!'});await t(1100);stamp('Wrong report')},
+  bad:'The inspector wrote “no chilli”, and a second later there was chilli. The report was wrong before it was finished.'},
+ {ans:'wait',note:['IS + X',0],
+  ask:`One taster is inside (IS). The head chef wants an ${X} lock on the <b>whole building</b> (the table), to redo every pot. <b>What do you say?</b>`,
+  set(){scene('door');only('A','D');cook(1,[]);cook(2,['potato']);at('A',P1,L.isIn);asks('D',['wants X','all pots','X'],{ing:'chilli'});aim(4)},
+  async right(t){stuck('D',['wants X','all pots','X']);await t(2000);go('A',P1,{say:'Mild!'});await t(1200);bye('A');await t(400);at('D',P1b+30,L.xAll,{ing:'chilli'});await t(1200);cook(1,['chilli'],{draft:1});cook(2,['potato','chilli'],{draft:1});await t(900)},
+  good:'<b>IS + Exclusive on the building: wait.</b> Even one small taster inside holds back a lock on the whole building, so on the whole table.',
+  async wrong(t){at('D',P1b+30,L.xAll,{ing:'chilli'});go('A',P1,{act:1,say:'Mild…'});await t(1600);cook(1,['chilli'],{draft:1,st:'boil'});cook(2,['potato','chilli'],{draft:1,st:'boil'});await t(500);quake();go('A',P1,{mood:'fire',say:'HOT!!'});go('D',P1b+30,{mood:'shock',say:'You’re in?!'});await t(1200);stamp('Changed mid-read')},
+  bad:'The head chef changed every pot at once, and somebody was still tasting one of them.'},
+ {ans:'wait',note:['X + IS',0],
+  ask:`The head chef has ${X} on the <b>whole building</b> (the table). A taster wants IS, to taste the <b>curry</b>. Nobody is at the curry. <b>What do you say?</b>`,
+  set(){scene('door');only('B','D');cook(1,['chilli'],{draft:1});cook(2,['potato','chilli'],{draft:1});at('D',P1,L.xAll,{ing:'chilli'});asks('B',L.is);aim(2)},
+  async right(t){stuck('B',L.is);await t(1600);go('B',Q,{wait:1,mood:'flat',say:'But it’s free?'});await t(1500);stuck('B',L.is);await t(700);cook(1,['chilli']);cook(2,['potato','chilli']);go('D',P1,{say:'All saved!'});await t(1200);bye('D');await t(400);at('B',P2,L.isIn);at('A',P1,L.isIn);await t(900);go('B',P2,{act:1,say:'Spicy!'});await t(800)},
+  good:'<b>Exclusive on the building + IS: wait.</b> The big lock covers every pot, even unused ones. This is what hurts after a <b>lock escalation</b>.',
+  async wrong(t){at('B',P2,L.isIn);await t(1200);go('B',P2,{act:1,say:'Spicy curry!'});await t(1500);go('D',P1,{mood:'flat',say:'Nah, undo!'});await t(900);cook(1,[]);cook(2,['potato']);quake();await t(600);go('B',P2,{mood:'shock',say:'It’s MILD?!'});await t(1000);stamp('Dirty read')},
+  bad:'It looked free, but the big lock covered that pot too. The chilli came out again, so the taster read something that never counted.'}],
+ chart:['IS','IX','S','X'],
+ recap:[['What','<b>Intent locks:</b> a note on the table that says what you’re doing to its rows.'],['Good','One look at the table is enough. No need to check every row.'],['Bad','One X lock on the whole table, and even a tiny read has to wait.'],['See it','In <code>sys.dm_tran_locks</code>, look for IS and IX where <code>resource_type</code> is OBJECT.']]},
+
+{name:'The builders',sub:'Sch-S, Sch-M',where:'the whole building',
+ pre:[
+ {text:N(4,'the builders')+`Builders change the <b>building</b>, not the pots. A new shelf is like a new column. In SQL that’s <b>ALTER TABLE</b>. Press <b>Watch</b>.`,
+  set(){$('crew').innerHTML=person('oH',cast.H).replace('opacity:0','').replace('happy','happy act');only('A');scene('outside','zoomout');cook(1,[]);cook(2,['potato']);at('A',P1,L.both)},
+  async play(t){await t(500);scene('outside','zoomin','door','badges');await t(2900);scene('door','badges')},
+  end:`But someone is tasting inside! If the walls move now, the taster is in trouble. So how do the builders know that people are in there?`,btn:'Next'},
+ {text:`<b>Every</b> query gets a yellow badge at the door, automatically: ${Z}. It says “I’m inside, don’t rebuild”. It never blocks tasters or chefs.`,
+  set(){scene('door','badges');only('A','C');cook(1,[]);cook(2,['potato']);at('A',P1,L.both);at('C',P2,['Pot: X','+ Sch-S','X'],{ing:'corn'})},btn:'Next'},
+ {text:`He uses <b>NOLOCK</b>: he skips the Shared lock on the pot. He <b>can’t skip the badge</b>, because he needs the walls to stay put too. So NOLOCK still means one lock: Sch-S.`,
+  set(){scene('door','badges');only('N');cook(1,[]);cook(2,['potato']);go('N',P1,{act:1,lab:['No S lock','only Sch-S','Sch-S']})}}],
+ qs:[
+ {ans:'grant',note:['X + Sch-S',1],
+  ask:`A chef has ${X} on the soup, chilli <b>not saved yet</b>. The NOLOCK taster skips S and only gets the Sch-S badge. <b>What do you say?</b>`,
+  set(){scene('door','badges');only('N','C');cook(1,['chilli'],{draft:1});cook(2,['potato']);has('C',P1,'X','chilli');asks('N',L.n);aim(1)},
+  async right(t){at('N',P1b,L.nIn);await t(1500);go('N',P1b,{act:1,say:'Spicy!'});await t(1200);go('C',P1,{act:1,say:'Not saved!'});await t(1200);go('N',P1b,{act:1,say:'Don’t care.'});await t(1000)},
+  good:'<b>Exclusive + Sch-S: grant.</b> The badge has nothing to do with the soup, so the chef can’t stop him. The catch: this soup isn’t saved. A <b>dirty read</b>, by choice.',
+  async wrong(t){stuck('N',L.n);await queue(t,'N','I SAID NOLOCK!')},
+  bad:'He never asked for a lock on the soup, only the badge. Nothing to wait for. Risky? Yes. Blocked? No.'},
+ {ans:'wait',note:['Sch-S + Sch-M',0],
+  ask:`The NOLOCK taster is inside, badge on (Sch-S). A builder wants ${M} to add a shelf (ALTER TABLE). <b>What do you say?</b>`,
+  set(){scene('door','badges');only('N','H');cook(1,['chilli']);cook(2,['potato']);at('N',P1,L.nIn);asks('H',L.m);aim(4)},
+  async right(t){stuck('H',L.m);await t(2200);go('N',P1,{say:'Done!'});await t(1200);bye('N');await t(400);at('H',P2,L.mIn);await t(1500)},
+  good:'<b>Sch-S + Sch-M: wait.</b> That’s the badge’s whole job. The builder needs everyone out first, even the NOLOCK taster.',
+  async wrong(t){at('H',P2,L.mIn);await t(1700);quake('crash');cook(1,['chilli'],{st:'boil'});go('N',P1,{mood:'shock',say:'THE WALL!'});go('H',P2,{mood:'shock',say:'Oops'});await t(1300);stamp('Kitchen collapsed')},
+  bad:'The builder ignored the badge. A table has to keep its shape while any query is using it.'},
+ {ans:'wait',note:['Sch-M + any',0],
+  ask:`The builder has Sch-M and is working. The NOLOCK taster is back and needs his Sch-S badge to get in. <b>What do you say?</b>`,
+  set(){scene('door','badges');only('N','H');cook(1,['chilli']);cook(2,['potato']);at('H',P2,L.mIn);asks('N',L.n);aim(1)},
+  async right(t){stuck('N',L.n);await t(1200);go('N',Q,{wait:1,mood:'flat',say:'Even me?'});await t(1500);stuck('N',L.n);await t(700);scene('door','badges','shelf');go('H',P2,{say:'New shelf!'});await t(1400);bye('H');await t(400);at('N',P1,L.nIn);await t(1000)},
+  good:'<b>Sch-M + anything: wait.</b> No badges while the builders work, so even NOLOCK waits. The shelf goes up, and the door opens again.',
+  async wrong(t){at('N',P1,L.nIn);await t(1500);$('oops').setAttribute('transform',`translate(${P1} 74)`);$('oops').setAttribute('class','on');await t(500);quake();flash('poof');go('N',P1,{mood:'shock',say:'OUCH!',dx:-46});go('H',P2,{mood:'shock',say:'Get out!'});await t(1200);stamp('Not even NOLOCK')},
+  bad:'Half a shelf and a flying brick. While the table is being rebuilt there’s nothing safe to read, so NOLOCK doesn’t help.'},
+ {ans:'wait',note:['Behind Sch-M',0],
+  ask:`Last one, look closely. A slow taster is inside. The builder is <b>already waiting</b> for Sch-M. A new taster wants a quick taste. <b>What do you say?</b>`,
+  set(){scene('door','badges','shelf');only('A','H','B');cook(1,['chilli']);cook(2,['potato']);at('A',P1,L.isIn);stuck('H',L.m,{x:196,dy:-7});asks('B',['wants IS','quick taste','IS'],{x:124,dx:36});aim(1)},
+  async right(t){const b=['wants IS','behind him','IS'];stuck('B',b,{x:124,dx:36});await t(1300);go('A',P1,{act:1,say:'Still tasting…',dx:32});await t(1300);go('E',92,{wait:1,mood:'flat'});await t(1000);go('A',P1,{say:'Finished!'});await t(1200);bye('A');await t(300);at('H',P2,L.mIn);go('B',Q,{lab:b,verb:'wants',wait:1,mood:'flat'});await t(1600);go('H',P2,{say:'Quick job!'});await t(1100);bye('H');await t(300);at('B',P1,L.isIn);at('E',P1b,L.isIn);await t(900)},
+  good:'<b>Behind a waiting Sch-M: wait.</b> New requests line up behind it. That’s how one slow query plus one ALTER TABLE can freeze a whole table.',
+  async wrong(t){at('B',P1b,L.isIn);await t(900);go('H',196,{wait:1,mood:'flat',say:'Day 1'});await t(1000);bye('A');at('F',P1,L.isIn);await t(900);go('H',196,{wait:1,mood:'flat',say:'Day 2'});bye('B');at('E',P1b,L.isIn);await t(1100);quake();go('H',196,{old:1,mood:'flat',say:'Day 365…'});bye('F');at('A',P1,L.isIn);await t(1500);stamp('Starved')},
+  bad:'There’s always one more taster, so the builder never gets in. That’s <b>starvation</b>, and it’s why new requests have to queue.'}],
+ chart:['Sch-S','Sch-M'],
+ recap:[['What','<b>Sch-S</b> is the badge every query gets. <b>Sch-M</b> is the builder changing the table.'],['Good','Nobody ever works in a half-built table, not even NOLOCK.'],['Bad','Sch-M waits for everyone, and then everyone waits for Sch-M.'],['Avoid it','Run ALTER TABLE at a quiet time, with <code>SET LOCK_TIMEOUT</code> so it gives up instead of holding the queue.']]}
+];
+// who gets along with whom: OK[has] lists every lock that can still get in
+const OK={IS:['IS','IX','S','U','Sch-S'],IX:['IS','IX','Sch-S'],S:['IS','S','U','Sch-S'],U:['IS','S','Sch-S'],X:['Sch-S'],'Sch-S':['IS','IX','S','U','X','Sch-S'],'Sch-M':[]};
+const FULL={IS:'Intent Shared',IX:'Intent Exclusive',S:'Shared',U:'Update',X:'Exclusive','Sch-S':'Schema Stability','Sch-M':'Schema Modification'};
+const chart=(m,big)=>`<table class="${big?'big':m.length<3?'two':''}"><colgroup><col>${m.map(()=>'<col>').join('')}</colgroup><thead><tr><th>Wants ↓ Has →</th>${m.map(h=>`<th>${big?h.replace('-','-<wbr>'):m.length>2?h:`${FULL[h]} (${h})`}</th>`).join('')}</tr></thead><tbody>${m.map(w=>`<tr><th>${FULL[w]} (${w.replace('-','\u2011')})</th>${m.map(h=>{const y=OK[h].includes(w);return `<td class="${y?'y':'n'}"${big?` aria-label="${y?'Grant':'Wait'}"`:''}>${big?(y?'✓':'✕'):y?'Grant':'Wait'}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+const lines=a=>a.map(l=>`<p><span class="c ${l[0]==='Good'?'good':l[0]==='Bad'?'bad':''}">${l[0]}</span><span>${l[1]}</span></p>`).join('');
+
+// every screen in order: start, then each round (intro, questions, recap), then the party and the final chart
+const deck=[{t:'start'}];
+ROUNDS.forEach((R,n)=>{R.at=deck.length;R.pre.forEach((q,i)=>deck.push({t:'pre',n,i,q}));R.q0=deck.length;R.qs.forEach((q,i)=>deck.push({t:'q',n,i,q}));deck.push({t:'recap',n})});
+deck.push({t:'party'},{t:'end'});
+let s=0,won={},tok=0,after,answered=0;
+const total=deck.filter(d=>d.t==='q').length;
+// the text box changes colour with its job and pops, so a new message is hard to miss
+const ui=(html,btn,f,kind='')=>{const p=$('say');p.innerHTML=html;p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('next').hidden=!btn;$('grant').hidden=$('wait').hidden=!!btn;if(btn){$('next').textContent=btn;$('next').disabled=!f;after=f}size()};
+const LOW=$('low').textContent;
+function compare(){
+ const who=[['A','taste','S','Shared'],['C','cook peek act','U','Update'],['D','cook act','X','Exclusive']],cls={S:'s',U:'u',X:'x'};
+ const face=(k,c)=>`<svg viewBox="-52 -74 126 174" aria-hidden="true">${person('m'+k,cast[k]).replace('opacity:0','').replace(/class="who [^"]*"/,`class="who ${c} happy"`).replace('class="carry2" transform="translate(-13 64) rotate(-30)">',m=>m+ING.carrot).replace('class="held" transform="translate(56 8)">',m=>m+ING.pea)}</svg>`;
+ const row=(h,a)=>`<tr><th>${h}</th>${a.map(v=>`<td class="${v[0]==='Y'?'y':v[0]==='N'?'n':'o'}">${v}</td>`).join('')}</tr>`;
+ return `<table class="cmp"><colgroup><col><col><col><col></colgroup><thead><tr><th></th>${who.map(w=>`<th>${face(w[0],w[1])}<span class="c ${cls[w[2]]}">${w[3]}</span></th>`).join('')}</tr></thead><tbody>${row('I’m',['tasting','tasting, then changing','changing'])}${row('Can tasters join?',['Yes','Yes','No'])}${row('Can a U join?',['Yes','No','No'])}${row('Can I change it?',['No','Not yet','Yes'])}</tbody></table>`+lines([['In SQL','An UPDATE takes U while it <b>finds</b> the row, then turns it into X to <b>change</b> it.']]);
+}
+// plays beats; a newer play cancels an older one
+async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
+function notes(n,k,fresh){
+ const R=ROUNDS[n];if(!R)return;
+ $('notes').innerHTML=`<span>Round ${n+1} notes (has + wants, ${R.where})</span>`+R.qs.filter(q=>q.note).map((q,i)=>{const a=q.note,two=a.length===3,y=two?a[2]:a[1],on=i<k;return `<div class="${on?(y?'yes':'no')+(fresh===i?' new':''):''}">${(two?a[0]+' + '+a[1]:a[0]).replace(/Sch-/g,'Sch\u2011')}<small>${on?(y?'Grant':'Wait'):'?'}</small></div>`}).join('');
+}
+function picker(){
+ const now=deck[s].n;
+ $('pick').innerHTML=ROUNDS.map((R,i)=>`<button data-r="${i}" class="${i===now?'now':R.qs.every((q,j)=>won[R.q0+j]!==undefined)?'done':''}" ${i===now?'aria-current="step"':''} title="${R.name}">Round ${i+1}<small>${R.sub}</small></button>`).join('');
+}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b)show(ROUNDS[b.dataset.r].at)};
+const clear=()=>{aim();$('loop').setAttribute('class','');$('oops').setAttribute('class','')};
+function show(i){
+ s=i;tok++;answered=0;const d=deck[i],R=ROUNDS[d.n];
+ look=[];clear();calm();$('back').disabled=!i;picker();
+ $('main').className={start:'start',recap:'end',end:'end'}[d.t]||'';
+ if(d.t==='start'){only('C');cook(1,[]);cook(2,['potato']);go('C',P1,{});
+  return ui('You decide who touches which pot. Each pot is a <b>row</b>, and the soup inside is its <b>data</b>. Last night two chefs changed the same soup at once. Never again.','Play',()=>show(1))}
+ $('low').textContent=d.q?.low||LOW;
+ if(d.t==='pre'){
+  const q=d.q,go2=()=>show(i+1),btn=q.btn||`Start round ${d.n+1}`;
+  if(q.cmp){$('main').className='end';$('recap').innerHTML=compare();return ui(q.text,btn,go2)}
+  $('main').className='pre'+(q.low?' lowon':'');
+  // a story waits for the reader: read the box, press Watch, then it plays
+  const run=()=>{$('again').hidden=true;$('next').textContent='Watching…';$('next').disabled=true;play(q.play,()=>{ui(q.end,btn,go2);$('again').hidden=false})};
+  const ready=()=>{tok++;clear();calm();q.set();ui(q.text,q.play?'Watch':btn,q.play?run:go2)};
+  $('again').onclick=ready;return ready()}
+ if(d.t==='q'){notes(d.n,d.i);d.q.set();return ui(d.q.ask)}
+ if(d.t==='recap'){const n=R.qs.filter((q,j)=>won[R.q0+j]).length;$('recap').innerHTML=chart(R.chart)+lines(R.recap);
+  return ui(`<b>Round ${d.n+1} done.</b> ${n} of ${R.qs.length} right first time${n===R.qs.length?', perfect!':'.'} Here’s what you worked out:`,d.n<3?`Round ${d.n+2}: ${ROUNDS[d.n+1].name.toLowerCase()}`:'Open the curtains',()=>show(i+1))}
+ if(d.t==='party'){notes(3,4);only(...'ABCDEGNH');scene('shelf','party');cook(1,CCP);cook(2,['potato','corn','leaf']);
+  [['H',142,'Solid!'],['N',204],['A',P1],['C',330],['B',P1b],['D',P2,'Saved!'],['G',538],['E',598]].forEach(p=>go(p[0],p[1],{say:p[2]}));
+  return ui('<b>Good morning!</b> The soup is perfect, the shelf is up, and everyone got their turn. Hardly anyone breathed fire. Nice shift, Lock Manager.','Show the whole chart',()=>show(i+1))}
+ const k=Object.values(won),n=k.filter(Boolean).length;
+ $('recap').innerHTML=chart(['IS','IX','S','U','X','Sch-S','Sch-M'],1)+lines([['Good','It keeps everyone’s data correct while they all work at once.'],['Bad','Someone always waits. Short transactions keep the waits short.'],['Also','SIX, Bulk Update (BU) and key-range locks follow the same idea.']]);
+ ui(`${k.length?`<b>${n} of ${k.length}${k.length<total?' so far,':''} right first time.</b> `:''}This is the full <b>lock compatibility</b> chart (✓ grant, ✕ wait)${k.length===total?', and you’ve now met every lock on it':''}.`,'Play again',()=>{won={};show(0)});
+}
+function answer(a){
+ const i=s,d=deck[i],q=d.q;if(!q||$('grant').hidden)return;
+ const ok=a===q.ans;if(won[i]===undefined)won[i]=ok;clear();answered=1;
+ const last=deck[i+1].t!=='q';
+ const fine=()=>{const m=ROUNDS[d.n].qs.slice(0,d.i+1).filter(z=>z.note).length;notes(d.n,m,q.note?m-1:-1);ui('<span class="c good">Good call</span> '+q.good,last?'Finish the round':'Next',()=>show(i+1),'good')};
+ const no=a==='grant'?'You let them in. Let’s see…':'You hold up a hand. Let’s see…';
+ ui(no,'Watch…',0,'watch');
+ if(ok)return play(q.right,fine);
+ play(q.wrong,()=>ui('<span class="c bad">Uh-oh</span> '+q.bad,'Show the right way',()=>{clear();calm();q.set();ui(q.ans==='grant'?'This time you grant it.':'This time you say wait.','Watch…',0,'watch');play(async t=>{await t(1000);aim();await q.right(t)},fine)},'bad'));
+}
+$('grant').onclick=()=>answer('grant');$('wait').onclick=()=>answer('wait');
+$('next').onclick=()=>after&&after();$('back').onclick=()=>show(answered?s:Math.max(0,s-1));$('top').onclick=()=>{won={};show(0)};
+// inside a blog post (an iframe on the same site): follow the site's light/dark switch and grow the frame, never shrink it
+let frame=null,tall=0,wide=0,room=0;
+try{frame=window.frameElement;if(frame){const h=document.documentElement,p=parent.document.documentElement,sync=()=>p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme');h.classList.add('embed');room=Math.min(frame.offsetHeight,parent.innerHeight);sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}}catch(e){frame=null}
+function size(){
+ if(!frame)return;const m=$('main');if(wide!==innerWidth){wide=innerWidth;tall=room}
+ m.style.minHeight='';tall=Math.max(tall,m.offsetHeight);m.style.minHeight=tall+'px';frame.style.height=tall+'px';
+}
+addEventListener('resize',()=>{if(frame&&wide!==innerWidth)size()});document.fonts?.ready.then(size);
+const h=null;h?.snapshot?.(()=>({v:4,s,won}));
+const start=d=>{const ok=d?.v===4;won=ok&&d.won||{};fit();show(ok?Math.max(0,Math.min(d.s|0,deck.length-1)):0)};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>

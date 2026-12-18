@@ -4,7 +4,7 @@ build_site.py runs this file and turns `main` into index.html. Edit the cards, t
 ("Opening next on the street") and the street drawing here.
 """
 import json
-ART={'lm':'lock-manager/','le':'lock-escalation/','lp':'purge/','bd':'blocking/'}  # card links: each game's folder
+ART={'lm':'lock-manager/','le':'lock-escalation/','lp':'purge/','bd':'blocking/','il':'isolation-levels/'}  # card links: each game's folder
 R=lambda x,y,w,h,f,r=0:f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f}"></rect>'
 P=lambda d,f:f'<path d="{d}" fill="{f}"></path>'
 L=lambda d,c,w:f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"></path>'
@@ -93,6 +93,12 @@ def pola(x,n,c):
     return R(x-44+3,58+4,88,96,'#7a5230',3)+R(x-44,58,88,96,'#fbf8f1',3)+R(x-38,64,76,52,c,2)+C(x,86,14,'#e7ab80')+T(x,144,26,'#141210',n)+C(x,58,6,'#c8371e')
 y=lambda a,b:L(f'M{a} 104Q{(a+b)/2} 118 {b} 104','#b3121f',5)+P(f'M{b} 104l14 -8v16z','#b3121f')
 art3=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#c8955c")}{"".join(C((i*61)%540,(i*37)%220,2,"#a8743f") for i in range(40))}{y(406,330)}{y(232,156)}{pola(450,"61","#d6ebf2")}{pola(276,"55","#f3d9d2")}{pola(102,"52","#cfe6dc")}<circle cx="292" cy="92" r="40" fill="#ffffff" fill-opacity=".3" stroke="#141210" stroke-width="9"></circle>{L("M320 120L352 152","#141210",15)}{R(330,176,190,30,"#141210",6)}{T(425,197,17,"#ffe27a","Who started it?")}</svg>'
+# art 5: the wedding photographer: a flower arch through a viewfinder, and the photo it printed
+def guest5(x,top,head):
+    return R(x-16,108,32,62,top,10)+C(x,94,15,'#c98a5e')+P(f'M{x-15} 90Q{x} 70 {x+15} 90Z',head)
+vf5=''.join(L(d,'#ffffff',5) for d in ('M24 48V24H48','M332 24H356V48','M24 172V196H48','M332 196H356V172'))
+garl5=''.join(C(40+i*24,30+abs(i-6)*4,6,'#f58a1f' if i%2 else '#e0402a') for i in range(13))
+art5=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#2a1f3d")}{R(0,170,540,50,"#7a1f2b")}{L("M60 170V60Q190 -6 320 60V170","#f3e3c3",12)}{garl5}{guest5(130,"#c8371e","#1d1210")}{guest5(190,"#f3e3c3","#f58a1f")}{guest5(250,"#7b3fa0","#2a1c18")}{vf5}{L("M182 110h16M190 102v16","#ffffff",3)}<g transform="rotate(4 450 110)">{R(380,46,140,128,"#ffffff",3)}{R(388,54,124,86,"#4a3866")}{C(430,92,10,"#c98a5e")}{R(421,104,18,30,"#c8371e",6)}{C(470,92,10,"#c98a5e")}{R(461,104,18,30,"#f3e3c3",6)}<text x="506" y="134" font-size="13" font-weight="700" text-anchor="end" fill="#ff9a3c" font-family="monospace">8:00</text>{T(450,162,15,"#141210","Family photo")}</g>{R(24,184,214,28,"#141210",5)}{T(131,204,15,"#ffe27a","What’s in your photo?")}</svg>'
 # art 4: the Lock Manager's kitchen, two pots and the question
 def pot4(x,c):
     return R(x-46,104,92,62,'#e4f3f1',8)+R(x-40,118,80,42,c,6)+R(x-52,98,104,9,'#aeb9bd',4)
@@ -163,6 +169,7 @@ body{{margin:0}}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px">
 {card(ART['lm'],art4,'','You are the Lock Manager','Grant or wait? Run the locks of a busy kitchen, where every pot is a row.','Play it')}
 {card(ART['bd'],art3,'','Blocking: you’re the Detective','Everyone is stuck. Find the session that started it, then find out why it won’t let go.','Play it')}
+{card(ART['il'],art5,'','Isolation levels: the wedding photographer','Guests keep changing their minds. Each camera is an isolation level: see what your SELECT really sees.','Play it')}
 </div>
 </section>
 <section id="watch">

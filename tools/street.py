@@ -24,6 +24,19 @@ def person(x,y,k,top,dark,skin,shade,hair,chef=0,flip=1):
     s+=C(6,1,3.3,'#1d1a18')+C(19,1,3.3,'#1d1a18')+L('M4 15Q12 22 19 14','#7c2d20',3)
     s+=L('M18 56L43 47L49 25',dark,15)+C(50,15,8.5,skin)+L('M50 12L64 -14','#dfe5e8',5)+f'<ellipse cx="67" cy="-20" rx="7" ry="9" fill="#dfe5e8"></ellipse></g>'
     return s
+def office(x,w,h):
+    y=316-h
+    s='<a href="blocking/" tabindex="-1" aria-label="The Detective\'s office: play Blocking">'+R(x,y,w,h,'#6a5384')+R(x-8,y-10,w+16,14,'#4c3b61',2)
+    s+=R(x+10,y+14,w-20,34,'#121a30',4)+T(x+w/2,y+38,19,'#ffe27a','Detective')
+    s+=R(x+12,y+92,40,316-y-92,'#f3e3c3',3)+R(x+17,y+97,30,316-y-97,'#3f2c52')+C(x+41,y+160,3,'#ffe27a')
+    s+=R(x+12,y+62,46,22,'#23724a',4)+T(x+35,y+78,15,'#fff','Open')
+    bx,by,bw,bh=x+62,y+60,w-74,88
+    s+=R(bx,by,bw,bh,'#f3e3c3',3)+R(bx+5,by+5,bw-10,bh-10,'#c8955c')
+    s+=L(f'M{bx+18} {by+40}Q{bx+bw/2} {by+56} {bx+bw-18} {by+40}','#b3121f',2.5)
+    for i,cx in enumerate((bx+18,bx+bw/2,bx+bw-18)):
+        s+=R(cx-10,by+24+(i%2)*6,20,24,'#fbf8f1',2)+C(cx,by+24+(i%2)*6,2.5,'#c8371e')
+    s+=C(bx+bw-22,by+bh-22,9,'none').replace('fill="none"','fill="none" stroke="#141210" stroke-width="3"')+L(f'M{bx+bw-15} {by+bh-15}L{bx+bw-8} {by+bh-8}','#141210',3.5)
+    return s+'</a>'
 def shop(x,w,h,wall,roof,name,lines):
     y=316-h; s=R(x,y,w,h,wall)+R(x-8,y-10,w+16,14,roof,2)
     sh=26*len(lines)+10
@@ -42,13 +55,13 @@ PAL={
  'night':dict(label='Night',sky='#1d2b4d',ink='#ffffff',soft='#d5dcef',brand='#ffe27a',btnBg='#ffe27a',btnInk='#141210',stars=1,cloud=0,sunM=0,sunD=0,sunE=0,sunN=1,glow='#000000',glowop=0,lamp='#ffe27a')}
 stars=''.join(C(x,y,r,'#fff') for x,y,r in [(60,40,2),(170,18,2.4),(300,52,1.8),(420,20,2.2),(560,8,1.8),(800,16,2.4),(905,44,1.8),(1010,12,2.2),(1260,38,2),(1225,90,2.4)])
 cloud=lambda x,y,k:f'<g transform="translate({x} {y}) scale({k})"><ellipse cx="0" cy="0" rx="46" ry="18" fill="#ffffff"></ellipse><ellipse cx="-22" cy="-10" rx="24" ry="18" fill="#ffffff"></ellipse><ellipse cx="16" cy="-16" rx="28" ry="22" fill="#ffffff"></ellipse></g>'
-def street(t,style): return f'''<svg viewBox="0 0 1280 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A street. The Kitchen is open. Five other shops have their shutters down." style="{style}">
+def street(t,style): return f'''<svg viewBox="0 0 1280 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A street. The Kitchen and the Detective's office are open. Four other shops have their shutters down." style="{style}">
 <rect x="0" y="150" width="1280" height="170" fill="{t['glow']}" opacity="{t['glowop']}"></rect>
 <g opacity="{t['stars']}">{stars}</g>
 <g opacity="{t['sunM']}">{C(150,66,34,'#ffb13b')}</g><g opacity="{t['sunD']}">{C(1150,56,30,'#ffd02e')}</g><g opacity="{t['sunE']}">{C(1150,118,40,'#f7a11b')}</g><g opacity="{t['sunN']}">{C(1150,56,22,'#ffe9a8')}</g>
 <g opacity="{t['cloud']}">{cloud(330,52,1)}{cloud(720,34,.8)}{cloud(960,70,.9)}</g>
 {shop(28,158,186,'#3a466b','#2b3555','l',['Log Writer'])}
-{shop(202,150,216,'#4a5480','#353f66','s',['Scheduler'])}
+{office(202,150,216)}
 {shop(370,122,232,'#3f4b72','#2d3759','d',['Deadlock','Monitor'])}
 {shop(789,124,208,'#3f4b72','#2d3759','o',['Optimizer'])}
 {shop(931,160,240,'#4a5480','#353f66','m',['Memory','Clerk'])}
@@ -80,6 +93,10 @@ def pola(x,n,c):
     return R(x-44+3,58+4,88,96,'#7a5230',3)+R(x-44,58,88,96,'#fbf8f1',3)+R(x-38,64,76,52,c,2)+C(x,86,14,'#e7ab80')+T(x,144,26,'#141210',n)+C(x,58,6,'#c8371e')
 y=lambda a,b:L(f'M{a} 104Q{(a+b)/2} 118 {b} 104','#b3121f',5)+P(f'M{b} 104l14 -8v16z','#b3121f')
 art3=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#c8955c")}{"".join(C((i*61)%540,(i*37)%220,2,"#a8743f") for i in range(40))}{y(406,330)}{y(232,156)}{pola(450,"61","#d6ebf2")}{pola(276,"55","#f3d9d2")}{pola(102,"52","#cfe6dc")}<circle cx="292" cy="92" r="40" fill="#ffffff" fill-opacity=".3" stroke="#141210" stroke-width="9"></circle>{L("M320 120L352 152","#141210",15)}{R(330,176,190,30,"#141210",6)}{T(425,197,17,"#ffe27a","Who started it?")}</svg>'
+# art 4: the Lock Manager's kitchen, two pots and the question
+def pot4(x,c):
+    return R(x-46,104,92,62,'#e4f3f1',8)+R(x-40,118,80,42,c,6)+R(x-52,98,104,9,'#aeb9bd',4)
+art4=f'<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">{R(0,0,540,220,"#3b857d")}{"".join(R(0,y,540,2,"#468f87") for y in range(30,176,34))}{R(0,166,540,54,"#37434c")}{R(0,160,540,10,"#1f272d")}{pot4(170,"#e0522f")}{pot4(370,"#d79a1e")}{R(118,40,104,40,"#1d5bb8",8)}{T(170,68,22,"#fff","Shared")}{R(318,40,104,40,"#c8371e",8)}{T(370,68,22,"#fff","Exclusive")}{R(196,184,148,26,"#141210",5)}{T(270,203,15,"#ffe27a","Grant or wait?")}</svg>'
 F="'Schibsted Grotesk', system-ui, sans-serif"
 def card(href,art,kind,title,text,btn):
     return f'''<a href="{href}" style="display: flex; flex-direction: column; background: #ffffff; border-radius: 10px; overflow: hidden; color: #141210; text-decoration: none">
@@ -118,6 +135,7 @@ body{{margin:0}}
 <span style="font-size: 15px; font-weight: 600; line-height: 1.3; color: {H('soft')}">Games and simulations for SQL Server</span>
 </div>
 <nav style="display: flex; gap: 22px; font-size: 17px; font-weight: 600">
+<a href="#play" style="color: {H('ink')}; text-decoration: none; padding: 11px 0">Games</a>
 <a href="#watch" style="color: {H('ink')}; text-decoration: none; padding: 11px 0">Simulations</a>
 <a href="https://nitkan7.github.io" style="color: {H('ink')}; text-decoration: none; padding: 11px 0">Blog</a>
 </nav>
@@ -140,9 +158,10 @@ body{{margin:0}}
 </div>
 <main style="{W}; padding-top: 48px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 56px">
 <section id="play">
-<h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">More games</h2>
-<p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Same kitchen, a new job.</p>
-<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px">
+<h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">Play a game</h2>
+<p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Become one part of SQL Server and make its decisions.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px">
+{card(ART['lm'],art4,'','You are the Lock Manager','Grant or wait? Run the locks of a busy kitchen, where every pot is a row.','Play it')}
 {card(ART['bd'],art3,'','Blocking: you’re the Detective','Everyone is stuck. Find the session that started it, then find out why it won’t let go.','Play it')}
 </div>
 </section>

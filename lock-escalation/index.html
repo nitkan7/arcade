@@ -18,8 +18,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Gro
 @media (max-width:560px){.bar span{display:none}}
 .bar a{color:#ffe27a;font-weight:700;text-decoration:none;padding:12px 0}
 .bar span{color:#d5dcef;font-size:15px}
-/* start the game at the screen's height under the bar, like when it's opened on its own; it grows from there if it needs more */
-iframe{display:block;width:100%;height:calc(100vh - 60px);height:calc(100dvh - 60px);min-height:520px;border:0;margin:8px 0 0}
+/* start the game at the screen's height under the bar, but no taller than 1.5x the screen's width, so tall phones don't stretch the scene; it grows from there if it needs more */
+iframe{display:block;width:100%;height:calc(100vh - 60px);height:min(calc(100dvh - 60px),150vw);min-height:520px;border:0;margin:8px 0 0}
 .fb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0 28px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);margin-top:8px}
 .fb button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
 .fb button:disabled{opacity:.45;cursor:default}

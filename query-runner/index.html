@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Query Runner: you’re the Packet · SQL Dex Arcade</title>
+<meta name="description" content="Run a query through SQL Server’s engine room, floor by floor. 4 levels, 15 decisions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}
+/* laptops and bigger: show everything at 80%, like the browser's own zoom */
+@media (min-width:1024px){html{zoom:.8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif}
+.bar{background:#1d2b4d;color:#fff}
+.in{max-width:900px;margin:0 auto;padding:0 16px}
+.bar .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:52px}
+@media (max-width:560px){.bar span{display:none}}
+.bar a{color:#ffe27a;font-weight:700;text-decoration:none;padding:12px 0}
+.bar span{color:#d5dcef;font-size:15px}
+/* start the game at the screen's height under the bar, but no taller than 1.5x the screen's width, so tall phones don't stretch the scene; it grows from there if it needs more */
+iframe{display:block;width:100%;height:calc(100vh - 60px);height:min(calc(100dvh - 60px),150vw);min-height:520px;border:0;margin:8px 0 0}
+.fb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0 28px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);margin-top:8px}
+.fb button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.fb button:disabled{opacity:.45;cursor:default}
+.fb a{color:light-dark(#1d5bb8,#7fb0ff);font-weight:600}
+#thanks{font-weight:600}
+a:focus-visible,button:focus-visible{outline:3px solid #1d5bb8;outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><a href="../">← SQL Dex Arcade</a><span>Games and simulations for SQL Server</span></div></div>
+<div class="in">
+<iframe src="game.html" title="Query Runner: you’re the Packet"></iframe>
+<div class="fb">
+<span>Was this fun?</span>
+<button type="button" data-v="up" aria-label="Yes, it was fun">👍 Yes</button>
+<button type="button" data-v="down" aria-label="Not really">👎 Not really</button>
+<span id="thanks" aria-live="polite"></span>
+<a href="https://github.com/nitkan7/arcade/issues/new?title=Query%20Runner:%20you’re%20the%20Packet%3A%20&body=Which%20step%20or%20round%3A%0A%0AWhat%20was%20wrong%20or%20confusing%3A%0A" target="_blank" rel="noopener">Something wrong or confusing? Tell me on GitHub</a>
+</div>
+</div>
+<script>
+(function(){
+var live=location.hostname==='nitkan7.github.io',base='https://hits.sh/nitkan7.github.io/arcade/query-runner',key='arcade-vote-query-runner';
+function count(name){if(live){var i=new Image();i.src=base+name+'.svg';}}
+count('');
+var btns=[].slice.call(document.querySelectorAll('.fb button')),done=false;
+try{done=!!localStorage.getItem(key)}catch(e){}
+function thank(){btns.forEach(function(b){b.disabled=true});document.getElementById('thanks').textContent='Thanks!'}
+if(done)thank();
+btns.forEach(function(b){b.addEventListener('click',function(){count('/'+b.dataset.v);try{localStorage.setItem(key,b.dataset.v)}catch(e){}thank()})});
+})();
+</script>
+</body>
+</html>

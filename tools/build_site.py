@@ -32,6 +32,7 @@ GAMES = [
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
+    ('query-runner', 'Query Runner: you’re the Packet', 'Run a query through SQL Server’s engine room, floor by floor. 4 levels, 15 decisions.'),
 ]
 
 # ---------- the street page ----------

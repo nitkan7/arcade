@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Query Runner: you're the Packet</title>
+<meta name="claude:search" content="A browser game about how SQL Server runs a query, in four levels. The player is a TDS packet running through an engine room, floor by floor: Network, Relational Engine (plan cache, Parser, Algebrizer, Query Optimizer, Executor), Storage Engine (Access Methods, Lock Manager, Buffer Manager, Log Manager) and Disk. At each room the player decides what happens next. Levels: first run with a cold cache and a PAGEIOLATCH wait, the same query again with cache hits, an UPDATE with locks and write-ahead logging, and rush hour with a scheduler yield and blocking. Flat illustration.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--line:light-dark(#dcd7cf,#3a3530);--x:#c8371e;--s:#1d5bb8;--ok:#23724a;--w:#f2b632;--pu:#7b3fa0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(20px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;margin:0}
+p{margin:0}code{font:600 .88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+button{font:600 17px/1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.87}button:focus-visible,a:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}
+.c{display:inline-block;border-radius:5px;padding:0 7px;font-weight:700;color:#fff;background:#141210;white-space:nowrap}
+.c.x{background:var(--x)}.c.s{background:var(--s)}.c.good{background:var(--ok)}.c.pu{background:var(--pu)}.c.w{background:var(--w);color:#141210}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
+
+#head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pick button{min-height:46px;padding:0 2px;font-size:16px;border-width:1.5px;background:var(--panel)}
+#pick small{display:block;margin-top:3px;font-size:14px;font-weight:400;white-space:nowrap;color:var(--soft)}
+#pick .now{background:var(--ink);border-color:var(--ink);color:var(--bg)}#pick .now small{color:inherit}
+#pick .done{background:var(--ok);border-color:var(--ok);color:#fff}#pick .done small{color:#fff}
+#q{font-size:15px;color:var(--soft);line-height:1.3}#q code{color:var(--ink);font-size:14px}
+#say{min-height:92px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,20px);line-height:1.38;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say.bad.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1),shake .1s .1s 6 alternate}@keyframes shake{from{translate:-6px 0}to{translate:6px 0}}
+#say code{background:rgba(0,0,0,.08);border-radius:4px;padding:0 3px}
+
+#hud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;line-height:1.2}
+#fl,#ct{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.fl{padding:4px 8px;border-radius:6px;background:var(--panel);color:var(--soft);font-weight:600}
+.fl.on{background:#141210;color:#ffe27a}
+.ar{color:var(--soft)}
+.ct{padding:4px 8px;border-radius:6px;background:var(--panel)}
+.ct b{font-variant-numeric:tabular-nums}.ct.pop{animation:ctpop .5s}@keyframes ctpop{30%{background:#ffe27a;color:#141210}}
+
+#stage{position:relative;flex:1 1 auto;min-height:210px;max-height:440px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#d9eadf}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
+#fade{position:absolute;inset:0;background:#141210;opacity:0;pointer-events:none}
+#glow{position:absolute;inset:0;background:#ff2a1a;opacity:0;pointer-events:none}.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.25}}
+#stamp{position:absolute;left:50%;bottom:6%;max-width:96%;white-space:nowrap;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:5px 14px;font-weight:700;font-size:clamp(20px,6vw,38px);line-height:1.1;text-transform:uppercase;display:none;pointer-events:none}
+#stamp.slap{animation:slap .35s cubic-bezier(.5,0,.8,.4)}@keyframes slap{from{opacity:0;transform:translateX(-50%) rotate(8deg) scale(1.8)}}
+
+#opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}#opts[hidden]{display:none}
+#opts button{min-height:52px;text-align:left;font-size:17px;line-height:1.22;padding:8px 14px;background:var(--panel);border-width:2px}
+#opts button.no{border-color:var(--x);color:var(--x);text-decoration:line-through;opacity:.75;cursor:default}
+
+#recap{display:none;align-content:start;gap:10px;background:var(--panel);border-radius:10px;padding:16px;line-height:1.36}
+#recap p{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:start}#recap p>.c{text-align:center;font-size:14px;padding:2px 6px;white-space:normal;overflow-wrap:anywhere}
+#recap p.wide{display:block}
+#recap pre{margin:0;background:light-dark(#f1eee8,#171513);border-radius:6px;padding:8px 10px;font:600 13.5px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}
+#recap a{color:light-dark(#1d5bb8,#7fb0ff);font-weight:600}
+.end #stage,.end #hud,.end #opts{display:none}.end #recap{display:grid}
+
+nav{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px}#back:disabled{opacity:.3;cursor:default}
+#next{background:var(--ink);color:var(--bg)}#next:disabled{opacity:.5;cursor:default}#next.tap{background:none;color:var(--ink);opacity:1;border-style:dashed}
+#low{color:var(--soft);font-size:13px;line-height:1.35}
+
+@media(max-width:560px){
+ main{gap:8px;padding-top:8px}nav button{padding:0 10px;font-size:16px}#back{padding:0 12px}
+ #say{min-height:108px;font-size:16px;padding:8px 11px;line-height:1.34}
+ #pick button{font-size:14px}#pick small{font-size:12px}
+ #hud{font-size:12.5px;gap:4px 8px}.fl,.ct{padding:3px 6px}
+ #opts{gap:6px}#opts button{min-height:48px;font-size:16px;padding:6px 12px}
+ #recap{padding:12px}#recap p{grid-template-columns:92px 1fr;gap:8px}
+}
+@media(max-width:350px){#pick{gap:4px}#pick button{font-size:13px}#pick small{font-size:11px}}
+</style>
+</head>
+<body>
+<main id="main">
+<div id="head"><h1>Query Runner: you’re the Packet</h1><button id="top">Start over</button></div>
+<section id="pick" aria-label="Pick a level"></section>
+<p id="q"></p>
+<p id="say" aria-live="polite"></p>
+<section id="hud" aria-label="Where you are and what you've counted"><div id="fl"></div><div id="ct"></div></section>
+<div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg><div id="glow"></div><div id="fade"></div><div id="stamp" aria-hidden="true"></div></div>
+<section id="opts" hidden aria-label="Your answer"></section>
+<section id="recap" aria-live="polite"></section>
+<nav><button id="back" disabled>Back</button><button id="again" hidden>Watch again</button><button id="next">Start level 1</button></nav>
+<p id="low">Simplified: one table (dbo.Snacks, about 120 pages and 6,000 rows), one CPU, example numbers. The engine room, floors, hatch, express lane and runner are ours; the room names, TDS, error numbers and wait types are real. Built from Microsoft’s docs, not lab numbers yet.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg');
+const INK='#141210',CREAM='#f3efe9',XR='#c8371e',SB='#1d5bb8',OKG='#23724a',WY='#f2b632',PU='#7b3fa0',BR='#8a5200',HL='#ffe27a',SOFT='#5d5750';
+const FH=450,TY=340,DFL=390,VH=450;
+const fy=f=>f*FH, ty=f=>f===3?fy(3)+DFL:fy(f)+TY;
+const MONO=' font-family="ui-monospace,Menlo,Consolas,monospace"';
+const R=(x,y,w,h,f,r=0,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${ex}/>`;
+const T=(x,y,s,z,f,w=700,a='middle',ex='')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="${w}" text-anchor="${a}"${ex}>${s}</text>`;
+const L=(d,c,w,ex='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${ex}/>`;
+const P=(d,f,ex='')=>`<path d="${d}" fill="${f}"${ex}/>`;
+const SK=` stroke="${INK}" stroke-width="3"`;
+const pg=(x,y,f='#fff',ex='')=>P(`M${x} ${y}h18l8 8v26h-26z`,f,` stroke="${INK}" stroke-width="2"${ex}`)+L(`M${x+18} ${y}v8h8`,INK,2);
+const card=(x,y)=>R(x,y,32,40,PU,3)+L(`M${x+16} ${y+11}v8M${x+8} ${y+31}L${x+16} ${y+19}L${x+24} ${y+31}`,'#fff',2.5)+`<circle cx="${x+16}" cy="${y+9}" r="3.4" fill="#fff"/>`;
+const c=(t,k='')=>`<span class="c ${k}">${t}</span>`;
+const lerp=(a,b,t)=>a+(b-a)*t, io=t=>t<.5?2*t*t:1-(-2*t+2)**2/2, lin=t=>t, sm=t=>t*t*(3-2*t);
+
+// ---------- the engine room (drawn once per level) ----------
+function room(cx,f,w,title,inner=''){const x=cx-w/2,y=fy(f);return R(x+16,y+40,w-32,44,INK,6)+T(cx,y+70,title,24,'#fff')+R(x,y+92,w,TY-92,CREAM,6,SK)+inner}
+function paint(x,y,lines,sub,col){return lines.map((l,i)=>T(x,y+i*34,l,30,col,800,'middle',' opacity=".2" letter-spacing="2"')).join('')+(sub?T(x,y+lines.length*34-4,sub,17,col,600,'middle',' opacity=".55"'):'')}
+function track(f,holes){
+ const y=fy(f);let s=R(-1500,y+TY,9600,26,'#3a342e')+R(-1500,y+TY+26,9600,FH-TY-26,'#8f877b');
+ for(let x=-1480;x<8100;x+=64)s+=`<circle cx="${x}" cy="${y+TY+13}" r="6" fill="#8a8580"/>`;
+ for(const [a,b] of holes)s+=R(a,y+TY,b-a,FH-TY,'#141210')+R(a,y+TY,8,FH-TY,WY)+R(b-8,y+TY,8,FH-TY,WY)+L(`M${(a+b)/2} ${y+TY+40}v34M${(a+b)/2-10} ${y+TY+64}l10 10l10-10`,'#e7e4df',4);
+ return s;
+}
+function drum(cx,a,b,top,body){const y=fy(3);return R(cx-60,y+300,120,80,body)+`<ellipse cx="${cx}" cy="${y+380}" rx="60" ry="14" fill="${body}"/><ellipse cx="${cx}" cy="${y+300}" rx="60" ry="14" fill="${top}"/>`+T(cx,y+350,a,20,'#fff')+T(cx,y+425,b,15,'#e7e4df',600)}
+function chips(list,x0,y0,maxX){
+ const col={k:[SB,'#fff'],n:[OKG,'#fff'],v:[WY,INK],o:['#6b747a','#fff']};let s='',x=x0,y=y0;
+ for(const [t,k] of list){const w=t.length*10+16;if(x+w>maxX){x=x0;y+=36}s+=R(x,y,w,28,col[k][0],5)+T(x+w/2,y+20,t,16,col[k][1],700,'middle',MONO);x+=w+6}
+ return s;
+}
+function stat(v){
+ const bg=['#dbe4f2','#e9def0','#d9eadf','#2a2622'];let s='';
+ for(let f=0;f<4;f++){s+=R(-1500,fy(f),9600,FH,bg[f]);if(f<3)s+=R(-1500,fy(f)+6,9600,12,BR)+R(-1500,fy(f)+22,9600,7,SB)}
+ s+=paint(1040,fy(1)+150,['RELATIONAL','ENGINE'],'works out how',INK)+paint(3700,fy(2)+150,['STORAGE','ENGINE'],'fetches and changes pages',INK)+paint(5680,fy(3)+64,['DISK'],'files that outlive a restart','#e7e4df');
+ s+=R(5752,fy(2)+200,16,fy(3)+300-(fy(2)+200),PU);// log pipe
+ // floor 0: the app and the network door
+ s+=room(200,0,300,'The app',R(110,fy(0)+128,180,110,'#1d2b4d',6)+P(`M95 ${fy(0)+238}H305L295 ${fy(0)+250}H105Z`,'#aeb9bd')+R(70,fy(0)+250,260,12,BR)+R(84,fy(0)+262,10,78,BR)+R(306,fy(0)+262,10,78,BR));
+ s+=room(710,0,300,'Network door',T(710,fy(0)+126,'TDS: Tabular Data Stream',17,INK,600)+P(`M655 ${TY}V200a55 55 0 0 1 110 0V${TY}Z`,SB)+P(`M672 ${TY}V205a38 38 0 0 1 76 0V${TY}Z`,'#0f2550'));
+ s+=R(400,fy(0)+296,50,44,'#8a8580',4)+T(425,fy(0)+288,'results',15,INK,600);
+ // floor 1: relational engine
+ let cards='';for(let r=0;r<2;r++)for(let i=0;i<6;i++){if(r===1&&i===5)continue;cards+=card(1222+i*44,fy(1)+140+r*82)}
+ s+=room(1350,1,300,'Plan cache',T(1350,fy(1)+122,'plans ready to reuse',17,SOFT,600)+cards+L(`M1212 ${fy(1)+184}H1488M1212 ${fy(1)+266}H1488`,INK,3));
+ s+=room(1850,1,300,'Parser',R(1715,fy(1)+108,270,154,'#1d2b4d',6)+chips(v.tokens,1727,fy(1)+120,1975)+T(1850,fy(1)+300,'checks the grammar',17,SOFT,600));
+ let b='';v.binds.forEach(([n,k],i)=>{const y=fy(1)+142+i*38;b+=T(2232,y,n,16,INK,700,'start',MONO)+L(`M2378 ${y-6}l5 5l9-10`,OKG,3.5)+T(2398,y,k,15,SOFT,600,'start')});
+ s+=room(2350,1,300,'Algebrizer',R(2218,fy(1)+110,264,160,'#fff',6,` stroke="${INK}" stroke-width="2"`)+b+T(2350,fy(1)+300,'looks up every name',17,SOFT,600));
+ let sc='';for(let i=0;i<12;i++)sc+=R(2872+(i%4)*27,fy(1)+156+Math.floor(i/4)*28,18,22,'#fff',2,` stroke="${INK}" stroke-width="1.5"`);
+ s+=room(2850,1,300,'Query Optimizer',R(2712,fy(1)+108,132,172,'#fff',6,` stroke="${INK}" stroke-width="2"`)+R(2856,fy(1)+108,132,172,'#fff',6,` stroke="${INK}" stroke-width="2"`)+T(2778,fy(1)+136,'Seek',20,INK)+T(2922,fy(1)+136,'Scan',20,INK)+pg(2748,fy(1)+160)+pg(2782,fy(1)+160)+sc+T(2778,fy(1)+262,v.seek,16,INK,600)+T(2922,fy(1)+262,'120 pages',16,INK,600)+T(2850,fy(1)+308,'picks a cheap plan',17,SOFT,600));
+ s+=room(3350,1,300,'Executor',`<circle cx="3292" cy="${fy(1)+188}" r="44" fill="none" stroke="#8d979c" stroke-width="16" stroke-dasharray="10 8"/><circle cx="3292" cy="${fy(1)+188}" r="26" fill="#aeb9bd"/><circle cx="3384" cy="${fy(1)+150}" r="28" fill="none" stroke="#8d979c" stroke-width="12" stroke-dasharray="8 7"/><circle cx="3384" cy="${fy(1)+150}" r="15" fill="#aeb9bd"/>`+card(3372,fy(1)+200)+T(3350,fy(1)+300,'runs the plan, step by step',17,SOFT,600));
+ // floor 2: storage engine
+ let lv='';[['1:310',3881],['1:311',3943],['1:312',4005],['1:313',4067]].forEach(([n,x])=>{lv+=L(`M4000 ${fy(2)+172}L${x+26} ${fy(2)+222}`,INK,2)+R(x,fy(2)+222,52,32,n==='1:312'?'#fff3c4':'#fff',4,` stroke="${INK}" stroke-width="2"`)+T(x+26,fy(2)+243,n,13,INK,700)});
+ s+=room(4000,2,300,'Access Methods',T(4000,fy(2)+124,'clustered index',17,SOFT,600)+lv+R(3970,fy(2)+140,60,32,'#fff',4,` stroke="${INK}" stroke-width="2"`)+T(4000,fy(2)+161,'root',15,INK)+T(4000,fy(2)+300,'leaf pages hold the rows',17,SOFT,600));
+ s+=R(4296,fy(2)+150,8,190,'#56636b')+R(4232,fy(2)+40,136,36,INK,6)+T(4300,fy(2)+65,'Scheduler',18,'#fff')+R(4280,fy(2)+84,40,66,INK,8);
+ if(v.queue)s+=R(4180,fy(2)+250,270,12,'#56636b',3)+R(4196,fy(2)+262,8,78,'#56636b')+R(4426,fy(2)+262,8,78,'#56636b')+T(4315,fy(2)+286,'runnable queue',15,INK,700);
+ s+=room(4600,2,300,'Lock Manager',T(4600,fy(2)+124,'locks held',18,SOFT,600));
+ let sh='';for(let r=0;r<3;r++)for(let i=0;i<7;i++){if((r===0&&i===0)||(r===1&&i===3))continue;sh+=pg(4972+i*36,fy(2)+128+r*62)}
+ s+=room(5100,2,300,'Buffer Manager',T(5100,fy(2)+120,'the buffer pool (memory)',16,SOFT,600)+sh+L(`M4962 ${fy(2)+166}H5238M4962 ${fy(2)+228}H5238M4962 ${fy(2)+290}H5238`,INK,3)+T(4985,fy(2)+182,'root',13,INK)+T(5093,fy(2)+244,'1:312',13,INK));
+ s+=room(5700,2,300,'Log Manager',T(5700,fy(2)+124,'log buffer (memory)',17,SOFT,600)+R(5580,fy(2)+140,240,60,'#fff',6,SK)+T(5690,fy(2)+250,'to the log file (.ldf)',16,PU,700));
+ s+=room(6110,2,260,'Lift to the app',R(6060,fy(2)+112,100,228,'none',4,` stroke="${INK}" stroke-width="4"`)+L(`M6085 ${fy(2)+112}V${TY+fy(2)}M6110 ${fy(2)+112}V${TY+fy(2)}M6135 ${fy(2)+112}V${TY+fy(2)}`,'#8d979c',3)+L(`M6110 ${fy(2)+170}v-40M6094 ${fy(2)+146}l16-16l16 16`,OKG,6));
+ // tracks, disk floor, drums, ladder
+ s+=track(0,[[1000,1100]])+track(1,[[3650,3750]])+track(2,[[5300,5400]]);
+ s+=R(-1500,fy(3)+DFL,9600,FH-DFL,'#3a342e')+drum(5560,'.mdf','data file','#b07a2e',BR)+drum(5800,'.ldf','log file','#9a63c4',PU);
+ s+=L(`M5440 ${ty(2)}V${ty(3)}M5470 ${ty(2)}V${ty(3)}`,'#aeb9bd',5);for(let y=ty(2)+20;y<ty(3);y+=34)s+=L(`M5440 ${y}H5470`,'#aeb9bd',4);
+ return s;
+}
+
+// ---------- the moving parts ----------
+function runner(r){
+ const ph=r.ph,go=r.run,b=go?-Math.abs(Math.sin(ph))*5:0,sw=go?Math.sin(ph):0;
+ const f1=[-14+sw*15,go?-Math.max(0,Math.cos(ph))*9:0],f2=[14-sw*15,go?-Math.max(0,-Math.cos(ph))*9:0];
+ let s=r.air?'':`<ellipse cx="0" cy="2" rx="30" ry="5" fill="#000" opacity=".18"/>`;
+ s+=L(`M-12 ${-30+b}L${f1[0]} ${f1[1]}`,INK,5)+L(`M12 ${-30+b}L${f2[0]} ${f2[1]}`,INK,5);
+ s+=R(-38,-84+b,76,54,'#fff',6,` stroke="${INK}" stroke-width="3.5"`)+L(`M-36 ${-81+b}L0 ${-58+b}L36 ${-81+b}`,INK,3.5);
+ const e=-45+b,m=r.mood;
+ if(m==='wow')s+=`<circle cx="-12" cy="${e}" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="12" cy="${e}" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="-12" cy="${e}" r="2.8" fill="${INK}"/><circle cx="12" cy="${e}" r="2.8" fill="${INK}"/>`;
+ else if(m==='happy')s+=L(`M-17 ${e+1}q5-7 10 0M7 ${e+1}q5-7 10 0`,INK,3);
+ else if(m==='worried')s+=`<circle cx="-12" cy="${e}" r="3.4" fill="${INK}"/><circle cx="12" cy="${e}" r="3.4" fill="${INK}"/>`+L(`M-18 ${e-10}l10 3M18 ${e-10}l-10 3`,INK,2.5);
+ else if(m==='sleepy')s+=L(`M-17 ${e}h10M7 ${e}h10`,INK,3);
+ else s+=`<circle cx="-12" cy="${e}" r="3.6" fill="${INK}"/><circle cx="12" cy="${e}" r="3.6" fill="${INK}"/>`;
+ const tw=r.tag.length*9+12;s+=R(-tw/2,-106+b,tw,20,r.tc,4)+T(0,-91+b,r.tag,13,'#fff',700,'middle',MONO);
+ if(r.carry)s+=pg(-13,-148+b,r.carry==='log'?'#e6d5f2':'#fff')+T(20,-126+b,r.carry,15,INK,700,'start',' stroke="#fff" stroke-width="4" paint-order="stroke"');
+ return `<g transform="translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.rot||0}) scale(${1+(r.sq||0)} ${1-(r.sq||0)})" opacity="${r.a}">${s}</g>`;
+}
+function ticket(x,y,st,a){
+ let s=P(`M${x-26} ${y-112}H${x+26}V${y-34}l-6.5 6l-6.5-6l-6.5 6l-6.5-6l-6.5 6l-6.5-6l-6.5 6l-6.5-6Z`,'#fff',SK)+R(x-25,y-111,50,20,XR)+T(x,y-95,'55',16,'#fff');
+ s+=L(`M${x-14} ${y-30}l-6 28M${x+14} ${y-30}l6 28`,INK,5);
+ if(st==='sleep')s+=L(`M${x-14} ${y-66}h9M${x+5} ${y-66}h9`,INK,3)+T(x+34,y-112,'z',18,SB)+T(x+46,y-128,'z',22,SB)+T(x,y-166,'sleeping,',15,INK,700,'middle',' stroke="#fff" stroke-width="4" paint-order="stroke"')+T(x,y-148,'transaction open',15,INK,700,'middle',' stroke="#fff" stroke-width="4" paint-order="stroke"');
+ else s+=`<circle cx="${x-10}" cy="${y-66}" r="3.4" fill="${INK}"/><circle cx="${x+10}" cy="${y-66}" r="3.4" fill="${INK}"/>`+R(x-50,y-160,100,34,OKG,8)+T(x,y-137,'COMMIT',17,'#fff',700,'middle',MONO);
+ return `<g opacity="${a}">${s}</g>`;
+}
+function dyn(){
+ let s='';const f0=fy(0),f1=fy(1),f2=fy(2),f3=fy(3);
+ S.screen.forEach((l,i)=>s+=T(122,f0+154+i*22,l,15,'#7fd1c6',600,'start',MONO));
+ s+=S.plan?card(1442,f1+222)+T(1458,f1+282,'yours',14,PU):R(1442,f1+222,32,40,'none',3,` stroke="${PU}" stroke-width="2.5" stroke-dasharray="5 4"`);
+ if(S.skip)for(const x of [1850,2350,2850])s+=R(x-150,f1+92,300,TY-92,'#e9def0',6,' opacity=".75"')+`<g transform="rotate(-8 ${x} ${f1+214})">${R(x-86,f1+188,172,50,'#fff',6,` stroke="${XR}" stroke-width="5"`)+T(x,f1+224,'SKIPPED',28,XR)}</g>`;
+ if(S.opt){const x=S.opt==='seek'?2712:2856;s+=R(x-3,f1+105,138,178,'none',8,` stroke="${OKG}" stroke-width="7"`)+`<circle cx="${x+126}" cy="${f1+110}" r="16" fill="${OKG}"/>`+L(`M${x+118} ${f1+110}l6 6l10-11`,'#fff',3.5)}
+ s+=`<circle cx="4300" cy="${f2+102}" r="12" fill="${S.signal==='red'?XR:'#4a2a26'}"/><circle cx="4300" cy="${f2+132}" r="12" fill="${S.signal==='green'?'#3fd17a':'#1f3a2a'}"/>`;
+ for(const o of S.q)s+=`<g transform="translate(${o.x} ${f2+250}) scale(.78)" opacity="${o.a}">${R(-38,-84,76,54,'#cfd5d8',6,` stroke="${INK}" stroke-width="3.5"`)+L('M-36 -81L0 -58L36 -81',INK,3.5)+L('M-12 -30L-12 0M12 -30L12 0',INK,5)}<circle cx="-12" cy="-45" r="3.6" fill="${INK}"/><circle cx="12" cy="-45" r="3.6" fill="${INK}"/></g>`;
+ if(!S.locks.length)s+=T(4600,f2+190,'(none)',16,SOFT,600);
+ S.locks.forEach((l,i)=>{const y=f2+140+i*42;const g=l.gone?' opacity=".3"':'';
+  s+=`<g${g}>`+(l.wait?R(4468,y,58,32,'#fff',5,` stroke="${l.c}" stroke-width="3" stroke-dasharray="5 3"`)+T(4497,y+23,l.m,18,l.c):R(4468,y,58,32,l.c,5)+T(4497,y+23,l.m,18,'#fff'))+T(4536,y+22,l.t,16,INK,600,'start')+T(4736,y+22,l.wait?'you (waiting)':l.who,14,SOFT,700,'end')+(l.gone?L(`M4466 ${y+16}H4738`,INK,2.5):'')+'</g>'});
+ if(S.wall>0){const h=236*S.wall;s+=R(4778,f2+TY-h,30,h,XR,3,SK)+T(4793,f2+TY-h/2+10,'X',26,'#fff')}
+ if(S.s55!=='off')s+=ticket(4868,f2+TY,S.s55,S.s55a);
+ s+=S.glow==='root'?R(4966,f2+122,38,46,HL,6):'';
+ s+=pg(4972,f2+128);
+ const lx=5080,ly=f2+190;
+ if(S.glow==='leaf')s+=R(lx-6,ly-6,38,46,S.leaf==='empty'?'#ffb4a6':HL,6);
+ if(S.leaf==='empty')s+=R(lx,ly,26,34,'none',3,` stroke="${XR}" stroke-width="2.5" stroke-dasharray="4 3"`)+T(lx+13,ly+24,'?',18,XR);
+ else s+=pg(lx,ly)+(S.leaf==='dirty'?P(`M${lx} ${ly+20}l12 14h-12z`,XR)+R(lx-10,ly-24,46,18,XR,4)+T(lx+13,ly-11,'dirty',12,'#fff'):'');
+ if(S.allGlow)s+=R(4962,f2+122,276,172,HL,6,' opacity=".35"');
+ for(let i=0;i<S.logRecs;i++)s+=R(5594+i*42,f2+152,34,36,PU,4)+T(5611+i*42,f2+175,'log',12,'#fff');
+ s+=runner(S.r);
+ for(const o of S.coins)s+=`<g opacity="${o.a.toFixed(2)}">${pg(o.x-13,o.y-17,o.f||'#fff')}${T(o.x,o.y+36,o.t,16,o.c||INK,700,'middle',' stroke="#fff" stroke-width="4" paint-order="stroke"')}</g>`;
+ if(S.wait){const w=S.wait,x=w.x-155;s+=R(x,w.y,310,58,INK,10)+T(w.x,w.y+24,w.label,17,'#fff',700,'middle',MONO)+R(x+10,w.y+34,290,14,'#3a342e',4)+R(x+10,w.y+34,290*w.p,14,WY,4)}
+ if(S.flag)s+=`<g transform="translate(${S.flag.x} ${S.flag.y}) scale(${S.flag.k})">${R(-100,-26,200,50,OKG,8,' stroke="#fff" stroke-width="3"')+T(0,8,S.flag.t,22,'#fff')}</g>`;
+ return s;
+}
+
+// ---------- the levels ----------
+const sel=['SELECT','k'],nm=t=>[t,'n'],kw=t=>[t,'k'],op=t=>[t,'o'],vl=t=>[t,'v'];
+const LV=[
+{pick:'First trip',tag:'SELECT',tc:SB,stmt:'SELECT Name FROM dbo.Snacks WHERE SnackID = 42;',
+ tokens:[sel,nm('Name'),kw('FROM'),nm('dbo.Snacks'),kw('WHERE'),nm('SnackID'),op('='),vl('42'),op(';')],
+ binds:[['dbo.Snacks','table'],['Name','column'],['SnackID','column, int']],seek:'2 pages',
+ screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 42;'],init:{},
+ intro:`You’re a <b>packet</b>. Apps talk to SQL Server in <b>TDS</b> (Tabular Data Stream) packets, and you carry a query. Run it through the engine room, floor by floor, and bring the answer back. <b>Level 1</b>: the first run today, so nothing is cached yet.`,
+ beats:[
+ {btn:'Run to the network door',w:'Off you go…',anim:async()=>{await run(710)},
+  say:`<b>Network door.</b> How does your query get from the app into SQL Server?`,
+  ask:[['As TDS packets over a connection',1,'',`Right. Whatever the driver, apps and SQL Server talk in <b>TDS</b> (Tabular Data Stream). The answer will come back the same way.`],
+   ['As a file dropped into SQL Server’s data folder',0,'Not a file',`Apps never write into SQL Server’s files. They send requests over a connection, and only SQL Server reads and writes its own files.`],
+   ['Straight into SQL Server’s memory',0,'No shortcuts',`An app can’t touch SQL Server’s memory. Everything comes in through a connection.`]]},
+ {btn:'Drop to the Relational Engine',w:'Down the chute to the Relational Engine…',anim:async()=>{await run(1050);await fall(1);await run(1350)},
+  say:`The <b>Relational Engine</b> works out <i>how</i> to run your query. First stop: the <b>plan cache</b>. Is there a ready-made plan for your exact text? (First run today.)`,
+  ask:[['No plan yet: go and make one',1,'',`Right. SQL Server looks here <b>before</b> compiling. For a query like yours it matches the text character by character. No match, so: Parser, Algebrizer, Optimizer.`],
+   ['Use any plan that reads dbo.Snacks',0,'Wrong plan',`A plan is only reused for the same query text. Another query’s plan could do something completely different.`],
+   ['No plan needed: just read the table',0,'No plan, no run',`Every query runs from an execution plan. No plan means one gets made first.`]]},
+ {btn:'Run to the Parser',anim:async()=>{await run(1850)},
+  say:`<b>Parser.</b> It chops your text into keywords, names and symbols. What does it check?`,
+  ask:[['That the words are valid T-SQL (syntax)',1,'',`Right. A typo like <code>SELCT</code> stops right here with error 102, <i>Incorrect syntax</i>. Names aren’t checked yet.`],
+   ['That dbo.Snacks really exists',0,'Next room',`That’s the Algebrizer’s job, next door. The Parser only checks the grammar.`],
+   ['Whether row 42 is in memory',0,'Way too early',`Nobody touches data yet. Pages are the Storage Engine’s job, a floor down.`]]},
+ {btn:'Run to the Algebrizer',anim:async()=>{await run(2350)},
+  say:`<b>Algebrizer.</b> It looks up every name in the database. What if you’d typed <code>dbo.Snaks</code>?`,
+  ask:[['Error 208: Invalid object name',1,'',`Right. The Algebrizer binds each name to a real object: the table, its columns and their data types. A name it can’t find stops the query with error 208. Yours are all fine.`],
+   ['Error 102: Incorrect syntax',0,'That’s grammar',`Error 102 belongs to the Parser: broken grammar. <code>dbo.Snaks</code> is fine grammar; it just isn’t there.`],
+   ['It guesses you meant dbo.Snacks',0,'No guessing',`SQL Server never guesses a name. Missing name, error 208.`]]},
+ {btn:'Run to the Optimizer',anim:async()=>{await run(2850)},
+  say:`<b>Query Optimizer.</b> Row 42 sits on one page. There are two ways to get to it. Which one?`,
+  ask:[['Seek in the index: 2 pages',1,'',`Right. The Optimizer estimates the cost of different plans and picks a cheap one. It aims for <i>good enough</i>, not perfect: trying every possible plan would take longer than running the query.`],
+   ['Scan the whole table: 120 pages',0,'120 pages for 1 row',`A scan reads every page to find one row. The clustered index on SnackID goes straight to it: the root page, then one leaf page.`]]},
+ {btn:'Run to the Executor',anim:async()=>{S.opt='seek';const p=coin(2850,fy(1)+140,'plan saved',PU,-60,900);S.plan=true;await Promise.all([p,run(3350)])},
+  say:`Your new plan was saved in the plan cache. The <b>Executor</b> runs it step by step: “seek SnackID 42 in the clustered index”. That needs pages, so it asks the Storage Engine, one floor down.`},
+ {btn:'Drop to the Storage Engine',w:'Down to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(4000)},
+  say:`<b>Access Methods</b> know how tables and indexes are laid out: the root page first, then the leaf page holding row 42. Who do they ask for those pages?`,
+  ask:[['The Buffer Manager',1,'',`Right. Every page is read through the <b>buffer pool</b>, the Buffer Manager’s memory. If a page isn’t there, the Buffer Manager fetches it from disk first.`],
+   ['The data file on disk, directly',0,'Not directly',`Queries never read the data file directly. Pages always come through the buffer pool.`],
+   ['The Optimizer',0,'Wrong floor',`The Optimizer is done: it made the plan. Pages come from the Buffer Manager.`]]},
+ {btn:'Run to the Buffer Manager',anim:async()=>{await run(5100);await readPage('root',1);S.glow='leaf'},
+  say:`The root page is on the shelf: <b>1 logical read</b>. Next, leaf page <code>1:312</code> (file 1, page 312)… and its slot is empty. What now?`,
+  ask:[['Drop through the hatch: fetch it from disk',1,'',`Right. A page that isn’t in memory is read from the data file into the buffer pool first. While your query waits, the wait is called <code>PAGEIOLATCH_SH</code>.`],
+   ['Jump the hatch: it’s in memory',0,'Empty shelf',`Look at the shelf: slot 1:312 is empty. Jump now and you’d have no page to read.`],
+   ['Return no rows: it isn’t there',0,'Wrong answer',`The row exists; it just isn’t in memory yet. A cold cache makes a query slower, never wrong.`]]},
+ {btn:'Watch the trip to disk',key:1,w:'Down to the disk. Watch the wait bar.',anim:diskTrip,
+  say:`Page <code>1:312</code> is in the buffer pool now: <b>2 logical reads, 1 physical read</b>. That trip to disk was the slowest part of the whole query.`},
+ {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},
+  say:`Delivered, as TDS packets: <b>Mango chips</b>. The app never saw the engine room, only the answer.`}],
+ done:`Level 1 done. One small query visited every floor of the engine room.`,
+ recap:`<h2>Level 1: the first trip</h2>
+<p>${c('Network')}<span>The query came in as TDS packets, and the answer went back the same way.</span></p>
+<p>${c('Relational','s')}<span>Plan cache (no plan yet), Parser (grammar), Algebrizer (names), Query Optimizer (a cheap plan), Executor (runs it). The new plan was saved for next time.</span></p>
+<p>${c('Storage','good')}<span>Access Methods walked the index. The Buffer Manager had the root page in memory and fetched page 1:312 from disk.</span></p>
+<p>${c('Good','good')}<span>The plan is cached and the page is in memory now, so the next run is cheaper. That’s level 2.</span></p>
+<p>${c('Bad','x')}<span>A first run pays twice: CPU to compile, and a wait for every page read from disk.</span></p>
+<pre>What SET STATISTICS IO ON would roughly say (example numbers):
+Table 'Snacks'. logical reads 2, physical reads 1</pre>`},
+
+{pick:'Again!',tag:'SELECT',tc:SB,stmt:'SELECT Name FROM dbo.Snacks WHERE SnackID = 42;',
+ tokens:[sel,nm('Name'),kw('FROM'),nm('dbo.Snacks'),kw('WHERE'),nm('SnackID'),op('='),vl('42'),op(';')],
+ binds:[['dbo.Snacks','table'],['Name','column'],['SnackID','column, int']],seek:'2 pages',
+ screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 42;'],init:{plan:true,leaf:'in'},
+ intro:`<b>Level 2.</b> A minute later, the app sends the <i>exact same</i> query. Same text, same packet. What changes?`,
+ beats:[
+ {btn:'Run to the plan cache',anim:async()=>{await run(1050);await fall(1);await run(1350)},
+  say:`<b>Plan cache.</b> Same text as a minute ago, character for character. What now?`,
+  ask:[['Reuse the cached plan',1,'',`Right: a <b>plan cache hit</b>. No Parser, Algebrizer or Optimizer this time, so no CPU spent compiling.`],
+   ['Compile a fresh plan anyway',0,'Wasted CPU',`Compiling costs CPU every time, and saving that is the whole point of the plan cache. (Recompiles do happen, for example after statistics change, but not here.)`]]},
+ {btn:'Take the express lane',key:1,w:'Express lane: straight past the compile rooms…',anim:async()=>{S.skip=true;await run(3700,2.8);await fall(2);await run(5100,1.8);await readPage('root',1);S.glow='leaf'},
+  say:`Three rooms skipped! Buffer Manager: the root page, <b>1 logical read</b>. Now leaf page <code>1:312</code>. Look at the shelf.`,
+  ask:[['Jump the hatch: it’s in memory now',1,'',`Right. The page stayed in the buffer pool after level 1. No disk, no <code>PAGEIOLATCH_SH</code>.`],
+   ['Drop to the disk again',0,'It’s right there',`Page 1:312 has been on the shelf since level 1. Going to disk again would be the slow way for nothing.`]]},
+ {btn:'Watch the jump',key:1,anim:async()=>{await readPage('leaf',2);S.glow=null;await run(5270);S.r.mood='happy';await jump(5450);S.r.mood='ok'},
+  say:`<b>2 logical reads, 0 physical reads.</b> Same answer, no compiling and no disk.`},
+ {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},
+  say:`Delivered: <b>Mango chips</b> again, and much faster than in level 1.`}],
+ done:`Level 2 done. Same query, two caches, much less work.`,
+ recap:`<h2>Level 2: two caches</h2>
+<p>${c('Plan cache','pu')}<span>Keeps compiled plans in memory. A hit means no Parser, Algebrizer or Optimizer: less CPU.</span></p>
+<p>${c('Buffer pool','good')}<span>Keeps data pages in memory. A hit means no disk read and no PAGEIOLATCH wait.</span></p>
+<p>${c('Good','good')}<span>The second run did the same job with no compiling and no disk.</span></p>
+<p>${c('Bad','x')}<span>Both caches live in memory, and memory runs out: under memory pressure, plans and pages are thrown out and the next run pays again. And a cached plan is reused as it is, even when it fits badly (look up “parameter sniffing”).</span></p>
+<pre>Level 1: compiled, logical reads 2, physical reads 1
+Level 2: no compile, logical reads 2, physical reads 0
+(example numbers)</pre>`},
+
+{pick:'UPDATE',tag:'UPDATE',tc:PU,stmt:'UPDATE dbo.Snacks SET Price = 25 WHERE SnackID = 42;',
+ tokens:[kw('UPDATE'),nm('dbo.Snacks'),kw('SET'),nm('Price'),op('='),vl('25'),kw('WHERE'),nm('SnackID'),op('='),vl('42'),op(';')],
+ binds:[['dbo.Snacks','table'],['Price','column'],['SnackID','column, int']],seek:'2 pages',
+ screen:['UPDATE dbo.Snacks','SET Price = 25','WHERE SnackID = 42;'],init:{leaf:'in'},
+ intro:`<b>Level 3.</b> A new packet: an <b>UPDATE</b> that changes snack 42’s price from 20 to 25. Changing data takes you into two new rooms: the <b>Lock Manager</b> and the <b>Log Manager</b>.`,
+ beats:[
+ {btn:'Run to the plan cache',anim:async()=>{await run(1050);await fall(1);await run(1350)},
+  say:`<b>Plan cache.</b> New text, so no plan. The Parser, Algebrizer and Optimizer do their jobs, just like in level 1. The plan: seek row 42, then change it.`},
+ {btn:'Compile, then run to the Lock Manager',w:'Through the compile rooms and down…',anim:async()=>{await run(2850,1.6);S.opt='seek';S.plan=true;await run(3700,1.6);await fall(2);await run(4600)},
+  say:`<b>Lock Manager.</b> You’re about to change row 42. Which lock do you need on the row?`,
+  ask:[['X (Exclusive)',1,'',`Right. First come <b>IX</b> (Intent Exclusive) locks on the table and the page, as signposts. While finding the row it takes a <b>U</b> (Update) lock, then turns it into <b>X</b> to change it. Locks stay until the transaction ends.`],
+   ['S (Shared)',0,'S is for reading',`Shared locks are for readers, and many sessions can hold one at once. Two writers each holding S could both change the row.`],
+   ['None: it’s only one row',0,'One row still counts',`Every change takes a lock, even on a single row. Without it, two sessions could overwrite each other’s change (a lost update).`]]},
+ {btn:'Take the locks',key:1,anim:async()=>{
+   for(const l of [{m:'IX',t:'table dbo.Snacks',who:'you',c:XR},{m:'IX',t:'page 1:312',who:'you',c:XR},{m:'U',t:'row 42',who:'you',c:PU}]){S.locks.push(l);await wait(650)}
+   await wait(400);S.locks[2]={m:'X',t:'row 42',who:'you',c:XR};await wait(500)},
+  say:`Locks taken: IX, IX, and U turned into X on row 42. Nobody else can change row 42 now (and under READ COMMITTED, nobody can read it either) until you commit.`},
+ {btn:'Run to the Buffer Manager',anim:async()=>{await run(5100);await readPage('root',1);await readPage('leaf',2)},
+  say:`Page <code>1:312</code> is already in memory: <b>2 logical reads</b>. You change the price to 25 <i>in memory</i>. Do you write the page to the data file right now?`,
+  ask:[['No: write the change to the log first',1,'',`Right. The changed page is now <b>dirty</b> (it differs from the copy on disk), and it stays in memory for now. What must reach disk first is a <b>log record</b> of the change. That’s write-ahead logging.`],
+   ['Yes: write the page to the .mdf right away',0,'Too early',`Writing every page the moment it changes would mean lots of small random writes. Dirty pages go to disk later, many at once. The log record goes first.`]]},
+ {btn:'Change the page, run to the Log Manager',anim:async()=>{S.leaf='dirty';await wait(500);S.r.carry='log';await run(5270);await jump(5450);await run(5700);S.r.carry=null;S.logRecs=1;await wait(300)},
+  say:`Your log record is in the <b>log buffer</b> (memory). The app is waiting to hear “done”. When can SQL Server say <b>committed</b>?`,
+  ask:[['When the log record is on disk, in the .ldf',1,'',`Right. A commit waits until its log record is safely in the log file. After a crash, SQL Server can redo the change from it.`],
+   ['Now: the page is already changed',0,'Gone in a crash',`The page is changed in memory only. A crash or a power cut wipes memory, and your “committed” change would be lost.`],
+   ['When the data page reaches the .mdf',0,'Not needed',`The data page can wait. The log record on disk is enough to redo the change after a crash.`]]},
+ {btn:'Watch the log flush',key:1,w:'Flushing the log… watch the wait bar.',anim:logFlush,
+  say:`<b>Committed!</b> Your session waited on <code>WRITELOG</code> while the log was flushed, and then the locks were released. Page 1:312 is <i>still</i> dirty in memory, and that’s fine.`},
+ {btn:'Watch a checkpoint',key:1,w:'Some time later: a checkpoint.',anim:checkpoint,
+  say:`Later, a <b>checkpoint</b> writes dirty pages to the data file, lots at once. Page 1:312 is clean again. If SQL Server had crashed before this, recovery would have redone your change from the log.`},
+ {btn:'Ride the result home',anim:async()=>{await home(['(1 row affected)'])},
+  say:`Delivered: <b>(1 row affected)</b>.`}],
+ done:`Level 3 done. You changed data the safe way: log first.`,
+ recap:`<h2>Level 3: write-ahead logging</h2>
+<p>${c('1. Lock','x')}<span>IX on the table and the page, then U turned into X on row 42.</span></p>
+<p>${c('2. Change','w')}<span>Page 1:312 changed in memory: now it’s dirty.</span></p>
+<p>${c('3. Log','pu')}<span>A log record goes into the log buffer, then is flushed to the .ldf. Your session waits: WRITELOG.</span></p>
+<p>${c('4. Commit','good')}<span>Committed only after the flush. Then the locks are released.</span></p>
+<p>${c('5. Later','s')}<span>A checkpoint writes the dirty page to the .mdf.</span></p>
+<p>${c('Good','good')}<span>A commit needs only one quick, sequential write to the log, and a crash can’t lose a committed change.</span></p>
+<p>${c('Bad','x')}<span>Every commit waits for the log disk: a slow log disk means slow commits (lots of WRITELOG). And locks held until the commit can block others. That’s level 4.</span></p>`},
+
+{pick:'Rush hour',tag:'SELECT',tc:SB,stmt:'SELECT * FROM dbo.Snacks;',queue:1,
+ tokens:[sel,op('*'),kw('FROM'),nm('dbo.Snacks'),op(';')],
+ binds:[['dbo.Snacks','table'],['*','every column']],seek:'12,000 reads',
+ screen:['SELECT *','FROM dbo.Snacks;'],
+ init:{leaf:'in',q:[{x:4330,a:1},{x:4395,a:1}],locks:[{m:'X',t:'row 42',who:'55',c:XR}],wall:1,s55:'sleep'},
+ intro:`<b>Level 4: rush hour.</b> Your packet wants every row: <code>SELECT * FROM dbo.Snacks;</code> (6,000 rows). Meanwhile, session 55 changed row 42 in a transaction it never finished, and the server is busy.`,
+ beats:[
+ {btn:'Run to the Optimizer',w:'New text, so it’s compiling…',anim:async()=>{await run(1050);await fall(1);await run(2850,1.4)},
+  say:`New text, no cached plan, so you’re compiling. <b>Query Optimizer:</b> there’s no WHERE clause; you want every row. Which route?`,
+  ask:[['Scan: read all 120 pages once',1,'',`Right. Every row means every page. Seeks win when you want a few rows; for all of them, one scan is cheapest.`],
+   ['Seek each of the 6,000 rows',0,'12,000 reads',`Each seek reads the root page and a leaf page again: about 12,000 reads instead of 120.`]]},
+ {btn:'Start the scan',w:'Scanning: count the pages…',anim:async()=>{S.opt='scan';S.plan=true;await run(3700,1.3);await fall(2);S.signal='green';await run(4300,.8,t=>S.lr=Math.round(40*t));S.signal='red';S.r.mood='wow'},
+  say:`40 pages in, the <b>Scheduler</b>’s light turns red. You’ve had the CPU for 4 ms, your <i>quantum</i>, and other queries are waiting. What now?`,
+  ask:[['Step aside and queue up again',1,'',`Right. SQL Server’s workers take turns: after its 4 ms quantum, a worker gives up the CPU and goes to the back of the <b>runnable queue</b>. That wait is called <code>SOS_SCHEDULER_YIELD</code>.`],
+   ['Keep going: you’re busy',0,'Hogging the CPU',`If nobody gave up the CPU, one long query would freeze every other query on that scheduler. Workers give it up when their 4 ms are up.`],
+   ['Stop: the query failed',0,'Not an error',`Yielding is normal, not a failure. You’ll get the CPU back in a moment.`]]},
+ {btn:'Watch the queue',key:1,w:'Waiting your turn…',anim:queueTurn,
+  say:`Back on the CPU. That short wait was <code>SOS_SCHEDULER_YIELD</code>: normal on a busy server, and a problem only when there’s a lot of it.`},
+ {btn:'Keep scanning',anim:async()=>{S.locks.push({m:'S',t:'row 42',who:'you',c:SB,wait:1});await run(4732,1,t=>S.lr=40+Math.round(30*t));S.r.mood='worried';await tw(t=>S.r.x=lerp(4732,4718,Math.sin(t*Math.PI)),300,lin);await camTo(4690)},
+  say:`A wall! Row 42 on page 1:312: session 55 holds an <b>X</b> lock, and its transaction is still open. To read the row you need an <b>S</b> (Shared) lock. What happens?`,
+  ask:[['You wait until 55 finishes',1,'',`Right. S and X don’t mix, so you wait: <code>LCK_M_S</code>. That’s <b>blocking</b>. Under the default READ COMMITTED (with RCSI off), readers wait for writers.`],
+   ['Jump the wall and read row 42 anyway',0,'Dirty read',`Reading a row that’s still being changed is a <b>dirty read</b>. Only NOLOCK (READ UNCOMMITTED) does that, and 55 might still roll back.`],
+   ['Kill session 55',0,'Not your call',`A query can’t kill another session. A person can, with KILL, and then 55’s change is rolled back. The Detective game is all about that.`]]},
+ {btn:'Watch 55 commit',key:1,w:'Blocked. Waiting for session 55…',anim:lockWait,
+  say:`55 committed, its X lock went away, and you got your S lock. Here 55 finished in seconds. A sleeping session might never commit, and then someone has to step in.`},
+ {btn:'Finish the scan',w:'Scanning the rest…',anim:async()=>{await camBack(400);S.locks=[];S.allGlow=true;await run(5270,1,t=>S.lr=70+Math.round(30*t));S.r.mood='happy';await jump(5450);S.r.mood='ok';await run(6110,1,t=>S.lr=100+Math.round(20*t));S.allGlow=false;S.r.carry='rows';await home(['6,000 rows'])},
+  say:`Delivered: <b>6,000 rows</b>, 120 logical reads and 0 physical. On the way you waited twice: for the CPU, and for a lock.`}],
+ done:`You finished the whole engine room!`,
+ recap:`<h2>Level 4: rush hour</h2>
+<p>${c('SOS_SCHEDULER_YIELD','pu')}<span>Your 4 ms turn on the CPU was up, so you waited in the runnable queue for the next one.</span></p>
+<p>${c('LCK_M_S','s')}<span>You waited for a Shared lock, blocked by session 55’s X lock until it committed.</span></p>
+<h2>The whole engine room</h2>
+<p>${c('Network')}<span>TDS packets in and out.</span></p>
+<p>${c('Relational','s')}<span>Plan cache, Parser, Algebrizer, Query Optimizer, Executor: works out <i>how</i>.</span></p>
+<p>${c('Storage','good')}<span>Access Methods, Lock Manager, Buffer Manager (buffer pool), Log Manager: fetches and changes pages.</span></p>
+<p>${c('Disk','w')}<span>The data file (.mdf) and the log file (.ldf).</span></p>
+<p>${c('Scheduler','pu')}<span>Hands out turns on the CPU. It’s part of SQLOS, SQL Server’s own layer between it and the operating system.</span></p>
+<pre>Waits you met
+PAGEIOLATCH_SH       reading a page from disk     level 1
+WRITELOG             flushing the log at commit   level 3
+SOS_SCHEDULER_YIELD  waiting for a CPU turn       level 4
+LCK_M_S              waiting for a lock           level 4</pre>
+<p class="wide"><b>A query is a relay race.</b> When one is slow, ask which room it’s waiting in: the wait type tells you.</p>
+<p class="wide">More games: <a href="../lock-manager/" target="_top">You are the Lock Manager</a> · <a href="../blocking/" target="_top">Blocking: you’re the Detective</a> · <a href="../isolation-levels/" target="_top">Isolation levels</a></p>`}
+];
+
+// ---------- animation helpers (each can be cancelled by Back, Watch again or Start over) ----------
+const CANCEL={};let GEN=0,PEND=new Set(),DIRTY=true,W=800,VC=0,S=null;
+const FAST=/[?&]fast/.test(location.search),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PACE=FAST?.01:RM?0:1;
+function tw(fn,ms,ease=io){return new Promise((res,rej)=>{const g=GEN,t0=performance.now(),d=ms*PACE,tk={rej};PEND.add(tk);
+ const f=now=>{if(g!==GEN)return;const t=d<=0?1:Math.min(1,(now-t0)/d);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else{PEND.delete(tk);res()}};requestAnimationFrame(f)})}
+const wait=ms=>tw(()=>{},ms,lin);
+function cancel(){GEN++;for(const t of PEND)t.rej(CANCEL);PEND.clear()}
+async function run(x,sp=1,cb){const a=S.r.x;if(Math.abs(x-a)<1)return;S.r.run=true;await tw(t=>{S.r.x=lerp(a,x,t);cb&&cb(t)},Math.max(300,Math.abs(x-a)/(420*sp)*1000),sm);S.r.run=false}
+async function fall(f){S.r.run=false;S.r.mood='wow';S.r.air=1;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);
+ await tw(t=>{S.r.y=lerp(y0,y1,t*t);S.cam.y=lerp(c0,c1,io(t))},950,lin);S.floor=f;S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,260,lin);S.r.mood='ok'}
+async function climb(f){S.r.run=true;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);await tw(t=>{S.r.y=lerp(y0,y1,t);S.cam.y=lerp(c0,c1,t)},1300);S.floor=f;S.r.run=false}
+async function jump(x,y1=S.r.y,h=150){const a=S.r.x,y0=S.r.y;S.r.air=1;await tw(t=>{S.r.x=lerp(a,x,t);S.r.y=lerp(y0,y1,t)-h*4*t*(1-t)},800,lin);S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.16,220,lin)}
+async function coin(x,y,t,c,dy=-50,ms=800,f){const o={x,y,t,c,f,a:1};S.coins.push(o);await tw(k=>{o.y=y+dy*k;o.a=1-k*k},ms,lin);S.coins.splice(S.coins.indexOf(o),1)}
+async function fly(o,x,y,ms){const x0=o.x,y0=o.y;await tw(k=>{o.x=lerp(x0,x,k);o.y=lerp(y0,y,k)},ms)}
+async function readPage(w,n){S.glow=w;const p=w==='root'?[4985,fy(2)+145]:[5093,fy(2)+207];S.lr=n;await coin(p[0],p[1],'+1 read',OKG,-46,800)}
+async function waitBar(label,ms,x,y){S.wait={x,y,label,p:0};await tw(t=>S.wait.p=t,ms,lin);if(!S.waits.includes(label))S.waits.push(label);await wait(350);S.wait=null}
+async function camTo(x,y=S.cam.y,ms=800){const c0=VC,y0=S.cam.y;S.cam.follow=false;S.cam.x=c0;await tw(t=>{S.cam.x=lerp(c0,x,t);S.cam.y=lerp(y0,y,t)},ms)}
+async function camBack(ms=700){if(S.cam.follow)return;const c0=S.cam.x,y0=S.cam.y,y1=fy(S.floor);await tw(t=>{S.cam.x=lerp(c0,S.r.x+.15*W,t);S.cam.y=lerp(y0,y1,t)},ms);S.cam.follow=true}
+async function home(lines){
+ await run(6110);S.r.mood='happy';const y0=S.r.y;await tw(t=>{S.r.y=y0-70*t;S.r.a=1-t},600);
+ await tw(t=>S.fade=t,350,lin);S.floor=0;S.cam={x:330,y:0,follow:false};S.r.x=425;S.r.y=ty(0)-40;S.r.a=1;S.r.carry=null;S.screen=lines;S.glow=null;
+ await tw(t=>S.fade=1-t,350,lin);S.r.air=1;await tw(t=>S.r.y=ty(0)-40+40*t*t,300,lin);S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,240,lin);
+}
+// the key moments
+async function diskTrip(){
+ S.glow=null;await run(5350);await fall(3);await run(5470);
+ await waitBar('PAGEIOLATCH_SH',3200,5560,fy(3)+200);
+ S.pr=1;await coin(5560,fy(3)+290,'1:312',INK,-40,600);S.r.carry='1:312';S.r.mood='happy';
+ await run(5455,.6);await climb(2);S.r.mood='ok';
+ await camTo(5250,fy(2),700);const o={x:S.r.x,y:S.r.y-130,t:'1:312',c:INK,a:1};S.r.carry=null;S.coins.push(o);await fly(o,5093,fy(2)+207,900);S.coins.splice(S.coins.indexOf(o),1);
+ S.leaf='in';await readPage('leaf',2);S.glow=null;await camBack();
+}
+async function logFlush(){
+ await camTo(5720,fy(2),500);const o={x:5611,y:fy(2)+170,t:'log',c:PU,f:'#e6d5f2',a:1};S.logRecs=0;S.coins.push(o);
+ await fly(o,5760,fy(2)+220,500);await Promise.all([fly(o,5760,fy(3)+290,1300),tw(t=>S.cam.y=lerp(fy(2),fy(3),t),1300)]);S.coins.splice(S.coins.indexOf(o),1);
+ await waitBar('WRITELOG',2800,5760,fy(3)+150);
+ S.flag={x:5680,y:fy(3)+110,t:'COMMITTED',k:.2};await tw(t=>S.flag.k=.2+.8*Math.sin(t*Math.PI/2)*1.08,450);await wait(700);
+ await tw(t=>S.cam.y=lerp(fy(3),fy(2),t),900);S.flag=null;
+ await camTo(4650,fy(2),700);S.locks.forEach(l=>l.gone=1);await wait(900);S.locks=[];await wait(300);await camBack();
+}
+async function checkpoint(){
+ await camTo(5250,fy(2),700);const o={x:5093,y:fy(2)+207,t:'checkpoint',c:XR,a:1};S.coins.push(o);S.leaf='in';
+ await fly(o,5350,fy(2)+300,800);await Promise.all([fly(o,5560,fy(3)+290,1400),tw(t=>{S.cam.y=lerp(fy(2),fy(3),t);S.cam.x=lerp(5250,5520,t)},1400)]);
+ S.coins.splice(S.coins.indexOf(o),1);S.flag={x:5560,y:fy(3)+240,t:'page written',k:1};await wait(1200);S.flag=null;
+ await tw(t=>{S.cam.y=lerp(fy(3),fy(2),t);S.cam.x=lerp(5520,5250,t)},900);await camBack();
+}
+async function queueTurn(){
+ S.r.mood='ok';await jump(4250,fy(2)+250,90);
+ await Promise.all([waitBar('SOS_SCHEDULER_YIELD',3600,4315,fy(2)+282),(async()=>{
+  await wait(400);const q=S.q;await tw(t=>{q[1].x=4395+70*t;q[1].a=1-t},700);
+  await tw(t=>{q[0].x=lerp(4330,4395,t)},500);await tw(t=>{q[0].x=4395+70*t;q[0].a=1-t},700);
+  await run(4395,.6)})()]);
+ S.q=[];S.signal='green';S.r.mood='happy';await jump(4480,ty(2),70);S.r.mood='ok';
+}
+async function lockWait(){
+ await waitBar('LCK_M_S',3600,4545,fy(2)+284);
+ S.s55='commit';await wait(900);S.locks[0].gone=1;await wait(700);
+ S.locks=[{m:'S',t:'row 42',who:'you',c:SB}];await tw(t=>S.wall=1-t,700);await tw(t=>S.s55a=1-t,500);S.s55='off';S.r.mood='happy';await wait(500);S.r.mood='ok';
+}
+
+// ---------- rendering ----------
+const stage=$('stage');
+function fit(){const b=stage.getBoundingClientRect();if(b.width&&b.height)W=b.width/(b.height/VH);DIRTY=true}
+new ResizeObserver(fit).observe(stage);
+let hudWas='';
+function hud(){
+ const fl=['Network','Relational','Storage','Disk'].map((n,i)=>`<span class="fl${i===S.floor?' on':''}">${n}</span>`).join('<span class="ar" aria-hidden="true">›</span>');
+ const ct=`<span class="ct" id="c1">Pages read <b>${S.lr}</b></span><span class="ct" id="c2">From disk <b>${S.pr}</b></span><span class="ct" id="c3">Waits: <b>${S.waits.length?S.waits.join(', '):'none'}</b></span>`;
+ const k=fl+ct;if(k===hudWas)return;
+ const old=hudWas;hudWas=k;$('fl').innerHTML=fl;$('ct').innerHTML=ct;
+ if(old){const was=old.match(/<b>[^<]*<\/b>/g)||[],now=ct.match(/<b>[^<]*<\/b>/g);now.forEach((v,i)=>{if(was[i]!==v)$('c'+(i+1)).classList.add('pop')})}
+}
+function render(){const cx=S.cam.follow?S.r.x+.15*W:S.cam.x;VC=cx;svg.setAttribute('viewBox',`${(cx-W/2).toFixed(1)} ${S.cam.y.toFixed(1)} ${W.toFixed(1)} ${VH}`);$('dy').innerHTML=dyn();$('fade').style.opacity=S.fade;hud()}
+(function loop(){if(S){if(S.r.run){S.r.ph+=.33;DIRTY=true}if(DIRTY){DIRTY=false;render()}}requestAnimationFrame(loop)})();
+
+// ---------- the flow: each step is a button, an animation, then a box (and maybe a question) ----------
+let LI=0,hist=[],pend=0,phase='pre',sayNow={h:'',t:''};const done=new Set();
+const clone=o=>JSON.parse(JSON.stringify(o));
+function fresh(l){const v=LV[l];return Object.assign({floor:0,cam:{x:0,y:0,follow:true},r:{x:200,y:ty(0),ph:0,run:false,mood:'ok',tag:v.tag,tc:v.tc,rot:0,a:1,sq:0,air:0,carry:null},
+ plan:false,skip:false,opt:null,signal:'off',q:[],locks:[],wall:0,s55:'off',s55a:1,leaf:'empty',glow:null,allGlow:false,logRecs:0,wait:null,flag:null,coins:[],screen:v.screen.slice(),lr:0,pr:0,waits:[],fade:0},clone(v.init))}
+function say(h,t=''){const e=$('say');e.className=t;e.innerHTML=h;void e.offsetWidth;e.classList.add('in');sayNow={h,t}}
+function next(label,off=false,tap=false){const n=$('next');n.textContent=label;n.disabled=off;n.classList.toggle('tap',tap)}
+function stamp(t){const s=$('stamp');s.textContent=t;s.style.display='block';s.classList.remove('slap');void s.offsetWidth;s.classList.add('slap');stage.classList.remove('bad');void stage.offsetWidth;stage.classList.add('bad')}
+function unstamp(){$('stamp').style.display='none';stage.classList.remove('bad')}
+function picks(){$('pick').innerHTML=LV.map((v,i)=>`<button data-l="${i}" class="${i===LI?'now':done.has(i)?'done':''}" aria-current="${i===LI}">Level ${i+1}<small>${v.pick}</small></button>`).join('');
+ $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>start(+b.dataset.l))}
+function start(l){cancel();LI=l;S=fresh(l);$('st').innerHTML=stat(LV[l]);hist=[];pend=0;phase='pre';unstamp();
+ $('opts').hidden=true;$('again').hidden=true;$('main').classList.remove('end');$('back').disabled=true;
+ $('q').innerHTML=`Your packet carries: <code>${LV[l].stmt}</code>`;picks();say(LV[l].intro);next(LV[l].beats[0].btn);hudWas='';DIRTY=true}
+async function play(j,again=false){
+ const b=LV[LI].beats[j];if(!again)hist.push({j,snap:clone(S),say:sayNow});
+ phase='anim';pend=j;unstamp();$('opts').hidden=true;$('again').hidden=true;$('back').disabled=false;
+ say(b.w||'Watch the packet…','watch');next(b.btn,true);
+ try{await b.anim()}catch(e){if(e===CANCEL)return;throw e}
+ S.r.run=false;post(j);
+}
+function post(j){const b=LV[LI].beats[j];phase='post';say(b.say);if(b.key)$('again').hidden=false;
+ if(b.ask){ask(j);next('Pick an answer',true,true)}else after(j)}
+function after(j){const nb=LV[LI].beats[j+1];if(nb){pend=j+1;phase='ready';next(nb.btn)}else{phase='last';next(`See the level ${LI+1} recap`)}}
+function ask(j){const o=$('opts');o.hidden=false;o.innerHTML='';
+ LV[LI].beats[j].ask.map((a,i)=>[a,i]).forEach(([[t,ok,st,why]])=>{const b=document.createElement('button');b.textContent=t;
+  b.onclick=()=>{if(b.classList.contains('no'))return;
+   if(ok){unstamp();o.hidden=true;S.r.mood='happy';DIRTY=true;say(why,'good');after(j);$('next').focus({preventScroll:true})}
+   else{b.classList.add('no');b.setAttribute('aria-disabled','true');say(why,'bad');stamp(st)}};o.append(b)})}
+function recap(){phase='end';$('main').classList.add('end');$('recap').innerHTML=LV[LI].recap;done.add(LI);picks();say(LV[LI].done,'good');
+ next(LI<LV.length-1?`Start level ${LI+2}`:'Play again from level 1');$('again').hidden=true}
+$('next').onclick=()=>{if(phase==='pre'||phase==='ready')play(pend);else if(phase==='last')recap();else if(phase==='end')start(LI<LV.length-1?LI+1:0)};
+$('again').onclick=()=>{const h=hist[hist.length-1];if(!h)return;cancel();S=clone(h.snap);DIRTY=true;play(h.j,true)};
+$('back').onclick=()=>{
+ if(phase==='end'){$('main').classList.remove('end');phase='last';const b=LV[LI].beats[LV[LI].beats.length-1];say(b.say);next(`See the level ${LI+1} recap`);return}
+ const h=hist.pop();if(!h)return;cancel();S=h.snap;DIRTY=true;unstamp();$('opts').hidden=true;$('again').hidden=true;
+ say(h.say.h,h.say.t);pend=h.j;phase=h.j?'ready':'pre';next(LV[LI].beats[h.j].btn);$('back').disabled=!hist.length};
+$('top').onclick=()=>start(0);
+start(0);
+// for automated play-throughs only
+window.__qr={LV,get S(){return S},get phase(){return phase},start};
+}
+</script>
+<!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

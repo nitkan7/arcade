@@ -62,6 +62,8 @@ index = f'''<!DOCTYPE html>
 </script>
 <style>
 {css_vars}
+/* laptops and bigger: show everything at 80%, like the browser's own zoom (the street's height uses vw, which zoom doesn't scale, so it gets its own size) */
+@media (min-width:1024px){{html{{zoom:.8}}svg[aria-label^="A street"]{{height:clamp(250px,35vw,500px)!important}}}}
 body{{margin:0}}
 a:focus-visible,button:focus-visible{{outline:3px solid #1d5bb8;outline-offset:3px}}
 a[href]:hover h3{{text-decoration:underline}}
@@ -102,6 +104,8 @@ for folder, title, line in GAMES:
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
 :root{{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}}
+/* laptops and bigger: show everything at 80%, like the browser's own zoom */
+@media (min-width:1024px){{html{{zoom:.8}}}}
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif}}
 .bar{{background:#1d2b4d;color:#fff}}

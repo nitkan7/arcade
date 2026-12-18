@@ -15,6 +15,8 @@ html[data-time=morning]{--sky:#f9dcbc;--ink:#141210;--soft:#5b4632;--brand:#1412
 html[data-time=day]{--sky:#9fd8f2;--ink:#141210;--soft:#24425a;--brand:#141210;--btnBg:#141210;--btnInk:#ffe27a;--stars:0;--cloud:1;--sunM:0;--sunD:1;--sunE:0;--sunN:0;--glow:#ffffff;--glowop:0;--lamp:#c9cdd6}
 html[data-time=evening]{--sky:#4b3768;--ink:#ffffff;--soft:#e9dcf3;--brand:#ffe27a;--btnBg:#ffe27a;--btnInk:#141210;--stars:0.45;--cloud:0;--sunM:0;--sunD:0;--sunE:1;--sunN:0;--glow:#f08a4b;--glowop:0.9;--lamp:#ffe27a}
 html[data-time=night]{--sky:#1d2b4d;--ink:#ffffff;--soft:#d5dcef;--brand:#ffe27a;--btnBg:#ffe27a;--btnInk:#141210;--stars:1;--cloud:0;--sunM:0;--sunD:0;--sunE:0;--sunN:1;--glow:#000000;--glowop:0;--lamp:#ffe27a}
+/* laptops and bigger: show everything at 80%, like the browser's own zoom (the street's height uses vw, which zoom doesn't scale, so it gets its own size) */
+@media (min-width:1024px){html{zoom:.8}svg[aria-label^="A street"]{height:clamp(250px,35vw,500px)!important}}
 body{margin:0}
 a:focus-visible,button:focus-visible{outline:3px solid #1d5bb8;outline-offset:3px}
 a[href]:hover h3{text-decoration:underline}

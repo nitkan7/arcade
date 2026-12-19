@@ -41,8 +41,8 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 /* the building map and the tour */
 #map{position:absolute;inset:0;z-index:7;background:#1d2b4d;transition:opacity .5s,transform .6s}#map[hidden]{display:none}
 #map.dive{opacity:0;transform:scale(1.6)}
-#msvg{position:absolute;left:0;right:0;top:0;bottom:var(--tb,96px);width:100%;height:calc(100% - var(--tb,96px))}
-#tourbar{position:absolute;left:max(8px,calc(50% - 400px));right:max(8px,calc(50% - 400px));bottom:8px;z-index:8;background:rgba(20,18,16,.93);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#msvg{position:absolute;left:0;right:0;top:0;bottom:0;width:100%;height:100%}
+#tourbar{flex:none;width:100%;max-width:1000px;margin:0 auto;z-index:8;background:rgba(20,18,16,.93);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #tourbar[hidden]{display:none}
 #tourtxt{font-size:clamp(14.5px,2.2vw,18px);line-height:1.32}#tourtxt b{color:#ffe27a}
 #tourbtns{display:flex;gap:6px;flex-wrap:wrap}
@@ -50,7 +50,8 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 #tourbtns button.go{background:#ffe27a;color:#141210;border-color:#ffe27a;flex:1}
 #tourbtns button.sq{width:44px;padding:0}
 @media(max-height:500px){#tourtxt{font-size:14.5px}#tourbtns button{min-height:38px}}
-.touring #cap,.touring #bar,.touring #taps{display:none}.touring nav{visibility:hidden}
+.touring #cap,.touring #bar,.touring #taps{display:none}.touring nav,main.mapon nav{display:none}
+.land #tourbar{grid-column:1;grid-row:3/5;align-self:end}
 #pass .pmap{margin:6px auto 10px;max-width:760px;border-radius:10px;overflow:hidden;background:#1d2b4d}#pass .pmap svg{display:block;width:100%;height:auto}
 #pass .pmap .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:drawp 3.2s .4s ease-in-out forwards}@keyframes drawp{to{stroke-dashoffset:0}}
 #clock{flex:none;font:700 17px/1 ui-monospace,Menlo,monospace;background:#141210;color:#ffe27a;border-radius:7px;padding:7px 9px}
@@ -147,6 +148,7 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
  #stage,#pass{grid-column:2;grid-row:1/5}
  #head h1{font-size:16px}nav button{min-height:40px}
  #head{flex-wrap:wrap;row-gap:6px}#snd,#mapb{width:42px}
+ #tourbar{grid-column:1;grid-row:3/5;align-self:end}
 }
 /* the same, inside the arcade page's frame (the script sets .land from the phone's screen, which the frame can't see) */
 .land main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:auto auto 1fr auto;column-gap:10px;max-width:none}
@@ -163,12 +165,12 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 <div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg>
 <div id="glow"></div><div id="vig"></div><div id="dark"></div><div id="fade"></div><div id="flash"></div><div id="card" aria-hidden="true"><b id="cardT"></b><span id="cardN"></span></div>
 <div id="map" hidden><svg id="msvg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of SQL Server's engine room: four floors with their rooms, and the route a query takes"></svg></div>
-<div id="tourbar" hidden><p id="tourtxt" aria-live="polite"></p><div id="tourbtns"></div></div>
 <div id="bar"><div id="fl" aria-label="Which floor you are on"></div><div id="ct" aria-label="What this query has counted"></div></div>
 <div id="taps" aria-label="Things to tap"></div>
 <p id="cap" aria-live="polite"></p>
 <div id="stamp" aria-hidden="true"></div></div>
 <section id="pass" aria-live="polite"></section>
+<div id="tourbar" hidden><p id="tourtxt" aria-live="polite"></p><div id="tourbtns"></div></div>
 <nav><button id="back" disabled>Back</button><button id="again" hidden>Watch again</button><button id="next">Start</button></nav>
 </main>
 <script>
@@ -785,7 +787,8 @@ function mapAspect(){const m=$('map'),hid=m.hidden;m.hidden=false;const sv=$('ms
 let MAPO=null;
 function showMap(o){MAPO=o;$('map').hidden=false;$('map').classList.remove('dive');const sv=$('msvg');const html=mapSVG(Object.assign({aspect:mapAspect()},o));sv.innerHTML=html.replace(/^<svg[^>]*>|<\/svg>$/g,'');sv.setAttribute('viewBox',html.match(/viewBox="([^"]+)"/)[1])}
 function hideMap(){$('map').hidden=true}
-function tourBar(html,btns){$('tourbar').hidden=false;$('tourtxt').innerHTML=html;const b=$('tourbtns');b.innerHTML='';
+function hideBar(){$('tourbar').hidden=true;$('main').classList.remove('mapon')}
+function tourBar(html,btns){$('tourbar').hidden=false;$('main').classList.add('mapon');$('tourtxt').innerHTML=html;const b=$('tourbtns');b.innerHTML='';
  for(const [label,fn,cls,aria] of btns){const e=document.createElement('button');e.textContent=label;if(cls)e.className=cls;if(aria)e.setAttribute('aria-label',aria);e.onclick=ev=>{ev.stopPropagation();fn()};b.append(e)}
  requestAnimationFrame(()=>{const v=($('tourbar').offsetHeight+16)+'px';if(stage.style.getPropertyValue('--tb')!==v){stage.style.setProperty('--tb',v);if(!$('map').hidden&&MAPO)showMap(MAPO)}})}
 addEventListener('resize',()=>{if(!$('map').hidden&&MAPO)setTimeout(()=>showMap(MAPO),60)});
@@ -794,7 +797,7 @@ function tSleep(ms){const g=TOUR.gen;return new Promise((res,rej)=>{let left=ms*
 function tTween(fn,ms,ease=io){const g=TOUR.gen;return new Promise((res,rej)=>{let el=0,last=performance.now(),dur=ms*(FAST?.01:RM?.05:1);(function f(n){if(g!==TOUR.gen)return rej(CANCEL);const d=n-last;last=n;el+=d;const t=Math.min(1,el/dur);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else res()})(last)})}
 function tourStart(){TOUR={on:true,mode:'start',i:-1,paused:false,gen:TOUR.gen+1};$('main').classList.add('touring');$('mapb').disabled=true;S.r.a=0;
  showMap({route:ROUTE,draw:1});
- tourBar(`<b>Welcome to SQL Server’s engine room.</b> Four floors, each with its own job. Take a quick tour of every room first, or skip straight to 9:00.`,
+ tourBar(`<b>Welcome to SQL Server’s engine room.</b> Four floors, each with its own job. <b>New here? Take the tour before your first SELECT runs</b>: it shows every room your query will visit, in under a minute. Or skip straight to 9:00.`,
   [['Start the tour',()=>tourPlay(-1),'go'],['Skip to 9:00',()=>endTour(true)]])}
 function tourButtons(){const last=TOUR.i>=ROOMS.length-1;tourBar($('tourtxt').innerHTML,[['‹',()=>tourStep(-1),'sq','Previous room'],[TOUR.paused?'Play':'Pause',tourToggle,'',TOUR.paused?'Play the tour':'Pause the tour'],['›',()=>tourStep(1),'sq','Next room'],['Skip tour',()=>endTour(true),'go']])}
 async function tourPlay(from){TOUR.gen++;TOUR.mode='play';TOUR.paused=false;TOUR.stepped=false;
@@ -805,7 +808,7 @@ async function tourPlay(from){TOUR.gen++;TOUR.mode='play';TOUR.paused=false;TOUR
   tourEnd()}catch(e){if(e!==CANCEL)throw e}}
 async function tourGo(i,first){TOUR.i=i;const st=ROOMS[i],rm=ROOM[st[0]],fl=FLOORS[rm.f][0];S.hi=rm.k;
  tourBar(`<span style="opacity:.75">${fl} · ${i+1} of ${ROOMS.length}</span><br>${rm.t}`,[]);tourButtons();
- const off=($('tourbar').offsetHeight+8)/(SH/(SW>=1000?470:VH))/2,x1=rm.cx,y1=fy(rm.f)+(rm.f===3?170:0)+off;S.cam.follow=false;
+ const off=0,x1=rm.cx,y1=fy(rm.f)+(rm.f===3?60:0)+off;S.cam.follow=false;
  if(first||!$('map').hidden){S.cam.x=x1;S.cam.y=y1;S.cam.z=2.4;$('map').classList.add('dive');SFX.swoosh();await tTween(t=>{S.cam.z=2.4-1.4*t},900);hideMap()}
  else{const x0=S.cam.x,y0=S.cam.y,jump=Math.abs(y1-y0)>120;SFX.swoosh();await tTween(t=>{S.cam.x=lerp(x0,x1,t);S.cam.y=lerp(y0,y1,t);S.cam.z=1+(jump?.9:.25)*Math.sin(t*Math.PI)},jump?1100:800)}
  S.cam.z=1;SFX.pop()}
@@ -814,16 +817,16 @@ function tourStep(d){const i=Math.max(0,Math.min(ROOMS.length-1,TOUR.i+d));TOUR.
 function tourToggle(){if(TOUR.mode!=='play')return;if(TOUR.stepped){TOUR.stepped=false;if(TOUR.i>=ROOMS.length-1)tourEnd();else tourPlay(TOUR.i+1);return}TOUR.paused=!TOUR.paused;tourButtons()}
 function tourEnd(){nudgeReset();TOUR.gen++;TOUR.mode='end';TOUR.stepped=false;TOUR.paused=false;S.hi=null;showMap({route:ROUTE,draw:1});$('map').classList.remove('dive');SFX.fanfare();
  tourBar(`<b>That’s the engine room.</b> Your query starts at the app, at 9:00, and takes the yellow route. Let’s go!`,[['Start 9:00',()=>endTour(true),'go'],['Watch the tour again',()=>tourPlay(-1)]])}
-function endTour(start){if(!TOUR.on&&!start)return;TOUR.gen++;TOUR.on=false;TOUR.mode=null;TOUR.paused=false;hideMap();$('tourbar').hidden=true;$('main').classList.remove('touring');$('mapb').disabled=false;
+function endTour(start){if(!TOUR.on&&!start)return;TOUR.gen++;TOUR.on=false;TOUR.mode=null;TOUR.paused=false;hideMap();hideBar();$('main').classList.remove('touring');$('mapb').disabled=false;
  if(S){S.hi=null;S.r.a=1}if(start)startCh(0,false)}
 // tapping the scene pauses or plays the tour
 stage.addEventListener('click',e=>{if(!TOUR.on||TOUR.mode!=='play'||e.target.closest('#tourbar'))return;tourToggle()});
 // the map button: all floors, where you are, and where your queries have been today
 function roomHere(){let best='app',bd=1e9;for(const rm of Object.values(ROOM)){if(rm.f!==S.floor)continue;const d=Math.abs(rm.cx-S.r.x);if(d<bd){bd=d;best=rm.k}}return best}
-$('mapb').onclick=()=>{if(TOUR.on)return;if(!$('map').hidden){hideMap();$('tourbar').hidden=true;return}
+$('mapb').onclick=()=>{if(TOUR.on)return;if(!$('map').hidden){hideMap();hideBar();return}
  const here=roomHere();showMap({route:dayRoute(),touched:dayTouched(),here});
- tourBar(`<b>Map of the engine room.</b> You are at the <b>${ROOM[here].n}</b> (red “you”). The yellow line and green rooms show where your queries have been today.`,[['Close the map',()=>{hideMap();$('tourbar').hidden=true},'go']])};
-$('map').addEventListener('click',()=>{if(!TOUR.on){hideMap();$('tourbar').hidden=true}});
+ tourBar(`<b>Map of the engine room.</b> You are at the <b>${ROOM[here].n}</b> (red “you”). The yellow line and green rooms show where your queries have been today.`,[['Close the map',()=>{hideMap();hideBar()},'go']])};
+$('map').addEventListener('click',()=>{if(!TOUR.on){hideMap();hideBar()}});
 
 // ---------- the flow ----------
 let CI=0,hist=[],pend=0,phase='pre',capNow={h:'',t:''};const done=new Set();

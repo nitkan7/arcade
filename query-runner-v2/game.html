@@ -695,15 +695,25 @@ $('back').onclick=()=>{
  const h=hist.pop();if(!h)return;cancel();clearTaps();S=h.snap;DIRTY=true;unstamp();$('again').hidden=true;
  cap(h.cap.h,h.cap.t);pend=h.j;phase=h.j?'ready':'pre';next(CH[CI].beats[h.j].btn);$('back').disabled=!hist.length};
 $('top').onclick=()=>{done.clear();startCh(0,false)};
-$('snd').onclick=()=>{AU.on=!AU.on;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}actx();if(AU.ctx){AU.ctx.resume();AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
+$('snd').onclick=()=>{AU.on=!AU.on;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}unlock();actx();if(AU.ctx){AU.ctx.resume().catch(()=>{});AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
 const hideTip=()=>$('tip').classList.add('gone');setTimeout(hideTip,9000);
 // the tip's arrow points at the speaker button, whatever the screen width
 function placeTip(){const tip=$('tip'),h=$('head').getBoundingClientRect(),b=$('snd').getBoundingClientRect(),cx=b.left+b.width/2-h.left,w=tip.offsetWidth,l=Math.max(0,Math.min(h.width-w,cx-w+46));tip.style.right='auto';tip.style.left=l+'px';tip.style.setProperty('--ax',(cx-l)+'px')}
 placeTip();addEventListener('resize',placeTip);if(document.fonts)document.fonts.ready.then(placeTip);
 function sndUI(){const b=$('snd');b.classList.toggle('off',!AU.on);if(!AU.on)b.classList.remove('hey');b.setAttribute('aria-pressed',AU.on);b.setAttribute('aria-label',AU.on?'Sound is on. Switch it off':'Sound is off. Switch it on');b.innerHTML=AU.on?SND_ON:SND_OFF;$('tip').textContent=AU.on?'Sound is on. Tap the speaker to switch it off.':'Sound is off. Tap the speaker to switch it on.'}
 sndUI();
-// browsers only allow sound after a tap: the first tap anywhere starts it
-const unlock=()=>{actx();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()};addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+// browsers only allow sound after a tap: the first tap anywhere starts it.
+// iPhones need more: the tap must be a touchend or click, a tiny silent sound must play inside it,
+// and the audio session must be set to "playback" or the ring/silent switch mutes everything.
+function silentWav(){const n=400,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((ch,i)=>b[o+i]=ch.charCodeAt(0));
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlock(){if(!AU.on)return;const c=actx();if(!c)return;
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ if(c.state!=='running')c.resume().catch(()=>{});
+ try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
+ if(!AU.html&&!navigator.audioSession){try{AU.html=new Audio(silentWav());AU.html.setAttribute('playsinline','');AU.html.play().catch(()=>{})}catch(e){}}}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
 $('st').innerHTML=stat();
 startCh(0,false);
 window.__qr={CH,get S(){return S},get phase(){return phase},startCh,get audio(){return {on:AU.on,state:AU.ctx&&AU.ctx.state,hum:!!AU.hum,murm:!!AU.murm}}};

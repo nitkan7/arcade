@@ -21,8 +21,16 @@ button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline
 .c.bad{background:var(--x)}.c.good{background:var(--ok)}.c.s{background:var(--s)}.c.w{background:var(--w);color:#141210}.c.p{background:#7b3fa0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
-/* inside the arcade's frame the page has no fixed height, so give the junction a size of its own */
-.embed #stage{min-height:clamp(280px,75vw,420px);max-height:none}
+/* fit the screen: the page is exactly as tall as the screen (inside the arcade: the screen below its top bar).
+   The junction takes what is left. If things don't fit, the script turns on c1..c4, one step tighter each time. */
+html.fit main{height:var(--avail);min-height:0}html.fit main>*{flex-shrink:0}html.fit main #stage{flex:1 1 0;min-height:120px}html.fit #recap{min-height:0;overflow:auto}
+main.c1 #low{display:none}main.c1 #say{min-height:0}
+main.c2 #opts{grid-template-columns:1fr 1fr;gap:5px}main.c2 #opts button{font-size:14px;min-height:44px;line-height:1.18;padding:4px 9px}
+main.c3 #pick{display:none}main.c3 #head h1{font-size:16px}main.c3 #head button{min-height:40px}
+main.c4 #say{font-size:14.5px;line-height:1.3;padding:7px 10px}main.c4{gap:6px;padding-top:6px}main.c4 nav{padding:3px 0}main.c4 nav button{min-height:46px}
+main.c5 #head h1{display:none}main.c5 #head{justify-content:flex-end}html.fit main.c5 #stage{min-height:92px}main.c5{padding-bottom:4px}main.c5 nav button{min-height:44px}main.c5 #opts button{font-size:13.5px;padding:3px 8px}
+/* sideways phones (html.side, set by the script), last step: the answers move under the junction */
+html.side main.c5 #stage{grid-row:1/5}html.side main.c5 #opts{grid-column:2;grid-row:5;align-self:end;margin-top:6px}html.side main.c5 #head h1{display:none}html.side main.c5 #head{justify-content:flex-start}
 #head{display:flex;gap:12px;align-items:center;justify-content:space-between}
 #head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
 #pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -73,9 +81,7 @@ nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px
 @media(max-width:350px){#pick{gap:4px}#pick button{font-size:13px}#pick small{font-size:12px}#say{font-size:15px}h1{font-size:19px}}
 /* phones: while you answer, hide the round buttons and let the junction shrink a little, so the answers fit */
 @media(max-width:560px){main.asking #pick{display:none}main.asking #stage{min-height:170px}main.asking #opts button{min-height:44px;font-size:15px;padding:5px 12px}}
-@media(max-height:480px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto;column-gap:16px;padding-top:8px}
-#head,#pick,#say,#opts,nav,#low{grid-column:1}#head{grid-row:1}#pick{grid-row:2}#say{grid-row:3}#opts{grid-row:4;align-self:start;grid-template-columns:1fr 1fr;gap:5px}nav{grid-row:5;align-self:end}
-main.asking #pick{display:none}#head h1{font-size:19px}#pick button{font-size:13px;min-height:42px}#pick small{font-size:12px}#say{min-height:0;font-size:15px;line-height:1.3;padding:8px 11px;align-self:start}#opts button{min-height:44px;font-size:13px;line-height:1.15;padding:3px 8px}nav{padding:4px 0;gap:6px}nav button{min-height:44px;font-size:14px;padding:0 8px;white-space:nowrap}#stage{grid-column:2;grid-row:1/6;max-height:none}#recap{grid-column:2;grid-row:1/6;font-size:14px;padding:10px;gap:8px}main:not(.start) #low{display:none}}
+html.side main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto;column-gap:16px;padding-top:8px}html.side #head,html.side #pick,html.side #say,html.side #opts,html.side nav,html.side #low{grid-column:1}html.side #head{grid-row:1}html.side #pick{grid-row:2}html.side #say{grid-row:3}html.side #opts{grid-row:4;align-self:start;grid-template-columns:1fr 1fr;gap:5px}html.side nav{grid-row:5;align-self:end}html.side main.asking #pick{display:none}html.side #head h1{font-size:19px}html.side #pick button{font-size:13px;min-height:42px}html.side #pick small{font-size:12px}html.side #say{min-height:0;font-size:15px;line-height:1.3;padding:8px 11px;align-self:start}html.side #opts button{min-height:44px;font-size:13px;line-height:1.15;padding:3px 8px}html.side nav{padding:4px 0;gap:6px}html.side nav button{min-height:44px;font-size:14px;padding:0 8px;white-space:nowrap}html.side #stage{grid-column:2;grid-row:1/6;max-height:none}html.side #recap{grid-column:2;grid-row:1/6;font-size:14px;padding:10px;gap:8px}html.side main:not(.start) #low{display:none}
 </style>
 </head>
 <body>
@@ -449,12 +455,12 @@ as the deadlock victim. Rerun the transaction.</pre>
 
 // ---------- round 4: try again ----------
 {r:4,scene:scene4,q:1,
- ask:{say:`<b>Round 4: Try again.</b> Two drivers got tickets: car 52 (A to B) and car 64 (B to A). Both apps want to send the coins again. <b>How should an app try again?</b>`,
+ ask:{say:`<b>Round 4: Try again.</b> Cars 52 and 64 both got tickets. Their apps want to send the coins again. <b>How should an app try again?</b>`,
   opts:[
    {t:'Try again right now',stamp:'Same jam again',say:`Both apps tried again at the very same moment, so the two cars got stuck in the same circle again! Trying again <b>straight away</b> often runs right back into the same jam.`,
     async play(t){set(52,{flag:null});set(64,{flag:null});const a=CARS[52],b=CARS[64];
      a.plate='';b.plate='';bg(move(52,165,115,null,1000,t));await move(64,235,115,null,1000,t);a.plate=b.plate=null;a.hold=['A'];b.hold=['B'];COINS={A:{v:90,st:'new'},B:{v:90,st:'new'}};a.want='B';b.want='A';links();await t(900);hot([52,64]);await t(800)}},
-   {t:'Redo only the missing step: add 10 coins to B',stamp:'Coins from nowhere',say:`Remember: the <b>whole</b> trip was undone, so account A still has its 10 coins. Adding 10 coins to B makes 10 coins appear <b>from nowhere</b>: now the bank has 210! Always run the <b>whole</b> trip again.`,
+   {t:'Redo only the missing step (add 10 coins to B)',stamp:'Coins from nowhere',say:`Remember: the <b>whole</b> trip was undone, so account A still has its 10 coins. Adding 10 coins to B makes 10 coins appear <b>from nowhere</b>: now the bank has 210! Always run the <b>whole</b> trip again.`,
     async play(t){set(52,{flag:null});CARS[52].plate='';await move(52,235,115,null,1400,t);CARS[52].hold=['B'];COINS.B={v:110,st:'bad'};BANK={v:210};links();await t(1300)}},
    {t:'Tell the customer: “Sorry, it failed”',stamp:'Annoyed customer',say:`Now the customer has to press “Send” again by hand. A deadlock is only a short traffic jam, so the app could simply have tried again for them.`,
     async play(t){note(phone(345,262,'Sorry, it failed','#c8371e'));await t(1400)}},
@@ -512,21 +518,30 @@ END</pre>
 ];
 const QS=STEPS.filter(s=>s.q).length;
 
+// ---------- fit the screen ----------
+// how tall the screen is: the whole window, or inside the arcade, the part of the phone's screen below the frame's top
+function screenH(){let h=innerHeight;try{const f=window.frameElement;if(f)h=parent.innerHeight-(f.getBoundingClientRect().top+parent.scrollY)-8}catch(e){}return Math.max(300,Math.round(h))}
+let fitQ=0;
+function refit(){if(fitQ)return;fitQ=requestAnimationFrame(()=>{fitQ=0;const m=$('main'),root=document.documentElement;
+ const sh=screenH();root.style.setProperty('--avail',sh+'px');root.classList.add('fit');
+ root.classList.toggle('side',sh<=480&&innerWidth>=600);   // a sideways phone: words on the left, junction on the right
+ for(let k=0;k<=5;k++){for(let j=1;j<=5;j++)m.classList.toggle('c'+j,j<=k);if(m.scrollHeight<=m.clientHeight+1){fit();return}}
+ root.classList.remove('fit');fit()})}   // still too tall: let the page grow and scroll
 // ---------- playing ----------
 let I=0,firstWrong={},scored={},found=new Set(),busy=0,lastPlay=null;
-const say=(h,c='')=>{const e=$('say');e.className=c;e.innerHTML=h;e.getBoundingClientRect();e.classList.add('in')};
+const say=(h,c='')=>{const e=$('say');e.className=c;e.innerHTML=h;e.getBoundingClientRect();e.classList.add('in');refit()};
 const ROUNDS=[['Round 1','Circle'],['Round 2','Who?'],['Round 3','Ticket'],['Round 4','Retry']];
 function picker(){
  const r=STEPS[I].r,doneR=new Set(STEPS.filter((s,k)=>s.recap&&k<I||s.recap&&k===I).map(s=>s.r));
  $('pick').innerHTML=ROUNDS.map(([a,b],k)=>`<button data-r="${k+1}" class="${r===k+1?'now':doneR.has(k+1)?'done':''}">${a}<small>${b}</small></button>`).join('');
  $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>go(STEPS.findIndex(s=>s.r==b.dataset.r)));
 }
-function opts(list){const o=$('opts');if(!list){o.hidden=true;o.innerHTML='';return}o.hidden=false;o.innerHTML='';list.forEach((x,k)=>{const b=document.createElement('button');b.innerHTML=x.t;b.onclick=()=>answer(x);o.append(b)})}
+function opts(list){const o=$('opts');refit();if(!list){o.hidden=true;o.innerHTML='';return}o.hidden=false;o.innerHTML='';list.forEach((x,k)=>{const b=document.createElement('button');b.innerHTML=x.t;b.onclick=()=>answer(x);o.append(b)})}
 function nextBtn(label,fn,tap){const n=$('next');n.textContent=label;n.disabled=!fn;n.className=tap?'tap':'';n.onclick=fn||null}
 function picks(ids){document.querySelectorAll('.car').forEach(g=>g.classList.remove('pick'));(ids||[]).forEach(id=>$('c'+id)?.classList.add('pick'))}
 function go(i){
  stop();I=Math.max(0,Math.min(STEPS.length-1,i));const s=STEPS[I];busy=0;lastPlay=null;found=new Set();
- $('main').className=(I===0?'start ':'')+(s.recap||s.final?'end':'');
+ $('main').className=(I===0?'start ':'')+(s.recap||s.final?'end':'');refit();
  $('again').hidden=true;$('back').disabled=I===0;opts(null);$('recap').innerHTML='';
  if(s.final)return final();
  if(s.recap){clear();$('recap').innerHTML=s.recap;say(s.say);nextBtn(s.next,()=>go(I+1));picker();return}
@@ -558,7 +573,7 @@ function tap(id){
 }
 function stampIt(t){const s=$('stamp');s.textContent=t;s.className='';s.getBoundingClientRect();s.className='on';const st=$('stage');st.className='';st.getBoundingClientRect();st.className='bad quake'}
 function shakeCar(id){const g=$('c'+id);if(!g)return;g.classList.remove('shake');g.getBoundingClientRect();g.classList.add('shake')}
-function done(h){if(!firstWrong[I])scored[I]=1;$('stamp').className='';$('stage').className='';say(h,'good');$('main').classList.remove('asking');nextBtn(STEPS[I].next||'Next',()=>go(I+1))}
+function done(h){$('main').classList.remove('asking');if(!firstWrong[I])scored[I]=1;$('stamp').className='';$('stage').className='';say(h,'good');$('main').classList.remove('asking');nextBtn(STEPS[I].next||'Next',()=>go(I+1))}
 async function answer(o){
  if(busy)return;busy=1;opts(null);picks();$('stamp').className='';nextBtn('Watch…',null);
  lastPlay=o;
@@ -587,6 +602,7 @@ function final(){
 $('top').onclick=()=>{firstWrong={};scored={};go(0)};
 $('back').onclick=()=>go(I-1);
 go(0);fit();
+addEventListener('resize',refit);try{if(window.frameElement)parent.addEventListener('resize',refit)}catch(e){}
 }
 </script>
 <!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->

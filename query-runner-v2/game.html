@@ -216,7 +216,7 @@ function stat(){
  s+=room(2350,1,300,'Algebrizer',R(2218,fy(1)+104,264,176,'#fff',6,` stroke="${INK}" stroke-width="2"`)+T(2350,fy(1)+305,'looks up every name',17,SOFT,600));
  let sc='';for(let i=0;i<12;i++)sc+=R(2872+(i%4)*27,fy(1)+156+Math.floor(i/4)*28,18,22,'#fff',2,` stroke="${INK}" stroke-width="1.5"`);
  s+=room(2850,1,300,'Query Optimizer',R(2712,fy(1)+108,132,172,'#fff',6,` stroke="${INK}" stroke-width="2"`)+R(2856,fy(1)+108,132,172,'#fff',6,` stroke="${INK}" stroke-width="2"`)+T(2778,fy(1)+136,'Seek',20,INK)+T(2922,fy(1)+136,'Scan',20,INK)+pg(2748,fy(1)+160)+pg(2782,fy(1)+160)+sc+T(2922,fy(1)+262,'120 pages',16,INK,600)+T(2850,fy(1)+308,'picks a cheap plan',17,SOFT,600));
- s+=room(3350,1,300,'Executor',`<circle cx="3292" cy="${fy(1)+188}" r="44" fill="none" stroke="#8d979c" stroke-width="16" stroke-dasharray="10 8"/><circle cx="3292" cy="${fy(1)+188}" r="26" fill="#aeb9bd"/><circle cx="3384" cy="${fy(1)+150}" r="28" fill="none" stroke="#8d979c" stroke-width="12" stroke-dasharray="8 7"/><circle cx="3384" cy="${fy(1)+150}" r="15" fill="#aeb9bd"/>`+T(3350,fy(1)+300,'runs the plan, step by step',17,SOFT,600));
+ s+=room(3350,1,300,'Executor',T(3350,fy(1)+306,'runs the plan, step by step',17,SOFT,600));
  let lv='';for(const [p,k,x] of LEAVES)lv+=L(`M4000 ${fy(2)+168}L${x+31} ${fy(2)+222}`,INK,2);
  s+=room(4000,2,300,'Access Methods',T(4000,fy(2)+120,'clustered index on SnackID',15,SOFT,600)+lv+R(3964,fy(2)+134,72,34,'#fff',4,` stroke="${INK}" stroke-width="2"`)+T(4000,fy(2)+157,'root',15,INK)+T(4000,fy(2)+306,'leaf pages hold the rows',16,SOFT,600));
  s+=R(4296,fy(2)+150,8,190,'#56636b')+R(4232,fy(2)+40,136,36,INK,6)+T(4300,fy(2)+65,'Scheduler',18,'#fff')+R(4280,fy(2)+84,40,66,INK,8);
@@ -279,6 +279,7 @@ function lockBoard(f2,now){let s='';const lk=S.lk,hi=S.lkHi!=null?LK4[S.lkHi][1]
  return s}
 // other users' queries walking about: the server is busy
 const AMB=[[0,-200,1000,.05,0],[0,-200,1000,.035,600],[0,-200,1000,.06,1300],[1,1050,3650,.07,900],[1,1050,3650,.045,2100],[1,1050,3650,.055,300],[1,1050,3650,.08,1700],[1,1050,3650,.04,2900],[2,3700,6200,.06,400],[2,3700,6200,.045,1500],[2,3700,6200,.075,2600],[2,3700,6200,.05,3600]];
+const GEAR={a:0,t:0};
 function dyn(now){
  let s='';const f0=fy(0),f1=fy(1),f2=fy(2),f3=fy(3);
  // ambient life: other queries' packets on the far lane
@@ -298,6 +299,14 @@ function dyn(now){
  if(S.skip)for(const x of [1850,2350,2850])s+=R(x-150,f1+92,300,TY-92,'#e9def0',6,' opacity=".78"')+`<g transform="rotate(-8 ${x} ${f1+214})">${R(x-86,f1+188,172,50,'#fff',6,` stroke="${XR}" stroke-width="5"`)+T(x,f1+224,'SKIPPED',28,XR)}</g>`;
  s+=T(2778,f1+262,S.seekTxt,16,INK,600);
  if(S.opt){const x=S.opt==='seek'?2712:2856;s+=R(x-3,f1+105,138,178,'none',8,` stroke="${OKG}" stroke-width="7"`)+chk(x+126,f1+110)}
+ // executor: gears that always turn (fast while it works) and the plan's steps, lit one at a time
+ {const dt=GEAR.t?Math.min(50,now-GEAR.t):0;GEAR.t=now;const busy=S.execOn||S.hi==='exec';if(!RM)GEAR.a=(GEAR.a+dt*(busy?.42:.05))%360;if(busy)DIRTY=true;
+  const a=GEAR.a.toFixed(1),b=(-GEAR.a*40/26+12).toFixed(1),gc=busy?'#56636b':'#8d979c';
+  s+=`<g transform="rotate(${a} 3290 ${f1+168})"><circle cx="3290" cy="${f1+168}" r="40" fill="none" stroke="${gc}" stroke-width="15" stroke-dasharray="9 7.6"/><circle cx="3290" cy="${f1+168}" r="25" fill="#aeb9bd"/>${L(`M3290 ${f1+150}V${f1+186}M3272 ${f1+168}H3308`,'#8d979c',5)}</g>`;
+  s+=`<g transform="rotate(${b} 3381 ${f1+134})"><circle cx="3381" cy="${f1+134}" r="26" fill="none" stroke="${gc}" stroke-width="11" stroke-dasharray="7 6.6"/><circle cx="3381" cy="${f1+134}" r="15" fill="#aeb9bd"/>${L(`M3381 ${f1+123}V${f1+145}M3370 ${f1+134}H3392`,'#8d979c',4)}</g>`;
+  if(S.execOn&&!RM)s+=L(`M3428 ${f1+160}l18 -8M3430 ${f1+178}h22M3428 ${f1+196}l18 8`,INK,3,' opacity=".5"');
+  if(S.exec){const e=S.exec;e.steps.forEach((t,k)=>{const y=f1+226+k*30,on=k===e.i,done=k<e.i||e.done;
+   s+=R(3212,y,276,26,on?HL:done?'#c9eed6':'#fff',5,` stroke="${on?INK:'#aeb9bd'}" stroke-width="${on?2.5:1.5}"`)+T(3222,y+18,t,14,INK,700,'start')+(done?T(3474,y+19,'✓',17,OKG,800):'')})}}
  // access methods: leaf pages with their key ranges
  for(const [p,k,x] of LEAVES){const on=S.leafPick===p;s+=R(x,f2+222,62,46,on?'#c9eed6':'#fff',4,` stroke="${on?OKG:INK}" stroke-width="${on?4:2}"`)+T(x+31,f2+241,p,13,INK,700)+T(x+31,f2+259,k,12,SOFT,700)}
  // scheduler light, runnable queue
@@ -352,7 +361,7 @@ const txt=t=>t.map(x=>x[0]).join(' ').replace(' ;',';');
 const pageSet=(o)=>Object.assign({root:{st:'in',lab:'root'},p314:{st:'empty',lab:'1:314'}},o||{});
 function base(){return {floor:0,cam:{x:0,y:0,z:1,follow:true},r:{x:200,y:ty(0),ph:0,run:false,mood:'ok',tag:'SELECT',tc:SB,rot:0,a:1,sq:0,air:0,carry:null,tds:false},
  amb:true,plans:{},slot:null,wiped:false,full:false,tok:[],bad:null,verdict:null,binds:[],lit:{},skip:false,seekTxt:'2 pages',opt:null,leafPick:null,signal:'off',q:[],locks:[],lockBtns:[],wall:0,s55:'off',s55a:1,
- pages:pageSet({root:{st:'empty',lab:'root'}}),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
+ pages:pageSet({root:{st:'empty',lab:'root'}}),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,exec:null,execOn:0,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
 // the state each time of day starts from, if you jump straight to it
 const AT={
  0:s=>s,
@@ -388,8 +397,8 @@ const CH=[
   say:`<b>Query Optimizer:</b> the last step. It picks the cheapest way to get your row. The two cards are two ways: <b>Seek</b> jumps straight to row 142 (2 pages), <b>Scan</b> reads the whole table (120 pages).<span class="hint">Tap the way it should pick.</span>`,focus:[2850,fy(1)+215,360],
   taps:[{box:[2712,fy(1)+108,132,172],t:'Seek: 2 pages',ok:1,why:`Right: an <b>index seek</b>. dbo.Snacks keeps its rows sorted by SnackID (its <b>clustered index</b>), so SQL Server can jump to 142 like finding a name in a phone book. The Optimizer guesses the cost of each way and picks a cheap one: good enough, not perfect, because trying every way would take longer than running the query.`},
    {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:0,st:'120 pages for 1 row',why:`A scan reads every page of the table to find one row: 120 pages instead of 2.`}]},
- {btn:'Save the plan, run to the Executor',anim:async()=>{S.opt='seek';S.lit.opt=1;const p=coin(2850,fy(1)+120,'plan saved',PU,-60,1100);S.plans.sel=1;await Promise.all([p,run(at(3350))]);stampRoom('Executor')},
-  say:`The new plan is saved on the plan cache shelf for next time. The <b>Executor</b> now follows it step by step: “seek SnackID 142”. That needs the data itself, which lives one floor down, in the Storage Engine.`},
+ {btn:'Save the plan, run to the Executor',anim:async()=>{S.opt='seek';S.lit.opt=1;const p=coin(2850,fy(1)+120,'plan saved',PU,-60,1100);S.plans.sel=1;await Promise.all([p,run(at(3350))]);stampRoom('Executor');await execRun(['1. seek SnackID 142','2. hand back Name'])},
+  say:`The new plan is saved on the plan cache shelf for next time. The <b>Executor</b> runs it: its gears spin and each step of the plan lights up in turn (see the list under the gears): <b>1.</b> seek SnackID 142, <b>2.</b> hand back Name. Both steps need the data itself, which lives one floor down, in the Storage Engine.`},
  {btn:'Drop to the Storage Engine',w:'Down the chute to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4000));stampRoom('Access Methods')},
   say:`<b>Access Methods.</b> Data is stored in 8 KB blocks called <b>pages</b>. The <b>root page</b> at the top points to the <b>leaf pages</b> below, which hold the rows. Each leaf shows its page number and the SnackIDs on it.<span class="hint">Tap the leaf page that holds SnackID 142.</span>`,focus:[4000,fy(2)+215,360],
   taps:()=>LEAVES.map(([p,k,x])=>({box:[x,fy(2)+222,62,46],t:`Page ${p}, keys ${k}`,ok:p==='1:314',st:'Wrong page',why:`Page ${p} holds SnackIDs ${k}. 142 is between 101 and 150.`,fx:()=>{S.leafPick=p},okWhy:`Right: page <code>1:314</code> (file 1, page 314). The root page knows which leaf holds which SnackIDs, so a seek reads just 2 pages: the root, then that leaf.`}))},
@@ -409,8 +418,8 @@ const CH=[
   say:`<b>Plan cache.</b> Look at the shelf: the card marked 9:00 is the plan SQL Server made for this exact text a minute ago.<span class="hint">Tap what you do.</span>`,
   taps:[{chip:[1458,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Same text: reuse the 9:00 plan',ok:1,why:`Right: a <b>plan cache hit</b>. SQL Server reuses the plan, so the Parser, the Algebrizer and the Optimizer have nothing to do. That saves CPU.`},
    {chip:[1300,fy(1)+120],t:'Make a new plan anyway',ok:0,st:'Wasted CPU',why:`Making a plan costs CPU every time, and reusing one for the same text is the whole point of the plan cache. (SQL Server does make a new plan sometimes, for example after a table’s data has changed a lot, but not here.)`}]},
- {btn:'Take the express lane',key:1,w:'Express lane: straight past the three plan-making rooms…',anim:async()=>{S.skip=true;await run(3700,2);await fall(2);await run(at(5100),1.5);stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
-  say:`Three rooms skipped! Down at the <b>Buffer Manager</b>, the root page is on the shelf: <b>1 logical read</b>. Now leaf page <code>1:314</code>: look at its slot on the shelf.<span class="hint">Tap what you do.</span>`,
+ {btn:'Take the express lane',key:1,w:'Express lane: straight past the three plan-making rooms…',anim:async()=>{S.skip=true;S.exec={steps:['1. seek SnackID 142','2. hand back Name'],i:-1};S.execOn=1;await run(at(3350),2);stampRoom('Executor');S.exec.i=0;SFX.tick(1);await wait(350);S.exec.i=1;SFX.tick(1);await wait(350);S.exec.i=2;S.exec.done=1;S.execOn=0;await run(3700,2);await fall(2);await run(at(5100),1.5);stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
+  say:`Three rooms skipped! Only the <b>Executor</b> worked: it ran the reused plan (its ticks). Down at the <b>Buffer Manager</b>, the root page is on the shelf: <b>1 logical read</b>. Now leaf page <code>1:314</code>: look at its slot on the shelf.<span class="hint">Tap what you do.</span>`,
   taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s on the shelf',ok:1,why:`Right. Page 1:314 has stayed on the shelf since 9:00, so there’s no trip to disk and no <code>PAGEIOLATCH_SH</code> wait.`},
    {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop to the disk again',ok:0,st:'It’s right there',why:`Page 1:314 is right there on the shelf, since 9:00. Going to disk would be slow for nothing.`}]},
  {btn:'Watch the jump',key:1,anim:async()=>{await camBack(500);await readPage('p314',2);S.glow=null;await run(5270);S.r.mood='happy';await jump(5450);S.r.mood='ok'},
@@ -432,7 +441,7 @@ const CH=[
  {btn:'Run to the Optimizer',w:'The Optimizer picks a way to do it…',anim:async()=>{await run(at(2850));stampRoom('Query Optimizer');await wait(500);S.opt='seek';SFX.right();await coin(2778,fy(1)+250,'seek row 142',OKG,-40,1100);S.lit.opt=1;await wait(400);
    const p=coin(2850,fy(1)+120,'plan saved',PU,-60,1200);S.plans.upd=1;await p},
   say:`<b>Query Optimizer.</b> It looked at two ways to find the row: <b>Seek</b> (jump straight to row 142, about 2 pages) or <b>Scan</b> (read all 120 pages). It picked the seek (green outline), same as at 9:00. The difference: this plan has a second step, <b>change the Price</b> once the row is found. The finished plan is put on the plan cache shelf (the card marked 9:05), so next time the same UPDATE text can skip these three rooms.`},
- {btn:'Run to the Executor',w:'The Executor starts following the plan…',anim:async()=>{await run(at(3350));stampRoom('Executor');await coin(3350,fy(1)+150,'1. find row 142',INK,-30,1300);await coin(3350,fy(1)+150,'2. set Price = 25',PU,-30,1300)},
+ {btn:'Run to the Executor',w:'The Executor starts following the plan…',anim:async()=>{await run(at(3350));stampRoom('Executor');await execRun(['1. find row 142','2. set Price = 25'],1300)},
   say:`<b>Executor.</b> It follows the plan in order: <b>1.</b> find row 142, <b>2.</b> change its Price to 25. Both steps need the data itself, which lives one floor down, in the <b>Storage Engine</b>. But before anything is changed, SQL Server must make sure nobody else changes the same data at the same moment. That’s the job of the next room.`},
  {btn:'Drop to the Lock Manager',w:'Down the chute to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4600));stampRoom('Lock Manager');S.lk=[null,null,null,null];await camTo(4600,fy(2),700)},
   say:`<b>Lock Manager.</b> A <b>lock</b> is a “reserved” sign. The top of the room shows <b>what you are about to change</b>: the table <code>dbo.Snacks</code>, inside it page <code>1:314</code>, and inside that page row <code>142</code>. The bottom shows <b>4 empty spots</b>: the 4 locks your UPDATE takes, in the order it takes them. Locks always go from the <b>biggest thing to the smallest</b>: table, then page, then row. Press the button below to take lock 1.`,focus:[4600,fy(2)+215,340],keep:1},
@@ -489,7 +498,7 @@ const CH=[
   say:`<b>Query Optimizer.</b> There’s no WHERE clause, so you want every row in the table. Seek or scan?<span class="hint">Tap the way it should pick.</span>`,
   taps:[{box:[2712,fy(1)+108,132,172],t:'Seek every row',ok:0,st:'12,000 reads',why:`A seek per row means reading the root page and a leaf page for each of the 6,000 rows: about 12,000 reads instead of 120.`},
    {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:1,why:`Right. Every row means every page, so reading all 120 pages once (a <b>scan</b>) is cheapest. Seeks win when you want just a few rows.`}]},
- {btn:'Start the scan',w:'Scanning: watch the page count…',anim:async()=>{S.opt='scan';S.lit.opt=1;S.plans.scan=1;await run(at(3350));stampRoom('Executor');await run(3700,1.2);await fall(2);stampRoom('Access Methods');S.signal='green';await run(4300,.7,t=>S.lr=Math.round(40*t));S.signal='red';S.r.mood='wow'},
+ {btn:'Start the scan',w:'Scanning: watch the page count…',anim:async()=>{S.opt='scan';S.lit.opt=1;S.plans.scan=1;await run(at(3350));stampRoom('Executor');await execRun(['1. scan every page','2. hand back every row']);await run(3700,1.2);await fall(2);stampRoom('Access Methods');S.signal='green';await run(4300,.7,t=>S.lr=Math.round(40*t));S.signal='red';S.r.mood='wow'},
   say:`<b>Scheduler.</b> You’ve read 40 pages, and the traffic light above you just turned <b>red</b>. Why? Many queries share the same CPU, so the Scheduler (one per CPU core) makes them take turns. Each query gets a short turn on the CPU, <b>4 milliseconds</b>, called a <b>quantum</b>. Your 4 ms are used up, so now it’s someone else’s turn. Queries waiting for their next turn sit on the <b>bench</b> under the light: the <b>runnable queue</b>.<span class="hint">Tap what you do now.</span>`,focus:[4440,fy(2)+215,520],
   taps:[{chip:[4600,fy(2)+205],tgt:[4310,fy(2)+250,140,12],t:'Onto the bench: the runnable queue',ok:1,why:`Right. Queries take turns: when its 4 ms are up, a query steps aside to the back of the <b>runnable queue</b> (the bench) and waits for its next turn.`},
    {chip:[4600,fy(2)+290],t:'Keep running: I’m busy',ok:0,st:'Hogging the CPU',why:`If nobody stepped aside, one long query would freeze all the others sharing that CPU. When your 4 ms are up, you step aside.`}]},
@@ -623,6 +632,8 @@ async function diskTrip(){
  for(const [k,t,v] of [['root','root',null],['p314','1:314','20']]){const o={x:S.r.x,y:S.r.y-130,t,c:INK,a:1};S.coins.push(o);const [x,y]=slotXY(k);await fly(o,x+13,y+17,900);S.coins.splice(S.coins.indexOf(o),1);S.pages[k]=v?{st:'in',lab:t,v}:{st:'in',lab:t}}
  await readPage('root',1);await readPage('p314',2);S.glow=null;await wait(800);await camBack();
 }
+// the Executor: gears spin up and each step of the plan lights up in turn
+async function execRun(steps,ms=800){S.exec={steps,i:-1};S.execOn=1;await wait(300);for(let k=0;k<steps.length;k++){S.exec.i=k;SFX.tick(1);await wait(ms)}S.exec.i=steps.length;S.exec.done=1;SFX.ding();await wait(350);S.execOn=0}
 async function logFlush(){
  await camTo(5720,fy(2),700);await wait(400);
  const os=S.logRecs.map((l,i)=>({x:5642+i*114,y:fy(2)+170,t:l.who==='you'?'you':'61',c:PU,f:'#e6d5f2',a:1}));S.logRecs=[];os.forEach(o=>S.coins.push(o));
@@ -840,7 +851,7 @@ function clearTaps(){TAPS=[];$('taps').innerHTML=''}
 function picks(){$('pick').innerHTML=CH.map((v,i)=>`<button data-c="${i}" class="${i===CI?'now':done.has(i)?'done':''}" aria-current="${i===CI}">${v.t}<small>${v.name}</small></button>`).join('');
  $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>{endTour(false);startCh(+b.dataset.c,false)})}
 function setup(s,c){const v=CH[c];Object.assign(s,{floor:0,cam:{x:0,y:0,z:1,follow:true},tok:v.tok,binds:clone(v.binds),screen:v.screen.slice(),lr:0,pr:0,waits:[],lit:{},skip:false,opt:null,leafPick:null,glow:null,allGlow:false,slot:null,verdict:null,bad:null,wait:null,flag:null,coins:[],fade:0,dark:0,signal:'off',
- seekTxt:c===4?'12,000 reads':'2 pages',lk:null,lkHi:null,tokHi:null,mdfHi:0,diskNote:0,focused:null});Object.assign(s.r,{x:200,y:ty(0),run:false,mood:'ok',tag:v.tag,tc:v.tc,a:1,sq:0,air:0,carry:null,tds:false});
+ seekTxt:c===4?'12,000 reads':'2 pages',lk:null,lkHi:null,tokHi:null,mdfHi:0,diskNote:0,focused:null,exec:null,execOn:0});Object.assign(s.r,{x:200,y:ty(0),run:false,mood:'ok',tag:v.tag,tc:v.tc,a:1,sq:0,air:0,carry:null,tds:false});
  if(c===4)Object.assign(s,{pages:Object.assign(s.pages,{root:{st:'in',lab:'root'}}),q:[{x:4330,a:1},{x:4395,a:1}],locks:[{m:'X',t:'row 142',who:'55',c:XR}],wall:1,s55:'sleep',s55a:1,full:true,wiped:false});
  if(c===3)Object.assign(s,{wiped:false});return s}
 function startCh(c,carry){const prev=CI;cancel();clearTaps();CI=c;

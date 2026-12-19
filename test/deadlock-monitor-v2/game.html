@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadlocks: ride the circle</title>
+<meta name="claude:search" content="A phone-first SQL Server deadlock game seen from the driver's seat. Each car is a session, each square of road is a locked row. Jump from car to car following who waits for whom until you come back to where you started: that's the circle, a deadlock. Then, as the Deadlock Monitor, tow one car and see error 1205. Flat illustration.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{height:var(--h,100dvh);max-width:620px;margin:auto;padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px}
+button{font:700 18px/1.1 "Schibsted Grotesk",system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #1d5bb8;outline-offset:2px}button[hidden]{display:none}button:disabled{opacity:.35;cursor:default}
+#top{display:flex;align-items:center;gap:8px;flex:none}
+#top h1{flex:1;margin:0;font-size:16px;line-height:1.15}#top h1 small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+#top button{min-height:44px;padding:0 12px;font-size:15px;border-width:1.5px}
+#say{flex:none;margin:0;background:#ffe27a;color:#141210;border-radius:12px;padding:10px 14px;font-size:19px;line-height:1.3;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.in{animation:pop .45s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop{0%{transform:scale(.94)}50%{transform:scale(1.02)}100%{transform:none}}
+#stage{position:relative;flex:1 1 0;min-height:180px;border-radius:14px;overflow:hidden;background:#1d1f24}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+#stage .mono{font-family:ui-monospace,Menlo,monospace}
+#view{transition:transform .55s ease-in,opacity .55s ease-in;transform-origin:180px 140px}
+#view.out{transform:scale(2.4);opacity:0}#view.pre{transform:scale(.82);opacity:0;transition:none}
+.tapme{cursor:pointer}.tapme .ring{animation:ring 1.2s infinite}@keyframes ring{50%{opacity:.25}}
+.mcar{transition:transform ease-in-out,opacity .5s}.mcar.gone{opacity:0}
+.shake{animation:shake .1s 6 alternate}@keyframes shake{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+#stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-5deg);background:#fff;color:#b3261a;border:5px solid #b3261a;outline:4px solid #fff;border-radius:10px;padding:6px 16px;font-weight:700;font-size:clamp(26px,8vw,44px);text-transform:uppercase;white-space:nowrap;display:none;pointer-events:none}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}#stamp.ok{color:#1b5e3b;border-color:#1b5e3b}#stamp.y{color:#141210;border-color:#141210;background:#ffe27a}
+@keyframes slam{from{opacity:0;transform:translate(-50%,-50%) rotate(8deg) scale(2.5)}}
+#ping{position:absolute;left:10px;right:10px;top:10px;background:#fff;color:#141210;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:15px;line-height:1.3;transform:translateY(-140%);transition:transform .5s cubic-bezier(.3,1.3,.6,1)}
+#ping.on{transform:none}#ping b.e{color:#c8371e}#ping code{font:600 13px ui-monospace,Menlo,monospace}
+#recap{display:none;flex:1 1 0;overflow:auto;background:var(--panel);border-radius:14px;padding:16px;font-size:17px;line-height:1.4}
+#recap h2{margin:0 0 10px;font-size:22px}#recap p{margin:0 0 12px}#recap code{font:600 .88em ui-monospace,Menlo,monospace;background:light-dark(#f1eee8,#171513);padding:0 4px;border-radius:4px}
+.end #stage{display:none}.end #recap{display:block}
+#opts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}#opts[hidden]{display:none}#opts button{min-height:56px;font-size:20px}
+#bar{flex:none;display:flex;gap:8px}#bar button{min-height:56px}#next{flex:1;background:var(--ink);color:var(--bg);font-size:19px}#again{padding:0 12px;font-size:16px}
+#next.tap{background:none;color:var(--ink);border-style:dashed;opacity:1}
+.side main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto 1fr auto auto;column-gap:14px;max-width:none}
+.side #top,.side #say,.side #opts,.side #bar{grid-column:1}.side #stage,.side #recap{grid-column:2;grid-row:1/6}.side #say{font-size:16px}.side #opts{grid-row:4}.side #bar{grid-row:5}
+html.embed,.embed body{height:auto}
+</style>
+</head>
+<body>
+<main id="main">
+<div id="top"><button id="back" aria-label="Back">←</button><h1>Deadlocks: you’re the Deadlock Monitor<small>Round 1 · Find the circle</small></h1><button id="restart">Start over</button></div>
+<p id="say" aria-live="polite"></p>
+<div id="stage"><svg id="svg" role="img" aria-label="The view from the driver's seat of a car stuck in traffic, or a bird's-eye view of the junction"></svg><div id="ping" role="status"></div><div id="stamp" aria-hidden="true"></div></div>
+<section id="recap"></section>
+<section id="opts" hidden></section>
+<div id="bar"><button id="again" hidden>Watch again</button><button id="next">Next</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const R=(x,y,w,h,f,r=0,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`;
+const T=(x,y,s,f,t,o='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" ${o}>${t}</text>`;
+const C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const P=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
+const lock=(x,y,c,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-5 -1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="${c}" stroke-width="2.6"/>${R(-7.5,-1.5,15,11,c,2)}</g>`;
+const PACE=1;
+let RUN=0;const mkT=()=>{const id=++RUN;return async ms=>{await sleep(ms*PACE);if(id!==RUN)throw 'stop'}};const stop=()=>{RUN++};
+
+// ---------- who is who: each car is a session; the square under it is the row it has locked ----------
+const CAR={
+ 70:{col:'#d45c86',holds:null,wants:'A',ahead:52},
+ 52:{col:'#e7a52c',holds:'A',wants:'B',ahead:61},
+ 61:{col:'#1d5bb8',holds:'B',wants:'C',ahead:58},
+ 58:{col:'#7b3fa0',holds:'C',wants:'D',ahead:73},
+ 73:{col:'#2f9e8f',holds:'D',wants:'A',ahead:52}};
+const LOOP=[52,61,58,73];
+
+// ---------- the view from the driver's seat ----------
+// content lives in a 360 x 560 box; the edges are drawn big so any screen shape is filled
+function fpp(id,o={}){
+ BOX=[180,165,360,330];
+ const c=CAR[id],aid=o.ahead??c.ahead,a=CAR[aid];
+ let s='';
+ s+=R(-700,-700,1760,820,'#9fd3f0');
+ s+=[[-200,70,70],[-120,86,40],[-70,62,60],[0,90,50],[60,72,40],[110,84,30],[230,76,46],[286,90,40],[330,64,60],[400,80,70],[480,92,60]].map(([x,y,w])=>R(x,y,w,122-y,'#7fb0d1')).join('');
+ s+=R(-700,120,1760,1100,'#8fbf73');
+ s+=P('M158 120H202L640 560H-280Z','#5d616b');
+ for(let k=0;k<6;k++){const y1=124+k*k*5+k*6,y2=y1+4+k*3,w1=1+k*.8,w2=w1+1;s+=P(`M${180-w1} ${y1}H${180+w1}L${180+w2} ${y2}H${180-w2}Z`,'#e9e6df')}
+ if(a){
+  s+=`<g id="ahead" class="${o.tap?'tapme':''}" style="transition:transform ${(o.farMs||0)*PACE}ms ease-in-out;transform-origin:180px 140px">`;
+  s+=P('M110 150H250L274 200H86Z',a.col,'opacity=".6"');
+  s+=T(168,193,17,'#fff','ROW '+a.holds,'letter-spacing="2"')+lock(222,187,'#fff',1.05);
+  s+=R(120,150,24,18,'#1f272d',5)+R(216,150,24,18,'#1f272d',5);
+  s+=R(113,88,134,70,a.col,18)+R(131,95,98,31,'#cfe3ee',9)+C(180,113,11,'#3b2a20')+R(170,121,20,6,'#3b2a20',3);
+  s+=R(117,129,26,12,'#c8371e',5)+R(217,129,26,12,'#c8371e',5)+R(151,131,58,23,'#fff',4)+T(180,149,19,'#141210',aid);
+  if(o.tap)s+=`<rect class="ring" x="102" y="80" width="156" height="126" rx="22" fill="none" stroke="#ffe27a" stroke-width="5"/>`;
+  s+='</g>';
+ }
+ // the windscreen frame, mirror and dashboard of the car you are in
+ s+=P('M-700 -700H1060V1300H-700Z M20 14Q180 -2 340 14L354 212H6Z','#2a2d33','fill-rule="evenodd"');
+  s+=P('M-700 214Q180 194 1060 214V1300H-700Z','#33363d')+P('M-700 214Q180 194 1060 214','none',`stroke="${c.col}" stroke-width="7"`);
+ // the dashboard screen: what SQL Server knows about this session
+ const rows=o.screen||[['SESSION '+id,'#9aa4c4',13],[c.holds?'Locked: row '+c.holds:'Locked: nothing yet','#fff',17],['Needs: row '+c.wants,'#ffe27a',17],['blocking_session_id = '+c.ahead,'#ff9a85',13,'mono']];
+ s+=R(66,222,228,98,'#0c1222',12,`stroke="${c.col}" stroke-width="3"`)+rows.map(([t,f,z,m],i)=>T(180,243+i*23,z,f,t,m?'class="mono"':'')).join('');
+ s+=`<circle cx="180" cy="440" r="112" fill="none" stroke="#141518" stroke-width="26"/>`;
+ s+=`<ellipse cx="44" cy="340" rx="22" ry="28" fill="#c98f5f"/><ellipse cx="316" cy="340" rx="22" ry="28" fill="#c98f5f"/>`;
+ // what the driver says
+ if(o.bubble){const L=o.bubble,h=14+L.length*20;s+=`<g>${R(24,14,312,h,'#fff',14)}${P(`M58 ${13+h}L50 ${30+h}L84 ${13+h}Z`,'#fff')}${L.map((l,i)=>T(180,34+i*20,16,'#141210',l)).join('')}</g>`}
+ return s;
+}
+
+// ---------- the bird's-eye view: the junction, from the Monitor's tower ----------
+const SQ={A:[130,215],B:[230,215],C:[230,315],D:[130,315]};
+const SPOT={70:{x:130,y:98,r:90,from:[130,-140]},52:{x:130,y:215,r:0,from:[-140,215]},61:{x:230,y:215,r:90,from:[230,-140]},58:{x:230,y:315,r:180,from:[500,315]},73:{x:130,y:315,r:-90,from:[130,700]}};
+let M={};   // cars on the map: id -> {x,y,r,holds,wants}
+function mapBase(){
+ BOX=[180,225,360,340];
+ let s=R(-700,-700,1760,1900,'#8fbf73')+[[30,60],[320,80],[40,430],[330,470],[300,30],[20,500]].map(([x,y])=>C(x,y,12,'#7aab60')).join('');
+ s+=R(80,-700,200,1900,'#5d616b')+R(-700,165,1760,200,'#5d616b')+R(80,165,200,200,'#6c707a');
+ s+=P('M180 -700V160M180 370V1200M-700 265H76M284 265H1060','none','stroke="#e9e6df" stroke-width="4" stroke-dasharray="18 14"');
+ for(const [k,[x,y]] of Object.entries(SQ))s+=`<rect x="${x-48}" y="${y-48}" width="96" height="96" rx="6" fill="none" stroke="#8a8e97" stroke-width="2.5"/>`+T(x+34,y+42,18,'#a3a7b0',k);
+ return s+'<g id="tints"></g><g id="trace"></g><g id="arrows"></g><g id="cars"></g><g id="tow" style="transform:translate(-500px,-500px)"></g>';
+}
+function mcar(id){const c=CAR[id];return `<g class="mcar" id="m${id}" data-id="${id}"><g class="mr">${R(-36,-25,14,8,'#1f272d',3)+R(22,-25,14,8,'#1f272d',3)+R(-36,17,14,8,'#1f272d',3)+R(22,17,14,8,'#1f272d',3)}${R(-38,-22,76,44,c.col,12)}${R(14,-17,12,34,'#cfe3ee',4)}${R(-32,-15,8,30,'#cfe3ee',3)}</g><circle class="pick" r="44" fill="none" stroke="#ffe27a" stroke-width="5" stroke-dasharray="9 7" opacity="0"/>${T(0,7,20,'#fff',id,'stroke="rgba(0,0,0,.35)" stroke-width="3" paint-order="stroke"')}</g>`}
+function placeCar(id,x,y,r,ms=0){const g=$('m'+id);if(!g)return;g.style.transitionDuration=ms*PACE+'ms';g.style.transform=`translate(${x}px,${y}px)`;g.querySelector('.mr').style.transition=`transform ${ms*PACE}ms`;g.querySelector('.mr').style.transform=`rotate(${r}deg)`;Object.assign(M[id],{x,y,r})}
+function holder(sq,not){return Object.keys(M).map(Number).find(i=>i!==not&&M[i].holds===sq)}
+function links(hot=[]){
+ let a='',t='';
+ for(const [k,m] of Object.entries(M)){
+  if(m.holds){const [x,y]=SQ[m.holds];t+=R(x-46,y-46,92,92,CAR[k].col,5,'opacity=".42"')+lock(x+30,y-30,'#fff',1.1)}
+  const h=m.wants&&holder(m.wants,+k);if(!h||m.moving)continue;const n=M[h];
+  const dx=n.x-m.x,dy=n.y-m.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,px=-uy*10,py=ux*10;
+  const x1=m.x+ux*30+px,y1=m.y+uy*30+py,x2=n.x-ux*34+px,y2=n.y-uy*34+py,on=hot.includes(+k);
+  a+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${on?'#ffe27a':'#c8371e'}" stroke-width="${on?8:6}" stroke-linecap="round" marker-end="url(#${on?'hh':'ah'})"/>`;
+ }
+ $('arrows').innerHTML=a;$('tints').innerHTML=t;
+}
+function mapScene(ids=[70,...LOOP]){
+ M={};setView(mapBase());
+ $('cars').innerHTML=ids.map(mcar).join('');
+ ids.forEach(id=>{const p=SPOT[id];M[id]={holds:CAR[id].holds,wants:CAR[id].wants};placeCar(id,p.x,p.y,p.r)});
+ links();
+}
+const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c8371e"/></marker><marker id="hh" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffe27a"/></marker></defs>`;
+function setView(inner){svg.innerHTML=defs+`<g id="view">${inner}</g>`;fit()}
+// each view says which box of its drawing must show (centre x, centre y, width, height); the rest is extra edge
+let BOX=[180,225,360,340];
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const [cx,cy,bw,bh]=BOX,k=Math.min(b.width/bw,b.height/bh),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`)};
+new ResizeObserver(fit).observe($('stage'));
+// the tow truck backs up to a car and pulls it out the way it came
+async function tow(id,t){
+ const m=M[id],p=SPOT[id],a=p.r*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),g=$('tow');
+ g.innerHTML=`<g style="transform:rotate(${p.r+180}deg)">${R(-30,-20,60,40,'#f2b632',8)}${R(6,-15,18,30,'#cfe3ee',4)}${R(-28,-4,30,8,'#8a5200',3)}<path d="M-30 0H-46" stroke="#1f272d" stroke-width="4"/></g>`;
+ const far=[p.from[0]-ux*200,p.from[1]-uy*200],rear=[m.x-ux*76,m.y-uy*76];
+ g.style.transition='none';g.style.transform=`translate(${far[0]}px,${far[1]}px)`;g.getBoundingClientRect();
+ g.style.transition=`transform ${1200*PACE}ms ease-out`;g.style.transform=`translate(${rear[0]}px,${rear[1]}px)`;await t(1300);
+ m.holds=null;m.wants=null;m.moving=1;links();
+ const end=[p.from[0]-ux*20,p.from[1]-uy*20];g.style.transition=`transform ${1500*PACE}ms ease-in`;g.style.transform=`translate(${end[0]-ux*76}px,${end[1]-uy*76}px)`;
+ placeCar(id,end[0],end[1],p.r,1500);await t(1500);$('m'+id).classList.add('gone');delete M[id];links();
+}
+// once a car's row is free it drives in, finishes, and leaves; repeat until nobody can move
+async function drain(t){
+ for(let n=0;n<8;n++){
+  const id=Object.keys(M).map(Number).find(i=>M[i].wants&&!holder(M[i].wants,i));if(!id)return;
+  const m=M[id],[x,y]=SQ[m.wants];m.holds2=m.wants;m.wants=null;links();placeCar(id,x,y,m.r,800);await t(850);
+  m.holds=null;links();const a=m.r*Math.PI/180;placeCar(id,x+Math.cos(a)*90,y+Math.sin(a)*90,m.r,700);$('m'+id).classList.add('gone');delete M[id];await t(450);
+ }
+}
+
+// ---------- jumping from one car to the next ----------
+async function jump(fn){const v=$('view');if(v){v.classList.add('out');await sleep(560*Math.max(PACE,.2))}fn();const n=$('view');n.classList.add('pre');n.getBoundingClientRect();n.classList.remove('pre')}
+function stamp(t,k=''){const s=$('stamp');s.textContent=t;s.className='';s.getBoundingClientRect();s.className='on '+k;if(k){const r=RUN;setTimeout(()=>{if(s.textContent===t)s.className=''},1500)}}
+const ping=h=>{const p=$('ping');if(!h)return p.className='';p.innerHTML=h;p.getBoundingClientRect();p.className='on'};
+
+// ---------- the steps ----------
+let VICTIM=58;
+const ride=(id,say,bubble)=>({say,scene:()=>setView(fpp(id,{bubble,tap:1})),jump:CAR[id].ahead,btn:`Jump into car ${CAR[id].ahead} →`});
+const STEPS=[
+{say:`A <b>deadlock</b>: sessions waiting for each other <b>in a circle</b>. Nobody can ever move.`,scene:()=>{mapScene();links(LOOP)},btn:'Next'},
+{say:`Inside SQL Server, the <b>Deadlock Monitor</b> finds the circle and stops one session. Today, that’s <b>you</b>.`,scene:()=>{mapScene();links(LOOP)},btn:'Next'},
+{say:`Each car is a <b>session</b>. The square under it is a <b>row</b> it has <b>locked</b> 🔒. Let’s get in a stuck car.`,scene:()=>mapScene(),btn:'Get in car 70 →',jump:70},
+ride(70,`You’re in <b>session 70</b>. Your screen says who you wait for. Tap the car ahead.`,['Ugh! Car 52 is sitting on row A,','and I need row A.']),
+ride(52,`Now you’re in <b>session 52</b>. Who is <b>it</b> waiting for?`,['I locked row A. Now I need row B,','but car 61 is on it.']),
+ride(61,`<b>Session 61.</b> Keep following.`,['I locked row B. I need row C.','Car 58 has it.']),
+ride(58,`<b>Session 58.</b> Keep going.`,['I locked row C. I need row D.','Car 73 has it.']),
+{say:`<b>Session 73.</b> One more jump. Where will you end up?`,scene:()=>setView(fpp(73,{bubble:['I locked row D. I need row A.','Car 52 has it.'],tap:1})),btn:'Jump into car 52 →',
+ async watch(t){await jump(()=>setView(fpp(52,{bubble:['I locked row A. Now I need row B,','but car 61 is on it.']})));await t(900);stamp('Been here!','y');await t(1500);$('stamp').className='';
+  await jump(()=>mapScene());await t(500);
+  const path=[[70,52,'#ffffff'],[52,61],[61,58],[58,73],[73,52]];
+  for(const [f,to,col] of path){const a=SPOT[f],b=SPOT[to];$('trace').insertAdjacentHTML('beforeend',`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="${col||'#ffe27a'}" stroke-width="14" stroke-linecap="round" opacity=".85" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="transition:stroke-dashoffset ${700*PACE}ms linear"/>`);const p=$('trace').lastChild;p.getBoundingClientRect();p.style.strokeDashoffset='0';await t(800)}
+  links(LOOP);stamp('A circle!','ok');await t(1600)},
+ after:`52 → 61 → 58 → 73 → back to <b>52</b>. A circle of waiting: a <b>deadlock</b>.`},
+{say:`You started in car 70. <b>Is car 70 in the circle?</b>`,scene:()=>{mapScene();links(LOOP)},
+ ask:[{t:'Yes',stamp:'Not in it',say:`No! The arrows never come back to 70. It’s only stuck <b>behind</b> the circle.`},
+      {t:'No',ok:1,say:`Right! Nobody in the circle waits for 70. It’s only stuck <b>behind</b> the circle.`}]},
+{say:`You’re the <b>Deadlock Monitor</b>. <b>Tap one car</b> to tow it away.`,scene:()=>{mapScene();links(LOOP)},tapCars:true},
+{say:'',scene:()=>{const v=CAR[VICTIM];setView(fpp(VICTIM,{bubble:['Hey! Why is my car','going backwards?!']}))},btn:'Watch',
+ sayFn:()=>`What happened to <b>car ${VICTIM}</b>? Sit in its seat and watch.`,
+ async watch(t){const v=CAR[VICTIM];await t(600);
+  setView(fpp(VICTIM,{farMs:2200,screen:[['SESSION '+VICTIM,'#9aa4c4',13],['Undoing your changes…','#ff9a85',16],['row '+v.holds+' unlocked','#fff',16],['ROLLBACK','#ff9a85',12.5,'mono']],bubble:['Hey! Why is my car','going backwards?!']}));
+  await t(80);$('ahead').style.transform='translateY(-30px) scale(.5)';await t(2400);
+  ping(`<b class="e">Error 1205</b><br>Transaction (Process ID ${VICTIM}) was deadlocked … and has been chosen as the <b>deadlock victim</b>. <b>Rerun the transaction.</b>`);await t(2200)},
+ afterFn:()=>`Car ${VICTIM}’s whole trip was <b>undone</b>, and its app got <b>error 1205</b>: “try again”.`},
+{recap:`<h2>Round 1: Find the circle ✓</h2>
+<p>🔁 A <b>deadlock</b> is a circle: every session waits for the next one, all the way round. It never ends by itself.</p>
+<p>👣 To find it, follow “waiting for” until you <b>come back</b> to a car you’ve seen. Cars stuck <b>behind</b> the circle (like 70) aren’t in it, so towing them does nothing.</p>
+<p>🚛 The <b>Deadlock Monitor</b> picks one session in the circle, the <b>deadlock victim</b>. Its transaction is rolled back and its app gets <b>error 1205</b>.</p>
+<p>🖥️ In SQL Server, the car’s screen is <code>sys.dm_exec_requests</code>: <code>blocking_session_id</code> says who each session waits for.</p>
+<p style="color:var(--soft);font-size:15px">Our words: car, tow truck, junction. Real words: session, row, lock, deadlock, deadlock victim, error 1205. Simplified; built from Microsoft’s docs, not lab numbers yet.</p>`,
+ say:`<b>Round 1 done!</b> Next round: <b>who</b> should get towed?`,btn:'Play again'}
+];
+
+// ---------- playing ----------
+let I=0,busy=0;
+function say(h,c=''){const e=$('say');e.className=c;e.innerHTML=h;e.getBoundingClientRect();e.classList.add('in')}
+function nextBtn(label,fn,tap){const n=$('next');n.textContent=label;n.disabled=!fn;n.className=tap?'tap':'';n.onclick=fn}
+function go(i,viaJump){
+ stop();I=Math.max(0,Math.min(STEPS.length-1,i));const s=STEPS[I];busy=0;
+ $('main').className=s.recap?'end':'';$('opts').hidden=true;$('again').hidden=true;$('stamp').className='';ping('');$('back').disabled=I===0;
+ if(s.recap){$('recap').innerHTML=s.recap;say(s.say,'good');nextBtn(s.btn,()=>go(0));return refit()}
+ if(!viaJump)s.scene();
+ say(s.sayFn?s.sayFn():s.say);
+ if(s.watch){nextBtn(s.btn,()=>watch());const a=$('ahead');if(a)a.onclick=()=>{if(!busy)watch()}}
+ else if(s.ask){const o=$('opts');o.hidden=false;o.innerHTML='';s.ask.forEach(a=>{const b=document.createElement('button');b.textContent=a.t;b.onclick=()=>answer(a);o.append(b)});nextBtn('Pick an answer',null,1)}
+ else if(s.tapCars){LOOP.concat(70).forEach(id=>{const g=$('m'+id);g.classList.add('tapme');g.querySelector('.pick').setAttribute('opacity',1);g.onclick=()=>towPick(id)});nextBtn('Tap a car',null,1)}
+ else if(s.jump){nextBtn(s.btn,()=>hop());const a=$('ahead');if(a)a.onclick=()=>hop()}
+ else nextBtn(s.btn||'Next',()=>go(I+1));
+ refit();
+}
+async function hop(){if(busy)return;busy=1;const n=STEPS[I+1];await jump(()=>n.scene());go(I+1,1)}
+async function watch(){const s=STEPS[I];busy=1;nextBtn(s.btn,null);$('again').hidden=true;
+ try{await s.watch(mkT())}catch(e){if(e!=='stop')throw e;return}
+ busy=0;say(s.afterFn?s.afterFn():s.after);$('again').hidden=false;$('again').onclick=()=>{s.scene();$('stamp').className='';ping('');watch()};nextBtn('Next',()=>go(I+1))}
+function answer(a){$('opts').hidden=true;if(a.ok){stamp('Right!','ok');say(a.say,'good');nextBtn('Next',()=>go(I+1))}
+ else{stamp(a.stamp);$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),700);say(a.say,'bad');nextBtn('Try again',()=>go(I))}refit()}
+async function towPick(id){
+ if(busy)return;busy=1;document.querySelectorAll('.mcar').forEach(g=>{g.classList.remove('tapme');g.querySelector('.pick').setAttribute('opacity',0);g.onclick=null});nextBtn('Watch…',null);
+ const t=mkT();
+ try{
+  if(id===70){await tow(70,t);await t(400);links(LOOP);stamp('Still stuck');$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),700);
+   say(`Car 70 is gone, but the <b>circle is still there</b>! Tow a car that’s <b>in</b> the circle.`,'bad');busy=0;nextBtn('Try again',()=>go(I));return}
+  VICTIM=id;await tow(id,t);await t(300);await drain(t);stamp('Moving!','ok');
+  say(`Circle broken! Car ${id} was towed, so the car waiting for it could go, then the next one… <b>Everyone</b> drove on.`,'good');busy=0;nextBtn('Next',()=>go(I+1));
+ }catch(e){if(e!=='stop')throw e}
+}
+
+// ---------- fit the phone's screen (inside the arcade: the part below its top bar) ----------
+function screenH(){let h=innerHeight;try{const f=window.frameElement;if(f)h=parent.innerHeight-(f.getBoundingClientRect().top+parent.scrollY)-8}catch(e){}return Math.max(300,Math.round(h))}
+let q=0;function refit(){if(q)return;q=requestAnimationFrame(()=>{q=0;const h=screenH(),r=document.documentElement;r.style.setProperty('--h',h+'px');r.classList.toggle('side',h<=480&&innerWidth>=600);fit()})}
+addEventListener('resize',refit);try{if(window.frameElement)parent.addEventListener('resize',refit)}catch(e){}
+
+$('restart').onclick=()=>go(0);$('back').onclick=()=>go(I-1);
+go(0);
+}
+</script>
+<script>
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+</body>
+</html>

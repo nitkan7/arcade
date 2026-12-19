@@ -352,7 +352,7 @@ const txt=t=>t.map(x=>x[0]).join(' ').replace(' ;',';');
 const pageSet=(o)=>Object.assign({root:{st:'in',lab:'root'},p314:{st:'empty',lab:'1:314'}},o||{});
 function base(){return {floor:0,cam:{x:0,y:0,z:1,follow:true},r:{x:200,y:ty(0),ph:0,run:false,mood:'ok',tag:'SELECT',tc:SB,rot:0,a:1,sq:0,air:0,carry:null,tds:false},
  amb:true,plans:{},slot:null,wiped:false,full:false,tok:[],bad:null,verdict:null,binds:[],lit:{},skip:false,seekTxt:'2 pages',opt:null,leafPick:null,signal:'off',q:[],locks:[],lockBtns:[],wall:0,s55:'off',s55a:1,
- pages:pageSet(),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
+ pages:pageSet({root:{st:'empty',lab:'root'}}),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
 // the state each time of day starts from, if you jump straight to it
 const AT={
  0:s=>s,
@@ -363,7 +363,7 @@ const AT={
  4:s=>{AT[3](s);s.plans={sel:1,upd:1};s.full=true;s.pages={root:{st:'in',lab:'root'},p314:{st:'in',lab:'1:314',v:'25'},p312:{st:'in',lab:'1:312'}};s.ldf=[];s.mdf=null;s.s61=null;s.diff=0;s.ckpt=0;
   s.pass[3]={rooms:['Disk','Buffer Manager'],waits:[],err:'power cut at 9:06'};return s}
 };
-// the morning starts with only a few pages in memory: the root page, because another query just read it
+// the morning starts with nothing from dbo.Snacks in memory: 9:00 fetches the root page and the leaf page from disk
 const CH=[
 {t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = = 142;'],
  binds:[['dbo.Snacks','table',0],['Name','column',0],['SnackID','column, int',0]],
@@ -393,12 +393,12 @@ const CH=[
  {btn:'Drop to the Storage Engine',w:'Down the chute to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4000));stampRoom('Access Methods')},
   say:`<b>Access Methods.</b> Data is stored in 8 KB blocks called <b>pages</b>. The <b>root page</b> at the top points to the <b>leaf pages</b> below, which hold the rows. Each leaf shows its page number and the SnackIDs on it.<span class="hint">Tap the leaf page that holds SnackID 142.</span>`,focus:[4000,fy(2)+215,360],
   taps:()=>LEAVES.map(([p,k,x])=>({box:[x,fy(2)+222,62,46],t:`Page ${p}, keys ${k}`,ok:p==='1:314',st:'Wrong page',why:`Page ${p} holds SnackIDs ${k}. 142 is between 101 and 150.`,fx:()=>{S.leafPick=p},okWhy:`Right: page <code>1:314</code> (file 1, page 314). The root page knows which leaf holds which SnackIDs, so a seek reads just 2 pages: the root, then that leaf.`}))},
- {btn:'Run to the Buffer Manager',anim:async()=>{await run(at(5100));stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
-  say:`<b>Buffer Manager.</b> The shelf is the <b>buffer pool</b>: SQL Server’s memory for pages. Every page is read from here. The root page is on it (another query used it earlier): <b>1 logical read</b>, a read from memory. But the slot for leaf page <code>1:314</code> is empty (dashed red).<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s in memory',ok:0,st:'Empty shelf',why:`It isn’t: its slot on the shelf is empty. Jump now and there’d be no page to read.`},
-   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through the hatch: get it from disk',ok:1,why:`Right. The hatch leads down to the disk. A page that isn’t in memory has to be copied from the data file (.mdf) onto the shelf first, and your query waits while that happens.`}]},
+ {btn:'Run to the Buffer Manager',anim:async()=>{await run(at(5100));stampRoom('Buffer Manager');S.glow='root';await wait(700);S.glow='p314';await wait(700);S.glow=null;await camTo(5235,fy(2),700)},
+  say:`<b>Buffer Manager.</b> The shelf is the <b>buffer pool</b>: SQL Server’s memory for pages. Every page is read from here. This is the first query of the day, so the two pages your seek needs, the <b>root page</b> and leaf page <code>1:314</code>, aren’t in memory yet: both their slots on the shelf are empty (dashed red).<span class="hint">Tap what you do.</span>`,focus:[5180,fy(2)+215,520],
+  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: they’re in memory',ok:0,st:'Empty shelf',why:`They aren’t: both slots on the shelf are empty. Jump now and there’d be no pages to read.`},
+   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through the hatch: get them from disk',ok:1,why:`Right. The hatch leads down to the disk. A page that isn’t in memory has to be copied from the data file (.mdf) onto the shelf first, and your query waits while that happens.`}]},
  {btn:'Watch the trip to disk',key:1,w:'Down to the disk. Watch the wait bar…',anim:diskTrip,
-  say:`Page <code>1:314</code> is on the shelf now. Count: <b>2 logical reads</b> (root and leaf, both read from memory) and <b>1 physical read</b> (the leaf had to come from disk first). That wait for the disk is called <code>PAGEIOLATCH_SH</code>, and it was the slowest part of this query.`},
+  say:`The root page and page <code>1:314</code> are on the shelf now. Count: <b>2 physical reads</b> (both pages had to be copied from disk first) and <b>2 logical reads</b> (then both were read from memory: root, then leaf). That wait for the disk is called <code>PAGEIOLATCH_SH</code>, and it was the slowest part of this query.`,focus:[5100,fy(2)+215,380]},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
   say:()=>`<b>9:00 done.</b> The answer, <b>Mango chips</b>, went back to the app as TDS packets. Your passport got its first stamps.`+passMini(0)}]},
 
@@ -416,7 +416,7 @@ const CH=[
  {btn:'Watch the jump',key:1,anim:async()=>{await camBack(500);await readPage('p314',2);S.glow=null;await run(5270);S.r.mood='happy';await jump(5450);S.r.mood='ok'},
   say:`<b>2 logical reads, 0 physical reads</b> (nothing from disk). Same answer as at 9:00, with no plan to make and no disk.`},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
-  say:()=>`<b>9:01 done.</b> Same query, far less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 1 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
+  say:()=>`<b>9:01 done.</b> Same query, far less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 2 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
 
 {t:'9:05',name:'UPDATE',tag:'UPDATE',tc:PU,tok:UPD,screen:['UPDATE dbo.Snacks','SET Price = 25','WHERE SnackID = 142;'],binds:[['dbo.Snacks','table',0],['Price','column, int',0],['SnackID','column, int',0]],
  intro:`<b>9:05.</b> A new packet arrives. This one doesn’t just read data, it <b>changes</b> it: an <b>UPDATE</b> that sets snack 142’s price from 20 to 25 (see the app’s screen). We’ll go slowly. Changing data needs two rooms you haven’t used yet: the <b>Lock Manager</b> and the <b>Log Manager</b>. Look around too: the small grey envelopes walking about are <b>other users’ queries</b>. The server is busy.`,
@@ -617,10 +617,11 @@ function addWait(n,ms){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!
 async function diskTrip(){
  await camBack(500);S.glow=null;await run(5350);await fall(3);stampRoom('Disk');await run(5470);
  await waitBar('PAGEIOLATCH_SH',3600,5560,fy(3)+130,6);
- S.pr=1;await coin(5560,fy(3)+290,'1:314',INK,-40,700);S.r.carry='1:314';S.r.mood='happy';
+ S.pr=1;await coin(5530,fy(3)+290,'root',INK,-40,800);S.pr=2;await coin(5590,fy(3)+290,'1:314',INK,-40,800);S.r.carry='root + 1:314';S.r.mood='happy';
  await run(5455,.6);await climb(2);S.r.mood='ok';
- await camTo(5200,fy(2),800);const o={x:S.r.x,y:S.r.y-130,t:'1:314',c:INK,a:1};S.r.carry=null;S.coins.push(o);const [x,y]=slotXY('p314');await fly(o,x+13,y+17,1000);S.coins.splice(S.coins.indexOf(o),1);
- S.pages.p314={st:'in',lab:'1:314',v:'20'};await readPage('p314',2);S.glow=null;await wait(800);await camBack();
+ await camTo(5200,fy(2),800);S.r.carry=null;
+ for(const [k,t,v] of [['root','root',null],['p314','1:314','20']]){const o={x:S.r.x,y:S.r.y-130,t,c:INK,a:1};S.coins.push(o);const [x,y]=slotXY(k);await fly(o,x+13,y+17,900);S.coins.splice(S.coins.indexOf(o),1);S.pages[k]=v?{st:'in',lab:t,v}:{st:'in',lab:t}}
+ await readPage('root',1);await readPage('p314',2);S.glow=null;await wait(800);await camBack();
 }
 async function logFlush(){
  await camTo(5720,fy(2),700);await wait(400);
@@ -779,7 +780,7 @@ function mapSVG(o){const Lt=mapLayout(o.aspect||1.6,!!o.items),fs=Lt.tall?36:24,
 function dayTouched(){const t=new Set(['app']);for(const p of Object.values(S.pass))for(const r of p.rooms){const k=ROOMKEY[r];if(k)t.add(k)}return t}
 function dayRoute(){const t=dayTouched();return ROUTE.filter(k=>t.has(k))}
 // what each room did for your queries, by time of day (short, so it fits a box)
-const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 102',alg:'3 names',opt:'seek',am:'page 1:314',buf:'1:314',mdf:'1:314'},1:{plan:'reused'},
+const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 102',alg:'3 names',opt:'seek',am:'page 1:314',buf:'root, 1:314',mdf:'root, 1:314'},1:{plan:'reused'},
  2:{lock:'IX, U→X',buf:'dirty',log:'2 records',ldf:'written',mdf:'still 20'},3:{ldf:'redo, undo',mdf:'checkpoint'},4:{opt:'scan',sched:'4 ms turns',lock:'blocked',buf:'1:400 in',mdf:'1:400'}};
 function dayItems(){const o={};for(const c of Object.keys(S.pass).sort())for(const [k,v] of Object.entries(ITEMS[c]||{}))(o[k]=o[k]||[]).push(v);
  const r={};for(const [k,v] of Object.entries(o)){const u=[...new Set(v)],l=[];for(const t of u){if(l.length&&(l[l.length-1]+', '+t).length<=13)l[l.length-1]+=', '+t;else l.push(t)}r[k]=l.slice(-2)}return r}

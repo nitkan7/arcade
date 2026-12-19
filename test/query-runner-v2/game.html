@@ -13,7 +13,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 /* the game always fills its screen (or its frame in the arcade page) exactly, so nothing hides below */
-main{height:100vh;height:100dvh;max-width:900px;margin:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+main{height:100vh;height:100dvh;max-width:1500px;margin:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
 h1{font-size:clamp(19px,3.6vw,28px);line-height:1.1;margin:0}
 p{margin:0}code{font:600 .9em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 button{font:600 16px/1.15 "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -70,6 +70,7 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 #taps button.no{border-color:#c8371e;color:#c8371e;text-decoration:line-through;box-shadow:0 3px 0 #c8371e;animation:none;opacity:.8}
 #taps button.box.no{background:rgba(200,55,30,.25);border-style:solid}
 #taps button.done{display:none}
+#taps button.wide{width:92%;max-width:92%;min-height:38px;padding:5px 10px;font-size:14px}
 #stamp{position:absolute;left:50%;top:56%;max-width:94%;white-space:nowrap;transform:translate(-50%,-50%) rotate(-5deg);background:#fff;color:#b3261a;border:4px solid #b3261a;outline:4px solid #fff;border-radius:8px;padding:4px 12px;font-weight:700;font-size:clamp(20px,6vw,36px);line-height:1.1;text-transform:uppercase;display:none;pointer-events:none;z-index:4}
 #stamp.slap{animation:slap .35s cubic-bezier(.5,0,.8,.4),gone .4s 1.9s forwards}@keyframes slap{from{opacity:0;transform:translate(-50%,-50%) rotate(8deg) scale(1.8)}}@keyframes gone{to{opacity:0}}
 #bar{position:absolute;left:5px;right:5px;bottom:5px;display:flex;flex-wrap:wrap-reverse;justify-content:space-between;align-items:flex-end;gap:3px;pointer-events:none;font-size:12.5px;line-height:1.15;z-index:1}
@@ -105,6 +106,15 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
  #taps button{font-size:14px;max-width:62%}
  nav button{min-height:44px;font-size:15px;padding:0 10px}
 }
+/* laptops and big screens: bigger text and buttons (the world is drawn closer too) */
+@media(min-width:1000px){
+ main{padding:10px 18px;gap:8px}h1{font-size:30px}#clock{font-size:20px;padding:8px 11px}#top{font-size:16px;min-height:44px}#snd{min-height:44px;width:52px}
+ #pick button{min-height:48px;font-size:17px}#pick small{font-size:13px}
+ #cap{font-size:20px;padding:10px 16px;max-height:40%}#taps button{font-size:17px;padding:8px 14px}
+ #bar{font-size:14.5px}.fl,.ct{padding:4px 8px}nav button{min-height:52px;font-size:18px}
+}
+/* short phone screens: a slightly smaller, taller caption so the longer explanations fit without scrolling */
+@media(max-width:560px) and (max-height:620px){#cap{font-size:14.5px;line-height:1.3;max-height:56%;padding:7px 10px}}
 @media(max-width:360px){#pick button{font-size:12.5px}#pick small{font-size:9.5px}#head h1{font-size:17px}#tip{font-size:12.5px}}
 @media(max-width:560px){#head{gap:6px}#snd{width:42px}}
 /* phone turned sideways: the scene takes the screen, the controls go in a column on the left */
@@ -274,7 +284,7 @@ function dyn(now){
  if(S.flag)s+=`<g transform="translate(${S.flag.x} ${S.flag.y}) scale(${S.flag.k})">${R(-110,-26,220,50,S.flag.c||OKG,8,' stroke="#fff" stroke-width="3"')+T(0,8,S.flag.t,21,'#fff')}</g>`;
  s+=drawParts();
  // what to tap: a pulsing outline on each target, joined to its label
- for(const t of TAPS)if(t.tgt&&!t.done){const [x,y,w,h]=t.tgt,a=.55+.45*Math.sin(now/180);s+=L(`M${t.chip[0]} ${t.chip[1]}L${x+w/2} ${y+h/2}`,INK,2.5,' stroke-dasharray="5 4"')+R(x-5,y-5,w+10,h+10,'none',7,` stroke="${XR}" stroke-width="4" opacity="${a.toFixed(2)}"`)}
+ for(const t of TAPS)if(t.tgt&&!t.done){const [x,y,w,h]=t.tgt,a=.55+.45*Math.sin(now/180),lp=t.lp||t.chip;s+=L(`M${lp[0].toFixed(1)} ${lp[1].toFixed(1)}L${x+w/2} ${y+h/2}`,INK,2.5,' stroke-dasharray="5 4"')+R(x-5,y-5,w+10,h+10,'none',7,` stroke="${XR}" stroke-width="4" opacity="${a.toFixed(2)}"`)}
  return s;
 }
 
@@ -302,137 +312,137 @@ const AT={
 const CH=[
 {t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = = 142;'],
  binds:[['dbo.Snacks','table',0],['Name','column',0],['SnackID','column, int',0]],
- intro:()=>`<b>9:00.</b> You’re a <b>packet</b>. Apps talk to SQL Server in TDS (Tabular Data Stream) packets, and you carry the app’s first query of the day. Little is in memory yet.`+(AU.on?`<span class="hint">Sound is on. Switch it off any time with the yellow speaker button at the top.</span>`:`<span class="hint">Sound is off. Switch it on with the speaker button at the top.</span>`),
+ intro:()=>`<b>9:00.</b> You’re a <b>packet</b>: an envelope carrying the app’s question to SQL Server. Apps and SQL Server talk in <b>TDS</b> (Tabular Data Stream) packets. It’s the first query of the day, so SQL Server has little in memory yet. (Look closely at the query on the app’s screen…)`+(AU.on?`<span class="hint">Sound is on. Switch it off any time with the yellow speaker button at the top.</span>`:`<span class="hint">Sound is off. Switch it on with the speaker button at the top.</span>`),
  beats:[
- {btn:'Squeeze through the network door',w:'Through the network door…',anim:async()=>{await run(at(710));S.r.tds=true;stampRoom('Network door');await coin(740,fy(0)+180,'TDS',XR,-40,900)},
-  say:`<b>Network door.</b> You’re TDS packets on a connection now, the only way in. Apps never touch SQL Server’s files or memory.`},
- {btn:'Drop to the Relational Engine',w:'Down the chute to the Relational Engine…',anim:async()=>{await run(1050);await fall(1);S.slot='sel';await run(at(1350));stampRoom('Plan cache')},
-  say:`<b>Plan cache.</b> SQL Server looks for a ready-made plan <i>before</i> compiling. For a query like yours, the text has to match character by character.<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[1310,fy(1)+110],tgt:[1310,fy(1)+140,32,40],t:'Borrow this plan',ok:0,st:'Wrong plan',why:`That plan belongs to another query. A plan is only reused for the same text.`},
-   {chip:[1440,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'No plan for my text: compile one',ok:1,why:`Right: a <b>cache miss</b>. Off to compile it: Parser, Algebrizer, Optimizer.`}]},
+ {btn:'Squeeze through the network door',w:'Off to the network door…',anim:async()=>{await run(at(710));S.r.tds=true;stampRoom('Network door');await coin(740,fy(0)+180,'TDS',XR,-40,900)},
+  say:`<b>Network door.</b> This is the only way in: your query now travels as TDS packets over a network connection (see the red TDS stamp on you). Apps never touch SQL Server’s files or memory directly.`},
+ {btn:'Drop to the Relational Engine',w:'Down the chute to the next floor, the Relational Engine…',anim:async()=>{await run(1050);await fall(1);S.slot='sel';await run(at(1350));stampRoom('Plan cache')},
+  say:`<b>Plan cache.</b> A <b>plan</b> is SQL Server’s recipe for running a query, and making one (<b>compiling</b>) costs CPU. So SQL Server first looks on this shelf for a plan it made earlier for the <i>exact same text</i>. The purple cards are other queries’ plans. Your query is brand new today, so its slot (dashed) is empty.<span class="hint">Tap what you do.</span>`,
+  taps:[{chip:[1310,fy(1)+110],tgt:[1310,fy(1)+140,32,40],t:'Borrow this plan',ok:0,st:'Wrong plan',why:`That card is another query’s plan. A plan is only reused for exactly the same text, so it could do the wrong thing for yours.`},
+   {chip:[1440,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Nothing for my text: make a new plan',ok:1,why:`Right. There’s no plan for this text yet (a <b>cache miss</b>), so SQL Server has to make one. That happens in the next three rooms: the Parser, the Algebrizer and the Optimizer.`}]},
  {btn:'Run to the Parser',anim:async()=>{await run(at(1850));stampRoom('Parser')},
-  say:`<b>Parser.</b> It checks the grammar, and something in your text is broken.<span class="hint">Tap the word that breaks it.</span>`,
-  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===7,st:'That one’s fine',why:i===6?`The first <code>=</code> is fine: <code>SnackID = 142</code> is good grammar. Look right after it.`:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>= =</code>. The Parser rejects the whole batch with <b>error 102</b>, <i>Incorrect syntax near '='</i>. Nothing ran and no page was read.`}))},
- {btn:'Watch the error go home',key:1,w:'Rejected: back to the app…',anim:async()=>{S.bad=7;S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 102',XR,-30,1100);await toApp(['Msg 102:','Incorrect syntax','near \'=\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
-  say:`The app gets <b>Msg 102</b>, fixes the typo and sends the query again. New text, so it’s a new trip through the plan cache.`},
- {btn:'Run the fixed query',w:'Second try…',anim:async()=>{S.cam.follow=true;S.r.tds=true;await run(1050,1.5);await fall(1);await run(at(1350),1.4);await wait(300);await run(at(1850),1.2);S.verdict='ok';S.lit.parser=1;await wait(700);await run(at(2350));stampRoom('Algebrizer')},
-  say:`Plan cache: miss (the fixed text is new). Parser: the grammar is fine now. <b>Algebrizer:</b> it looks up every name in the database.<span class="hint">Tap each name to look it up.</span>`,
+  say:`<b>Parser:</b> the first step of making a plan. It splits your text into words and symbols (the coloured chips on its screen) and checks the grammar. One of them breaks the grammar.<span class="hint">Tap the chip that breaks it.</span>`,
+  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===7,st:'That one’s fine',why:i===6?`This <code>=</code> is fine: <code>SnackID = 142</code> is good grammar. Look right after it.`:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>= =</code>, two equals signs in a row. The Parser stops right here and sends back <b>error 102</b>, <i>Incorrect syntax near '='</i>. Nothing ran and no data was read.`}))},
+ {btn:'Watch the error go home',key:1,w:'Error! Back to the app with Msg 102…',anim:async()=>{S.bad=7;S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 102',XR,-30,1100);await toApp(['Msg 102:','Incorrect syntax','near \'=\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
+  say:`The app shows <b>Msg 102</b> on its screen, fixes the typo and sends the query again. The fixed text is new to SQL Server too, so the trip starts over at the plan cache.`},
+ {btn:'Run the fixed query',w:'Second try: plan cache, Parser…',anim:async()=>{S.cam.follow=true;S.r.tds=true;await run(1050,1.5);await fall(1);await run(at(1350),1.4);await wait(300);await run(at(1850),1.2);S.verdict='ok';S.lit.parser=1;await wait(700);await run(at(2350));stampRoom('Algebrizer')},
+  say:`Plan cache: still no plan (the fixed text is new). Parser: the grammar is fine now (green tick). <b>Algebrizer:</b> the second step. It checks that every name in your query really exists, and what it is.<span class="hint">Tap each name on the card to look it up.</span>`,
   mode:'all',taps:()=>S.binds.map((b,i)=>({box:[2224,fy(1)+108+i*44,252,40],t:'Look up '+b[0],ok:1,fx:()=>{S.binds[i][2]=1}})),
-  allWhy:`All three names exist: a table, a column and an int column. A name that didn’t exist (say <code>dbo.Snaks</code>) would stop the query here with <b>error 208</b>, <i>Invalid object name</i>.`},
+  allWhy:`All three names exist: <code>dbo.Snacks</code> is a table, <code>Name</code> and <code>SnackID</code> are its columns. A name that didn’t exist, say <code>dbo.Snaks</code>, would stop the query here with <b>error 208</b>, <i>Invalid object name</i>.`},
  {btn:'Run to the Optimizer',anim:async()=>{S.lit.alg=1;await run(at(2850));stampRoom('Query Optimizer')},
-  say:`<b>Query Optimizer.</b> Row 142 sits on one page, and there are two ways to get it.<span class="hint">Tap the route it should pick.</span>`,
-  taps:[{box:[2712,fy(1)+108,132,172],t:'Seek: 2 pages',ok:1,why:`Right: an <b>index seek</b>, 2 pages. The Optimizer estimates the cost of different plans and picks a cheap one. It aims for good enough, not perfect: trying every plan would take longer than running the query.`},
-   {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:0,st:'120 pages for 1 row',why:`A scan reads every page to find one row. The clustered index on SnackID can go straight to it.`}]},
+  say:`<b>Query Optimizer:</b> the last step. It picks the cheapest way to get your row. The two cards are two ways: <b>Seek</b> jumps straight to row 142 (2 pages), <b>Scan</b> reads the whole table (120 pages).<span class="hint">Tap the way it should pick.</span>`,
+  taps:[{box:[2712,fy(1)+108,132,172],t:'Seek: 2 pages',ok:1,why:`Right: an <b>index seek</b>. dbo.Snacks keeps its rows sorted by SnackID (its <b>clustered index</b>), so SQL Server can jump to 142 like finding a name in a phone book. The Optimizer guesses the cost of each way and picks a cheap one: good enough, not perfect, because trying every way would take longer than running the query.`},
+   {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:0,st:'120 pages for 1 row',why:`A scan reads every page of the table to find one row: 120 pages instead of 2.`}]},
  {btn:'Save the plan, run to the Executor',anim:async()=>{S.opt='seek';S.lit.opt=1;const p=coin(2850,fy(1)+120,'plan saved',PU,-60,1100);S.plans.sel=1;await Promise.all([p,run(at(3350))]);stampRoom('Executor')},
-  say:`Your plan is saved in the plan cache now. The <b>Executor</b> runs it: “seek SnackID 142 in the clustered index”. That needs pages, one floor down.`},
- {btn:'Drop to the Storage Engine',w:'Down to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4000));stampRoom('Access Methods')},
-  say:`<b>Access Methods</b> walk the index. The root page points to the leaf pages, and the keys are in order.<span class="hint">Tap the leaf page that holds SnackID 142.</span>`,
-  taps:()=>LEAVES.map(([p,k,x])=>({box:[x,fy(2)+222,62,46],t:`Page ${p}, keys ${k}`,ok:p==='1:314',st:'Wrong page',why:`Page ${p} holds keys ${k}. 142 is between 101 and 150.`,fx:()=>{S.leafPick=p},okWhy:`Right: page <code>1:314</code>. The root page knows which leaf holds which keys, so a seek reads just 2 pages: the root, then the leaf.`}))},
+  say:`The new plan is saved on the plan cache shelf for next time. The <b>Executor</b> now follows it step by step: “seek SnackID 142”. That needs the data itself, which lives one floor down, in the Storage Engine.`},
+ {btn:'Drop to the Storage Engine',w:'Down the chute to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4000));stampRoom('Access Methods')},
+  say:`<b>Access Methods.</b> Data is stored in 8 KB blocks called <b>pages</b>. The <b>root page</b> at the top points to the <b>leaf pages</b> below, which hold the rows. Each leaf shows its page number and the SnackIDs on it.<span class="hint">Tap the leaf page that holds SnackID 142.</span>`,
+  taps:()=>LEAVES.map(([p,k,x])=>({box:[x,fy(2)+222,62,46],t:`Page ${p}, keys ${k}`,ok:p==='1:314',st:'Wrong page',why:`Page ${p} holds SnackIDs ${k}. 142 is between 101 and 150.`,fx:()=>{S.leafPick=p},okWhy:`Right: page <code>1:314</code> (file 1, page 314). The root page knows which leaf holds which SnackIDs, so a seek reads just 2 pages: the root, then that leaf.`}))},
  {btn:'Run to the Buffer Manager',anim:async()=>{await run(at(5100));stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
-  say:`<b>Buffer Manager.</b> The root page is on the shelf (another query read it a moment ago): <b>1 logical read</b>. Leaf page <code>1:314</code>: its slot is empty.<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s in memory',ok:0,st:'Empty shelf',why:`Look at the shelf: the slot for 1:314 is empty. Jump now and you’d have no page to read.`},
-   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through: fetch it from disk',ok:1,why:`Right. A page that isn’t in memory is read from the data file into the buffer pool first. Your query waits while that happens.`}]},
- {btn:'Watch the trip to disk',key:1,w:'Down to the disk. Watch the wait bar.',anim:diskTrip,
-  say:`Page <code>1:314</code> is on the shelf now: <b>2 logical reads, 1 physical read</b>. Waiting for that disk read is the <code>PAGEIOLATCH_SH</code> wait, the slowest part of this query.`},
+  say:`<b>Buffer Manager.</b> The shelf is the <b>buffer pool</b>: SQL Server’s memory for pages. Every page is read from here. The root page is on it (another query used it earlier): <b>1 logical read</b>, a read from memory. But the slot for leaf page <code>1:314</code> is empty (dashed red).<span class="hint">Tap what you do.</span>`,
+  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s in memory',ok:0,st:'Empty shelf',why:`It isn’t: its slot on the shelf is empty. Jump now and there’d be no page to read.`},
+   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through the hatch: get it from disk',ok:1,why:`Right. The hatch leads down to the disk. A page that isn’t in memory has to be copied from the data file (.mdf) onto the shelf first, and your query waits while that happens.`}]},
+ {btn:'Watch the trip to disk',key:1,w:'Down to the disk. Watch the wait bar…',anim:diskTrip,
+  say:`Page <code>1:314</code> is on the shelf now. Count: <b>2 logical reads</b> (root and leaf, both read from memory) and <b>1 physical read</b> (the leaf had to come from disk first). That wait for the disk is called <code>PAGEIOLATCH_SH</code>, and it was the slowest part of this query.`},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
-  say:()=>`<b>9:00 done.</b> Delivered: <b>Mango chips</b>. Your passport got its first stamps.`+passMini(0)}]},
+  say:()=>`<b>9:00 done.</b> The answer, <b>Mango chips</b>, went back to the app as TDS packets. Your passport got its first stamps.`+passMini(0)}]},
 
 {t:'9:01',name:'Again',tag:'SELECT',tc:SB,tok:SEL,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'],binds:[['dbo.Snacks','table',1],['Name','column',1],['SnackID','column, int',1]],
- intro:`<b>9:01.</b> A minute later the app sends the <i>exact same</i> query again. Same text, same packet. What’s different now?`,
+ intro:`<b>9:01.</b> A minute later, the app sends the <i>exact same</i> query again, character for character. Watch what SQL Server can skip this time.`,
  beats:[
  {btn:'Run to the plan cache',anim:async()=>{S.r.tds=true;stampRoom('Network door');await run(1050);await fall(1);await run(at(1350));stampRoom('Plan cache')},
-  say:`<b>Plan cache.</b> Look at the shelf: there’s a plan from 9:00.<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[1458,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Same text: reuse my 9:00 plan',ok:1,why:`Right: a <b>plan cache hit</b>. No Parser, no Algebrizer, no Optimizer: no CPU spent compiling.`},
-   {chip:[1300,fy(1)+120],t:'Compile it again anyway',ok:0,st:'Wasted CPU',why:`Compiling costs CPU every time; reusing a plan for the same text is the whole point of the plan cache. (Recompiles happen, for example after statistics change, but not here.)`}]},
- {btn:'Take the express lane',key:1,w:'Express lane: straight past the compile rooms…',anim:async()=>{S.skip=true;await run(3700,2);await fall(2);await run(at(5100),1.5);stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
-  say:`Three rooms skipped. <b>Buffer Manager:</b> the root page, <b>1 logical read</b>. Now leaf page <code>1:314</code>.<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s on the shelf',ok:1,why:`Right. Page 1:314 stayed in the buffer pool after 9:00. No disk, no <code>PAGEIOLATCH_SH</code>.`},
-   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop to the disk again',ok:0,st:'It’s right there',why:`Page 1:314 has been on the shelf since 9:00. Going to the disk would be the slow way for nothing.`}]},
+  say:`<b>Plan cache.</b> Look at the shelf: the card marked 9:00 is the plan SQL Server made for this exact text a minute ago.<span class="hint">Tap what you do.</span>`,
+  taps:[{chip:[1458,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Same text: reuse the 9:00 plan',ok:1,why:`Right: a <b>plan cache hit</b>. SQL Server reuses the plan, so the Parser, the Algebrizer and the Optimizer have nothing to do. That saves CPU.`},
+   {chip:[1300,fy(1)+120],t:'Make a new plan anyway',ok:0,st:'Wasted CPU',why:`Making a plan costs CPU every time, and reusing one for the same text is the whole point of the plan cache. (SQL Server does make a new plan sometimes, for example after a table’s data has changed a lot, but not here.)`}]},
+ {btn:'Take the express lane',key:1,w:'Express lane: straight past the three plan-making rooms…',anim:async()=>{S.skip=true;await run(3700,2);await fall(2);await run(at(5100),1.5);stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
+  say:`Three rooms skipped! Down at the <b>Buffer Manager</b>, the root page is on the shelf: <b>1 logical read</b>. Now leaf page <code>1:314</code>: look at its slot on the shelf.<span class="hint">Tap what you do.</span>`,
+  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s on the shelf',ok:1,why:`Right. Page 1:314 has stayed on the shelf since 9:00, so there’s no trip to disk and no <code>PAGEIOLATCH_SH</code> wait.`},
+   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop to the disk again',ok:0,st:'It’s right there',why:`Page 1:314 is right there on the shelf, since 9:00. Going to disk would be slow for nothing.`}]},
  {btn:'Watch the jump',key:1,anim:async()=>{await camBack(500);await readPage('p314',2);S.glow=null;await run(5270);S.r.mood='happy';await jump(5450);S.r.mood='ok'},
-  say:`<b>2 logical reads, 0 physical reads.</b> Same answer as 9:00, without compiling and without the disk.`},
+  say:`<b>2 logical reads, 0 physical reads</b> (nothing from disk). Same answer as at 9:00, with no plan to make and no disk.`},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
-  say:()=>`<b>9:01 done.</b> Same query, much less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 1 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
+  say:()=>`<b>9:01 done.</b> Same query, far less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 1 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
 
 {t:'9:05',name:'UPDATE',tag:'UPDATE',tc:PU,tok:UPD,screen:['UPDATE dbo.Snacks','SET Price = 25','WHERE SnackID = 142;'],binds:[['dbo.Snacks','table',0],['Price','column',0],['SnackID','column, int',0]],
- intro:`<b>9:05.</b> A new packet changes snack 142’s price from 20 to 25. Changing data takes you into two new rooms: the <b>Lock Manager</b> and the <b>Log Manager</b>.`,
+ intro:`<b>9:05.</b> A new packet: an <b>UPDATE</b> that changes snack 142’s price from 20 to 25 (see the app’s screen). Changing data takes you into two new rooms: the <b>Lock Manager</b> and the <b>Log Manager</b>.`,
  beats:[
- {btn:'Run through compile',w:'New text: compiling…',anim:async()=>{S.r.tds=true;stampRoom('Network door');await run(1050);await fall(1);S.slot='upd';await run(at(1350));stampRoom('Plan cache');await wait(500);
+ {btn:'Run through compile',w:'New text, so no plan yet: making one…',anim:async()=>{S.r.tds=true;stampRoom('Network door');await run(1050);await fall(1);S.slot='upd';await run(at(1350));stampRoom('Plan cache');await wait(500);
    await run(at(1850),1.2);S.lit.parser=1;stampRoom('Parser');await run(at(2350),1.2);S.binds.forEach(b=>b[2]=1);S.lit.alg=1;stampRoom('Algebrizer');await run(at(2850),1.2);S.opt='seek';S.lit.opt=1;S.plans.upd=1;stampRoom('Query Optimizer');
    await run(at(3350),1.2);stampRoom('Executor');await run(3700);await fall(2);
    S.lockBtns=[{x:4470,y:242,t:'X row 142',c:XR},{x:4608,y:242,t:'IX table',c:XR},{x:4470,y:290,t:'U row 142',c:PU},{x:4608,y:290,t:'IX page 1:314',c:XR}];await run(at(4600));stampRoom('Lock Manager')},
-  say:`New text, so it was compiled: Parser, Algebrizer and Optimizer all passed. <b>Lock Manager:</b> take the locks you need, in the order SQL Server takes them.<span class="hint">Tap the four locks in order.</span>`,
+  say:`A new plan was made: the Parser, Algebrizer and Optimizer all passed (green ticks). <b>Lock Manager:</b> before changing anything you take <b>locks</b>, so nobody else changes the same data at the same time. The four buttons on the board are the locks you need.<span class="hint">Tap them in the order SQL Server takes them.</span>`,
   mode:'all',taps:()=>{const o=[[1,'IX table',[4608,242]],[2,'IX page 1:314',[4608,290]],[3,'U row 142',[4470,290]],[4,'X row 142',[4470,242]]];
    return o.map(([n,t,[x,y]])=>({box:[x,fy(2)+y,132,38],t,ok:1,order:n,fx:()=>{const b=S.lockBtns.find(b=>b.t===t);b.used=1;
     if(n===1)S.locks.push({m:'IX',t:'table dbo.Snacks',who:'you',c:XR});if(n===2)S.locks.push({m:'IX',t:'page 1:314',who:'you',c:XR});if(n===3)S.locks.push({m:'U',t:'row 142',who:'you',c:PU});if(n===4)S.locks[2]={m:'X',t:'row 142',who:'you',c:XR}},
-    wrongWhy:k=>k<3&&n<3?`Table first, then the page: SQL Server works from the top down.`:n===4?`X comes last: while finding the row SQL Server holds a U (Update) lock, then turns it into X.`:`Intent locks first: IX on the table and the page are the signposts that say “someone below is changing something”.`,
+    wrongWhy:k=>k<3&&n<3?`Top down: first the table, then the page.`:n===4?`Not yet: first a U (Update) lock while finding the row. It turns into X when the change happens.`:`Start with the intent locks: IX on the table, then on the page. They’re signposts that say “someone is changing something in here”.`,
     st:n===4?'U before X':n===2?'Table first':'Intent first'}))},
-  allWhy:`That’s the order: <b>IX</b> (Intent Exclusive) on the table, then on the page, as signposts. <b>U</b> (Update) while finding the row, then it turns into <b>X</b> (Exclusive) to change it. They stay until you commit.`},
+  allWhy:`That’s the order: <b>IX</b> (Intent Exclusive) on the table, then on the page, as signposts. A <b>U</b> (Update) lock while finding the row, which becomes <b>X</b> (Exclusive) to change it. You keep them all until you <b>commit</b>, that is, until the change is made final.`},
  {btn:'Run to the Buffer Manager',anim:async()=>{S.lockBtns=[];await run(at(5100));stampRoom('Buffer Manager');await readPage('root',1);await readPage('p314',2);await wait(300);S.pages.p314.v='20';await wait(700);S.pages.p314.v='25';S.pages.p314.st='dirty';S.pages.p314.lab='1:314 dirty';await coin(5093,fy(2)+180,'20 → 25',XR,-40,1100);await camTo(5235,fy(2),700)},
-  say:`Page <code>1:314</code> was in memory: <b>2 logical reads</b>. You changed the price to 25 <i>in memory</i>, so the page is now <b>dirty</b>: different from the copy on disk.<span class="hint">What goes to disk first? Tap it.</span>`,
-  taps:[{chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'The page, to the data file',ok:0,st:'Too early',why:`Writing every page the moment it changes would mean lots of small random writes. Dirty pages go to disk later, many at once.`},
-   {chip:[5470,fy(2)+180],tgt:[5580,fy(2)+134,240,70],t:'A log record, to the log',ok:1,why:`Right: <b>write-ahead logging</b>. A small record of the change goes to the log first. The page itself can wait.`}]},
+  say:`Page <code>1:314</code> was already on the shelf: <b>2 logical reads</b>. You changed the price from 20 to 25 <i>in memory</i>. The page is now <b>dirty</b> (marked red): it no longer matches the copy in the data file on disk.<span class="hint">What goes to disk first? Tap it.</span>`,
+  taps:[{chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'The page, to the data file',ok:0,st:'Too early',why:`Not first. Writing every page the moment it changes would mean lots of small, slow writes. Dirty pages are written later, many at once.`},
+   {chip:[5470,fy(2)+180],tgt:[5580,fy(2)+134,240,70],t:'A log record, to the log',ok:1,why:`Right: <b>write-ahead logging</b>. A small note of the change (a <b>log record</b>: “snack 142: 20 → 25”) goes to the log first. The page itself can wait.`}]},
  {btn:'Run to the Log Manager',anim:async()=>{await camBack(500);S.r.carry='log';await run(5270);await jump(5450);await run(at(5700));stampRoom('Log Manager');S.r.carry=null;S.logRecs.push({who:'you',t:'142: 20→25'});await wait(700);
    S.logRecs.push({who:'61',t:'7: 30→35'});S.pages.p312={st:'dirty',lab:'1:312 dirty',v:'35'};await wait(500)},
-  say:`Your log record is in the <b>log buffer</b> (memory), next to one from session 61: it’s changing snack 7 on page 1:312 and hasn’t committed. The app is waiting.<span class="hint">When can SQL Server say “committed”? Tap it.</span>`,
-  taps:[{chip:[5560,fy(2)+250],t:'Now: the page is changed',ok:0,st:'Gone in a crash',why:`The page is changed in memory only. A crash or a power cut wipes memory, and your “committed” change would be lost.`},
-   {chip:[5700,fy(2)+300],tgt:[5752,fy(2)+340,16,60],t:'When my log record is on disk',ok:1,why:`Right. A commit waits until its log record is safely in the log file. Then nothing can lose it.`},
-   {chip:[5850,fy(2)+250],t:'When the page reaches the .mdf',ok:0,st:'Not needed',why:`The data page can wait. The log record on disk is enough to rebuild the change after a crash.`}]},
+  say:`Your log record is in the <b>log buffer</b> (the tray, in memory), next to one from <b>session 61</b>: another user changing snack 7 on page 1:312, who hasn’t finished yet. Your app is waiting to hear “done”.<span class="hint">When can SQL Server say “committed”? Tap it.</span>`,
+  taps:[{chip:[5560,fy(2)+250],t:'Now: the page is changed',ok:0,st:'Gone in a crash',why:`The change is only in memory. A crash or a power cut wipes memory, and a change your app was told was “committed” would be lost.`},
+   {chip:[5700,fy(2)+300],tgt:[5752,fy(2)+340,16,60],t:'When my log record is on disk',ok:1,why:`Right. The commit waits until the log record is safely written to the log file (.ldf), down the purple pipe. From then on, nothing can lose your change.`},
+   {chip:[5850,fy(2)+250],t:'When the page reaches the .mdf',ok:0,st:'Not needed',why:`Not needed. The page can wait: the log record on disk is enough to rebuild the change after a crash.`}]},
  {btn:'Pick the log disk',anim:async()=>{},
-  say:`One more thing before the flush: what kind of disk holds this server’s log? Both work.<span class="hint">Tap one, and watch the difference.</span>`,
-  taps:[{chip:[5600,fy(2)+250],t:'A fast SSD',ok:1,fx:()=>{S.disk='ssd'},why:`A fast SSD. Each log flush takes well under a millisecond (example numbers).`},
-   {chip:[5820,fy(2)+250],t:'An old spinning disk',ok:1,fx:()=>{S.disk='hdd'},why:`An old spinning disk. Each log flush can take several milliseconds (example numbers), and every commit waits that long.`}]},
- {btn:'Watch the log flush',key:1,w:'Flushing the log… watch the wait bar.',anim:logFlush,
-  say:()=>`<b>Committed!</b> Your session waited on <code>WRITELOG</code> while the log was flushed (${S.disk==='hdd'?'slow disk: a long wait':'fast SSD: a short wait'}). 61’s record went too: the log is written in order. Your locks are released. Pages 1:314 and 1:312 are still dirty in memory: no checkpoint yet.`},
+  say:`Before the log is written: what kind of disk is this server’s log file on? Both work.<span class="hint">Tap one, and watch how long the commit waits.</span>`,
+  taps:[{chip:[5600,fy(2)+250],t:'A fast SSD',ok:1,fx:()=>{S.disk='ssd'},why:`A fast SSD. Writing the log takes well under a millisecond (example numbers).`},
+   {chip:[5820,fy(2)+250],t:'An old spinning disk',ok:1,fx:()=>{S.disk='hdd'},why:`An old spinning disk. Each log write can take several milliseconds (example numbers), and every commit waits that long.`}]},
+ {btn:'Watch the log flush',key:1,w:'Writing the log down the pipe… watch the wait bar.',anim:logFlush,
+  say:()=>`<b>Committed!</b> While the log was written to disk your session waited; that wait is called <code>WRITELOG</code> (${S.disk==='hdd'?'slow disk: a long wait':'fast SSD: a short wait'}). Session 61’s record went down too, because the log is written in order, but 61 still hasn’t committed. Your locks are released. Pages 1:314 and 1:312 are still dirty in memory: the data file hasn’t been updated yet.`},
  {btn:'Ride the result home',anim:async()=>{await home(['(1 row affected)'])},end:1,
-  say:()=>`<b>9:05 done.</b> Lock, change in memory, log record, flush, commit. The data file still says 20. Remember that…`+passMini(2)}]},
+  say:()=>`<b>9:05 done.</b> Lock, change in memory, log record, write the log, commit. Note: the data file on disk still says 20…`+passMini(2)}]},
 
 {t:'9:06',name:'Crash!',tag:'SELECT',tc:SB,tok:SEL,screen:['(1 row affected)'],binds:[['dbo.Snacks','table',1],['Price','column',1],['SnackID','column, int',1]],
- intro:`<b>9:06.</b> Session 61 is still busy. Pages 1:314 (price 25) and 1:312 (61’s change) are dirty in memory; the data file still has the old values. And then…`,
+ intro:`<b>9:06.</b> Session 61 is still busy. In memory, page 1:314 says 25 (your committed change) and page 1:312 has 61’s unfinished change. The data file on disk still has the old values. And then…`,
  beats:[
- {btn:'Watch the power cut',key:1,w:'…',anim:crash,
-  say:`<b>Power cut.</b> Memory is gone: the buffer pool, the plan cache, the log buffer, session 61. Only the files on disk survived. SQL Server restarts and runs <b>recovery</b>.`},
+ {btn:'Watch the power cut',key:1,w:'The lights flicker…',anim:crash,
+  say:`<b>Power cut.</b> Everything in memory is gone: the shelf of pages, the plan cache, the log buffer, session 61. Only the files on disk survive. When SQL Server starts again, it runs <b>recovery</b> to put the data right.`},
  {btn:'Go down to the files',anim:async()=>{await camTo(5680,fy(3),1600);S.ldf.forEach(l=>l.hl=1);await wait(600)},
-  say:`The data file says price <b>20</b>, but your app was told the 25 was committed. The log file has both changes.<span class="hint">Step 1, <b>Redo</b>: which changes get replayed? Tap it.</span>`,
-  taps:[{chip:[5560,fy(3)+150],t:'Only my committed change',ok:0,st:'Redo replays all',why:`Not quite: Redo doesn’t sort yet. It replays every change in the log since the last checkpoint, committed or not.`},
-   {chip:[5800,fy(3)+150],t:'Every change in the log',ok:1,why:`Right. <b>Redo</b> replays every logged change since the last checkpoint, so the pages end up just as they were at the crash, 61’s unfinished change included. (Before that, the <b>Analysis</b> step works out what was going on.)`},
-   {chip:[5680,fy(3)+100],t:'None: the data file is right',ok:0,st:'Lost update',why:`Then your committed price of 25 would be lost, after SQL Server told the app it was safe. The log exists to prevent exactly that.`}]},
- {btn:'Watch the redo',key:1,w:'Redo: reading pages and replaying the log…',anim:redo,
-  say:`Both pages are back in memory as they were at the crash: 1:314 says <b>25</b>, 1:312 says <b>35</b>. But session 61 never committed…<span class="hint">Step 2, <b>Undo</b>: tap the change that must be rolled back.</span>`,
-  taps:()=>[{box:[5682,fy(3)+186,236,46],t:'Your change, snack 142',ok:0,st:'It committed',why:`Your change committed before the crash. It must stay, no matter what.`},
+  say:`Down at the disk. The data file (.mdf) still says price <b>20</b>, but your app was told 25 was committed. The log file (.ldf) has both changes: yours (committed) and 61’s (not committed).<span class="hint">Recovery step 1, <b>Redo</b>: which changes does it replay? Tap it.</span>`,
+  taps:[{chip:[5560,fy(3)+150],t:'Only my committed change',ok:0,st:'Redo replays all',why:`Not yet. Redo doesn’t sort: it replays every change in the log since the last checkpoint, committed or not. Sorting comes next.`},
+   {chip:[5800,fy(3)+150],t:'Every change in the log',ok:1,why:`Right. <b>Redo</b> replays every change in the log since the last <b>checkpoint</b> (the last time dirty pages were written to disk), so memory ends up exactly as it was at the crash, 61’s unfinished change included. (Before Redo, a quick <b>Analysis</b> step works out what was going on.)`},
+   {chip:[5680,fy(3)+100],t:'None: the data file is right',ok:0,st:'Lost update',why:`Then your price of 25 would be lost, even though SQL Server told your app it was committed. The log exists to prevent exactly that.`}]},
+ {btn:'Watch the redo',key:1,w:'Redo: copying the pages up and replaying the log…',anim:redo,
+  say:`Both pages are back on the shelf as they were at the crash: 1:314 says <b>25</b>, 1:312 says <b>35</b>. But session 61 never committed…<span class="hint">Recovery step 2, <b>Undo</b>: tap the change in the log file that must be rolled back.</span>`,
+  taps:()=>[{box:[5682,fy(3)+186,236,46],t:'Your change, snack 142',ok:0,st:'It committed',why:`Your change was committed before the crash. It must stay.`},
    {box:[5682,fy(3)+240,236,46],t:'Session 61’s change, snack 7',ok:1,why:`Right. Session 61 never committed, so <b>Undo</b> rolls its change back: snack 7 goes back to 30. Your committed change stays.`}]},
- {btn:'Watch the undo',key:1,w:'Undo, then a checkpoint…',anim:undo,end:1,
-  say:()=>`<b>Database online.</b> Analysis, Redo, Undo: that’s crash recovery. Committed changes survived, the unfinished one is gone. (With Accelerated Database Recovery, SQL Server 2019 and later, the undo step is almost instant.)`+passMini(3)}]},
+ {btn:'Watch the undo',key:1,w:'Undo, then a checkpoint writes the pages to disk…',anim:undo,end:1,
+  say:()=>`<b>Database online.</b> Analysis, Redo, Undo: that’s crash recovery. Committed changes survived and the unfinished one is gone. Then a <b>checkpoint</b> wrote the pages to the data file. (With Accelerated Database Recovery, SQL Server 2019 and later, undo is almost instant.)`+passMini(3)}]},
 
 {t:'12:00',name:'Rush hour',tag:'SELECT',tc:SB,tok:SCAN,screen:['SELECT *','FROM dbo.Snacks;'],binds:[['dbo.Snacks','table',0],['*','every column',0]],
- intro:`<b>12:00, rush hour.</b> By noon the buffer pool is full again. Your packet wants every row: <code>SELECT * FROM dbo.Snacks;</code> (6,000 rows, about 120 pages). Session 55 changed row 142 at 11:59 and went quiet.`,
+ intro:`<b>12:00, rush hour.</b> By noon the shelf (the buffer pool) is full again. Your packet wants every row: <code>SELECT * FROM dbo.Snacks;</code> 6,000 rows on about 120 pages. Meanwhile session 55 changed row 142 at 11:59 and went quiet without finishing.`,
  beats:[
- {btn:'Run to the Optimizer',w:'New text, so it’s compiling…',anim:async()=>{S.r.tds=true;stampRoom('Network door');await run(1050);await fall(1);S.slot='scan';await run(at(1350),1.2);stampRoom('Plan cache');await run(at(1850),1.3);S.lit.parser=1;stampRoom('Parser');await run(at(2350),1.3);S.binds.forEach(b=>b[2]=1);S.lit.alg=1;stampRoom('Algebrizer');await run(at(2850),1.3);stampRoom('Query Optimizer')},
-  say:`<b>Query Optimizer.</b> No WHERE clause: you want every row.<span class="hint">Tap the route.</span>`,
-  taps:[{box:[2712,fy(1)+108,132,172],t:'Seek every row',ok:0,st:'12,000 reads',why:`Each seek reads the root page and a leaf page again: about 12,000 reads instead of 120.`},
-   {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:1,why:`Right. Every row means every page: one scan is cheapest. Seeks win when you want a few rows.`}]},
- {btn:'Start the scan',w:'Scanning: count the pages…',anim:async()=>{S.opt='scan';S.lit.opt=1;S.plans.scan=1;await run(at(3350));stampRoom('Executor');await run(3700,1.2);await fall(2);stampRoom('Access Methods');S.signal='green';await run(4300,.7,t=>S.lr=Math.round(40*t));S.signal='red';S.r.mood='wow'},
-  say:`40 pages in, the <b>Scheduler</b>’s light turns red. You’ve had the CPU for 4 ms, your <i>quantum</i>, and other queries are waiting.<span class="hint">Tap where you go.</span>`,
-  taps:[{chip:[4250,fy(2)+170],tgt:[4180,fy(2)+250,270,12],t:'Into the runnable queue',ok:1,why:`Right. Workers take turns: after its 4 ms a worker gives up the CPU and goes to the back of the <b>runnable queue</b>.`},
-   {chip:[4440,fy(2)+300],t:'Keep running: I’m busy',ok:0,st:'Hogging the CPU',why:`If nobody gave up the CPU, one long query would freeze every other query on that scheduler. Workers give it up when their 4 ms are up.`}]},
- {btn:'Watch the queue',key:1,w:'Waiting your turn…',anim:queueTurn,
-  say:`Back on the CPU. That short wait was <code>SOS_SCHEDULER_YIELD</code>: normal on a busy server, a problem only when there’s a lot of it.`},
+ {btn:'Run to the Optimizer',w:'New text, so no plan yet: making one…',anim:async()=>{S.r.tds=true;stampRoom('Network door');await run(1050);await fall(1);S.slot='scan';await run(at(1350),1.2);stampRoom('Plan cache');await run(at(1850),1.3);S.lit.parser=1;stampRoom('Parser');await run(at(2350),1.3);S.binds.forEach(b=>b[2]=1);S.lit.alg=1;stampRoom('Algebrizer');await run(at(2850),1.3);stampRoom('Query Optimizer')},
+  say:`<b>Query Optimizer.</b> There’s no WHERE clause, so you want every row in the table. Seek or scan?<span class="hint">Tap the way it should pick.</span>`,
+  taps:[{box:[2712,fy(1)+108,132,172],t:'Seek every row',ok:0,st:'12,000 reads',why:`A seek per row means reading the root page and a leaf page for each of the 6,000 rows: about 12,000 reads instead of 120.`},
+   {box:[2856,fy(1)+108,132,172],t:'Scan: 120 pages',ok:1,why:`Right. Every row means every page, so reading all 120 pages once (a <b>scan</b>) is cheapest. Seeks win when you want just a few rows.`}]},
+ {btn:'Start the scan',w:'Scanning: watch the page count…',anim:async()=>{S.opt='scan';S.lit.opt=1;S.plans.scan=1;await run(at(3350));stampRoom('Executor');await run(3700,1.2);await fall(2);stampRoom('Access Methods');S.signal='green';await run(4300,.7,t=>S.lr=Math.round(40*t));S.signal='red';S.r.mood='wow'},
+  say:`40 pages in, the <b>Scheduler</b>’s light turns red. The Scheduler shares out the CPU: each query gets turns of 4 ms (its <b>quantum</b>), and yours is up. Other queries are waiting on the bench.<span class="hint">Tap where you go.</span>`,
+  taps:[{chip:[4250,fy(2)+170],tgt:[4180,fy(2)+250,270,12],t:'Onto the bench: the runnable queue',ok:1,why:`Right. Queries take turns: when its 4 ms are up, a query steps aside to the back of the <b>runnable queue</b> (the bench) and waits for its next turn.`},
+   {chip:[4440,fy(2)+300],t:'Keep running: I’m busy',ok:0,st:'Hogging the CPU',why:`If nobody stepped aside, one long query would freeze all the others sharing that CPU. When your 4 ms are up, you step aside.`}]},
+ {btn:'Watch the queue',key:1,w:'Waiting your turn on the bench…',anim:queueTurn,
+  say:`Your turn again. That short wait is called <code>SOS_SCHEDULER_YIELD</code>: normal on a busy server, and a problem only when there’s a lot of it.`},
  {btn:'Keep scanning',anim:async()=>{stampRoom('Lock Manager');S.locks.push({m:'S',t:'row 142',who:'you',c:SB,wait:1});await run(4732,1,t=>S.lr=40+Math.round(30*t));S.r.mood='worried';SFX.clang();shake(8);await tw(t=>S.r.x=lerp(4732,4718,Math.sin(t*Math.PI)),300,lin);await camTo(4700)},
-  say:`A wall! Session 55 holds an <b>X</b> lock on row 142, and its transaction is still open. You need an <b>S</b> (Shared) lock to read the row.<span class="hint">Tap what happens.</span>`,
-  taps:[{chip:[4600,fy(2)+215],tgt:[4680,fy(2)+250,76,90],t:'I wait until 55 finishes',ok:1,why:`Right. S and X don’t mix, so you wait: that’s <b>blocking</b>. Under the default READ COMMITTED (with RCSI off), readers wait for writers.`},
-   {chip:[4793,fy(2)+60],t:'Jump the wall, read it anyway',ok:0,st:'Dirty read',why:`Reading a row that’s still being changed is a <b>dirty read</b>. Only NOLOCK (READ UNCOMMITTED) does that, and 55 might still roll back.`},
-   {chip:[4900,fy(2)+290],tgt:[4842,fy(2)+228,52,112],t:'Kill session 55',ok:0,st:'Not your call',why:`A query can’t kill another session. A person can, with KILL, and then 55’s change is rolled back. The Detective game is all about that.`}]},
+  say:`A wall! Row 142 is locked: session 55 holds an <b>X</b> (Exclusive) lock on it and hasn’t committed. To read the row you need an <b>S</b> (Shared) lock, and S can’t be given while someone holds X.<span class="hint">Tap what happens.</span>`,
+  taps:[{chip:[4600,fy(2)+215],tgt:[4680,fy(2)+250,76,90],t:'I wait until 55 finishes',ok:1,why:`Right. You wait: that’s <b>blocking</b>. By default (the READ COMMITTED isolation level, without the RCSI setting), readers wait for writers.`},
+   {chip:[4793,fy(2)+60],t:'Jump the wall, read it anyway',ok:0,st:'Dirty read',why:`Reading a row someone is still changing is a <b>dirty read</b>: you might show a price that never really happens, if 55 cancels. Only NOLOCK (READ UNCOMMITTED) reads like that.`},
+   {chip:[4900,fy(2)+290],tgt:[4842,fy(2)+228,52,112],t:'Kill session 55',ok:0,st:'Not your call',why:`A query can’t end another session. A person can, with the KILL command, and then 55’s change is rolled back. The Detective game is all about that.`}]},
  {btn:'Watch 55 commit',key:1,w:'Blocked. Waiting for session 55…',anim:lockWait,
-  say:`55 committed, its X lock went away and you got your S lock. Here 55 finished in seconds; a sleeping session might never commit, and then someone has to step in.`},
+  say:`55 committed, its X lock went away and you got your S lock. Here 55 finished in seconds. A forgotten session might never commit, and then someone has to step in.`},
  {btn:'Run to the Buffer Manager',anim:async()=>{await camBack(400);S.locks=[];await run(at(5100),1,t=>S.lr=70+Math.round(29*t));stampRoom('Buffer Manager');
    S.pages=Object.assign(S.pages,{A:{st:'in',lab:'used 9:00'},B:{st:'in',lab:'used 11:59'},C:{st:'dirty',lab:'dirty 11:58'}});await wait(300)},
-  say:`<b>Buffer Manager.</b> The shelf is full, and your scan needs one more page, <code>1:400</code>, from disk. Something has to make room.<span class="hint">Tap the page to throw out.</span>`,
-  taps:()=>[['A','used 9:00',1,'',`Right: the page nobody has used since 9:00. SQL Server keeps pages that are used a lot and frees the ones that haven’t been used for a while.`],
-   ['B','used 11:59',0,'Hot page',`Used a minute ago: it will likely be needed again soon. Throwing it out means another disk read later.`],
-   ['C','dirty, used 11:58',0,'Write it first',`A dirty page can’t just be thrown out: its change has to be written to the data file first. That’s the lazy writer’s job.`]].map(([k,t,ok,st,why])=>{const [x,y]=slotXY(k);return {box:[x-16,y-6,58,68],t:`Page ${t}`,ok,st,why}})},
+  say:`<b>Buffer Manager.</b> The shelf is full, and your scan needs one more page, <code>1:400</code>, from disk. To make room, one page has to go. Each marked page shows when it was last used.<span class="hint">Tap the page to throw out.</span>`,
+  taps:()=>[['A','used 9:00',1,'',`Right: the page nobody has used since 9:00. SQL Server keeps pages that are used often and frees the ones that haven’t been used for a while.`],
+   ['B','used 11:59',0,'Hot page',`This one was used a minute ago, so it will probably be needed again soon. Throwing it out means another trip to disk later.`],
+   ['C','dirty, used 11:58',0,'Write it first',`This page is dirty: its change isn’t in the data file yet. It can’t just be thrown away; it has to be written to disk first (that’s the lazy writer’s job).`]].map(([k,t,ok,st,why])=>{const [x,y]=slotXY(k);return {box:[x-16,y-6,58,68],t:`Page ${t}`,ok,st,why}})},
  {btn:'Watch the swap',key:1,w:'Making room, then a quick trip to disk…',anim:swap,
-  say:`Page <code>1:400</code> is in, in the old 9:00 page’s place: <b>1 physical read</b>. On a busy server this happens all the time.`},
+  say:`Page <code>1:400</code> is on the shelf, in the old 9:00 page’s place: <b>1 physical read</b> (from disk). On a busy server this swapping happens all the time.`},
  {btn:'Finish the scan, ride home',anim:async()=>{S.allGlow=true;await run(5280,1);await jump(5450);await run(6110,1,t=>S.lr=100+Math.round(20*t));S.allGlow=false;S.r.carry='rows';await home(['6,000 rows'])},end:1,last:1,
-  say:()=>`<b>12:00 done.</b> Delivered: <b>6,000 rows</b>, 120 logical reads. On the way you waited for the CPU, for a lock and for the disk.`+passMini(4)}]}
+  say:()=>`<b>12:00 done.</b> Delivered: <b>6,000 rows</b>, 120 logical reads. On the way you waited three times: for the CPU, for a lock and for the disk.`+passMini(4)}]}
 ];
 
 // ---------- animation helpers (each can be cancelled by Back, Watch again or a jump) ----------
@@ -511,7 +521,7 @@ function chapterCard(c,prev){if(FAST)return;const card=$('card'),T=$('cardT');$(
 function tw(fn,ms,ease=io){return new Promise((res,rej)=>{const g=GEN,t0=performance.now(),d=ms*PACE,tk={rej};PEND.add(tk);
  const f=now=>{if(g!==GEN)return;const t=d<=0?1:Math.min(1,(now-t0)/d);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else{PEND.delete(tk);res()}};requestAnimationFrame(f)})}
 const wait=ms=>tw(()=>{},ms,lin);
-function cancel(){GEN++;for(const t of PEND)t.rej(CANCEL);PEND.clear();FX.parts=[];FX.zoom=1;FX.vig=0;FX.shake=0;loopOff('whirr');loopOff('drone')}
+function cancel(){GEN++;for(const t of PEND)t.rej(CANCEL);PEND.clear();FX.parts=[];FX.cs=0;FX.zoom=1;FX.vig=0;FX.shake=0;loopOff('whirr');loopOff('drone')}
 const SPEED=310;
 async function run(x,sp=1,cb){const a=S.r.x;if(Math.abs(x-a)<1)return;S.r.run=true;await tw(t=>{S.r.x=lerp(a,x,t);cb&&cb(t)},Math.max(380,Math.abs(x-a)/(SPEED*sp)*1000),sm);S.r.run=false}
 async function fall(f){SFX.swoosh();S.r.run=false;S.r.mood='wow';S.r.air=1;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);
@@ -616,18 +626,28 @@ function hud(){
  if(old){const was=old.match(/<b>[^<]*<\/b>/g)||[],now=ct.match(/<b>[^<]*<\/b>/g)||[];now.forEach((v,i)=>{if(was[i]!==v&&$('c'+(i+1)))$('c'+(i+1)).classList.add('pop')})}
 }
 function render(now){
- const z=(S.cam.z||1)*FX.zoom,vh=VH*z;K=SH/vh;Wv=SW/K;
+ const big=SW>=1000,vb=big?470:VH,tp=big?80:TOP,z=(S.cam.z||1)*FX.zoom,vh=vb*z;K=SH/vh;Wv=SW/K;
  svg.style.transform=FX.shake>.3?`translate(${((Math.random()-.5)*FX.shake).toFixed(1)}px,${((Math.random()-.5)*FX.shake).toFixed(1)}px)`:'';$('vig').style.opacity=FX.vig;
- const cx=S.cam.follow?S.r.x+lead():S.cam.x;VX=cx-Wv/2;VY=S.cam.y-TOP-(vh-VH)/2;
+ const cx=S.cam.follow?S.r.x+lead():S.cam.x;VX=cx-Wv/2;VY=S.cam.y-tp-(vh-vb)/2;
+ // while you're asked to tap something: slide the scene down so nothing to tap hides under the caption
+ const capE=$('cap'),capB=capE.offsetHeight?capE.offsetTop+capE.offsetHeight:0;let want=0;
+ const stack=SW<560&&TAPS.filter(t=>t.el&&!t.box&&!t.done).length>=3;
+ if(TAPS.some(t=>t.el&&!t.done)){let top=1e9,bot=-1e9;for(const t of TAPS){if(!t.el||t.done||(stack&&!t.box))continue;
+   if(t.box){top=Math.min(top,(t.box[1]-VY)*K);bot=Math.max(bot,(t.box[1]+t.box[3]-VY)*K)}else{const hh=t.el.offsetHeight/2,cy=(t.chip[1]-VY)*K;top=Math.min(top,cy-hh);bot=Math.max(bot,cy+hh)}}
+  want=top<1e9?Math.max(0,Math.min(capB+8-top,SH-34-bot)):0}
+ const cs=FX.cs||0;FX.cs=Math.abs(want-cs)<.5?want:cs+(want-cs)*.25;if(FX.cs!==want)DIRTY=true;VY-=FX.cs/K;
  svg.setAttribute('viewBox',`${VX.toFixed(1)} ${VY.toFixed(1)} ${Wv.toFixed(1)} ${vh.toFixed(1)}`);
  $('dy').innerHTML=dyn(now);$('fade').style.opacity=S.fade;$('dark').style.opacity=S.dark;hud();
  for(const t of TAPS){if(!t.el)continue;const [x,y]=t.box?[t.box[0]+t.box[2]/2,t.box[1]+t.box[3]/2]:t.chip;let sx=(x-VX)*K,sy=(y-VY)*K;
-  if(t.box){t.el.style.width=t.box[2]*K+'px';t.el.style.height=t.box[3]*K+'px'}else{const w=t.el.offsetWidth/2,h=t.el.offsetHeight/2;sx=Math.max(w+4,Math.min(SW-w-4,sx));sy=Math.max(h+4,Math.min(SH-h-30,sy))}
+  if(t.box){t.el.style.width=t.box[2]*K+'px';t.el.style.height=t.box[3]*K+'px'}else{const w=t.el.offsetWidth/2,h=t.el.offsetHeight/2;sx=Math.max(w+4,Math.min(SW-w-4,sx));sy=Math.max(capB+h+6,Math.min(SH-h-30,sy))}
   t.sx=sx;t.sy=sy}
  const placed=[];for(const t of [...TAPS].filter(t=>t.el&&!t.box&&!t.done).sort((a,b)=>a.sy-b.sy)){const w=t.el.offsetWidth/2,h=t.el.offsetHeight/2;
   for(let k=0;k<6;k++){const hit=placed.find(q=>Math.abs(q.sx-t.sx)<q.w+w+4&&Math.abs(q.sy-t.sy)<q.h+h+4);if(!hit)break;t.sy=hit.sy+hit.h+h+6}
   if(t.sy>SH-h-30)t.sy=SH-h-30;placed.push({sx:t.sx,sy:t.sy,w,h})}
- for(const t of TAPS)if(t.el){t.el.style.left=t.sx+'px';t.el.style.top=t.sy+'px'}
+ // narrow screens, three or more answers: stack them at the bottom of the scene, full width
+ const chips=TAPS.filter(t=>t.el&&!t.box&&!t.done);for(const t of chips)t.el.classList.toggle('wide',stack);
+ if(stack){let y=SH-34;for(const t of [...chips].reverse()){const h=t.el.offsetHeight;y-=h;t.sx=SW/2;t.sy=y+h/2;y-=6}}
+ for(const t of TAPS)if(t.el){t.el.style.left=t.sx+'px';t.el.style.top=t.sy+'px';t.lp=[VX+t.sx/K,VY+t.sy/K]}
 }
 (function loop(now){const dt=Math.min(.05,(now-(loop.t||now))/1000);loop.t=now;
  if(S){if(S.r.run){const a=Math.floor(S.r.ph/Math.PI);S.r.ph+=.3;if(Math.floor(S.r.ph/Math.PI)!==a&&!S.r.air)SFX.step(a%2);DIRTY=true}
@@ -695,7 +715,7 @@ $('back').onclick=()=>{
  const h=hist.pop();if(!h)return;cancel();clearTaps();S=h.snap;DIRTY=true;unstamp();$('again').hidden=true;
  cap(h.cap.h,h.cap.t);pend=h.j;phase=h.j?'ready':'pre';next(CH[CI].beats[h.j].btn);$('back').disabled=!hist.length};
 $('top').onclick=()=>{done.clear();startCh(0,false)};
-$('snd').onclick=()=>{AU.on=!AU.on;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}unlock();actx();if(AU.ctx){AU.ctx.resume().catch(()=>{});AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
+$('snd').onclick=()=>{AU.on=!AU.on;AU.primed=false;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}unlock();actx();if(AU.ctx){AU.ctx.resume().catch(()=>{});AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
 const hideTip=()=>$('tip').classList.add('gone');setTimeout(hideTip,9000);
 // the tip's arrow points at the speaker button, whatever the screen width
 function placeTip(){const tip=$('tip'),h=$('head').getBoundingClientRect(),b=$('snd').getBoundingClientRect(),cx=b.left+b.width/2-h.left,w=tip.offsetWidth,l=Math.max(0,Math.min(h.width-w,cx-w+46));tip.style.right='auto';tip.style.left=l+'px';tip.style.setProperty('--ax',(cx-l)+'px')}
@@ -708,12 +728,18 @@ sndUI();
 function silentWav(){const n=400,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((ch,i)=>b[o+i]=ch.charCodeAt(0));
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function unlock(){if(!AU.on)return;const c=actx();if(!c)return;
+function unlock(){if(!AU.on)return;
  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
- if(c.state!=='running')c.resume().catch(()=>{});
- try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
- if(!AU.html&&!navigator.audioSession){try{AU.html=new Audio(silentWav());AU.html.setAttribute('playsinline','');AU.html.play().catch(()=>{})}catch(e){}}}
-['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
+ const c=actx();if(!c)return;if(c.state!=='running')c.resume().catch(()=>{});
+ // what switching the speaker off and on did: set the volume and start a real (short, soft) sound inside the tap
+ if(!AU.primed){try{const t=c.currentTime,o=c.createOscillator(),g=c.createGain();AU.master.gain.cancelScheduledValues(t);AU.master.gain.setValueAtTime(VOL,t);
+  o.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(AU.master);o.start(t);o.stop(t+.15)}catch(e){}
+  AU.primed=c.state==='running'}
+ if(!AU.html&&!navigator.audioSession){try{AU.html=new Audio(silentWav());AU.html.setAttribute('playsinline','');AU.html.play().catch(()=>{})}catch(e){}}
+ // still silent a moment later? say how to fix it
+ clearTimeout(unlock.t);unlock.t=setTimeout(()=>{if(AU.on&&(!AU.ctx||AU.ctx.state!=='running')){const tip=$('tip');tip.textContent='No sound? Tap the speaker off and on.';tip.classList.remove('gone');placeTip();setTimeout(hideTip,7000)}},1500)}
+// only these count as a real tap on iPhones (pointerdown and touchstart don't)
+['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
 $('st').innerHTML=stat();
 startCh(0,false);
 window.__qr={CH,get S(){return S},get phase(){return phase},startCh,get audio(){return {on:AU.on,state:AU.ctx&&AU.ctx.state,hum:!!AU.hum,murm:!!AU.murm}}};

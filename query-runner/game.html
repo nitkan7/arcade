@@ -38,10 +38,11 @@ html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
 #say code{background:rgba(0,0,0,.08);border-radius:4px;padding:0 3px}
 
 #hud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;line-height:1.2}
-#fl,#ct{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.fl{padding:4px 8px;border-radius:6px;background:var(--panel);color:var(--soft);font-weight:600}
+#ct{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#fl{position:absolute;left:8px;bottom:8px;display:flex;gap:3px;align-items:center;font-size:13px;line-height:1.2;pointer-events:none}
+.fl{padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.88);color:#4a4540;font-weight:600}
 .fl.on{background:#141210;color:#ffe27a}
-.ar{color:var(--soft)}
+.ar{color:#fff;text-shadow:0 0 3px #000}
 .ct{padding:4px 8px;border-radius:6px;background:var(--panel)}
 .ct b{font-variant-numeric:tabular-nums}.ct.pop{animation:ctpop .5s}@keyframes ctpop{30%{background:#ffe27a;color:#141210}}
 
@@ -61,6 +62,7 @@ html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}
 #recap p{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:start}#recap p>.c{text-align:center;font-size:14px;padding:2px 6px;white-space:normal;overflow-wrap:anywhere}
 #recap p.wide{display:block}
 #recap pre{margin:0;background:light-dark(#f1eee8,#171513);border-radius:6px;padding:8px 10px;font:600 13.5px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}
+#recap .note{color:var(--soft);font-size:13px}
 #recap a{color:light-dark(#1d5bb8,#7fb0ff);font-weight:600}
 .end #stage,.end #hud,.end #opts{display:none}.end #recap{display:grid}
 
@@ -69,25 +71,44 @@ nav button{flex:1}#again{flex:none;padding:0 12px}#back{flex:none;padding:0 16px
 #next{background:var(--ink);color:var(--bg)}#next:disabled{opacity:.5;cursor:default}#next.tap{background:none;color:var(--ink);opacity:1;border-style:dashed}
 #low{color:var(--soft);font-size:13px;line-height:1.35}
 
+/* phones: the whole game fits one screen (the arcade frame starts no taller than 1.5x the width) */
 @media(max-width:560px){
- main{gap:8px;padding-top:8px}nav button{padding:0 10px;font-size:16px}#back{padding:0 12px}
- #say{min-height:108px;font-size:16px;padding:8px 11px;line-height:1.34}
- #pick button{font-size:14px}#pick small{font-size:12px}
- #hud{font-size:12.5px;gap:4px 8px}.fl,.ct{padding:3px 6px}
- #opts{gap:6px}#opts button{min-height:48px;font-size:16px;padding:6px 12px}
- #recap{padding:12px}#recap p{grid-template-columns:92px 1fr;gap:8px}
+ main{gap:6px;padding:8px 12px}
+ h1{font-size:21px}h1 .sub{display:none}
+ #head button{min-height:38px;font-size:14px;padding:0 10px}
+ #pick button{min-height:40px;font-size:13px}#pick small{font-size:11px;margin-top:2px}
+ #q{font-size:11.5px;line-height:1.25}#q .lbl{display:none}#q code{font-size:11.5px}
+ #say{min-height:0;font-size:15px;line-height:1.3;padding:7px 10px}
+ #hud{font-size:12px}.ct{padding:3px 6px}
+ #stage{flex:none;aspect-ratio:auto;height:min(200px,52vw);min-height:0}
+ .asking #stage{height:min(140px,36vw)}
+ .asking #hud,.asking #next{display:none}.asking nav button{min-height:40px}
+ #fl{font-size:11px;left:5px;bottom:5px}.fl{padding:2px 5px}
+ #opts{grid-template-columns:1fr;gap:6px}#opts button{min-height:44px;font-size:15px;padding:5px 12px}
+ nav{padding:4px 0}nav button{min-height:46px;padding:0 10px;font-size:16px}#back{padding:0 12px}
+ #low{display:none}
+ #recap{padding:12px;max-height:300px;overflow:auto}#recap p{grid-template-columns:92px 1fr;gap:8px}
 }
-@media(max-width:350px){#pick{gap:4px}#pick button{font-size:13px}#pick small{font-size:11px}}
+@media(max-width:350px){#pick{gap:4px}#pick small{font-size:10.5px}#say{font-size:14.5px}}
+/* short screens (iPhone SE, small Androids): less than about 555px of screen for the game, so tighten everything (class set by the script from the screen's height, not the frame's) */
+@media(max-width:560px){
+ .short main{gap:5px;padding-top:6px}.short h1{font-size:18px}.short #head button{min-height:34px}
+ .short #pick button{min-height:36px;font-size:12px}.short #pick small{font-size:10px;margin-top:1px}
+ .short #say{font-size:14px;line-height:1.27;padding:6px 9px}
+ .short #stage{height:min(150px,42vw)}.short .asking #stage{height:min(92px,26vw)}.short .asking nav{padding:2px 0}.short .asking nav button{min-height:38px}
+ .short #opts{gap:5px}.short #opts button{min-height:40px;font-size:14px;padding:4px 10px}
+ .short nav button{min-height:42px}.short #recap{max-height:250px}
+}
 </style>
 </head>
 <body>
 <main id="main">
-<div id="head"><h1>Query Runner: you’re the Packet</h1><button id="top">Start over</button></div>
+<div id="head"><h1>Query Runner<span class="sub">: you’re the Packet</span></h1><button id="top">Start over</button></div>
 <section id="pick" aria-label="Pick a level"></section>
 <p id="q"></p>
 <p id="say" aria-live="polite"></p>
-<section id="hud" aria-label="Where you are and what you've counted"><div id="fl"></div><div id="ct"></div></section>
-<div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg><div id="glow"></div><div id="fade"></div><div id="stamp" aria-hidden="true"></div></div>
+<section id="hud" aria-label="What you've counted"><div id="ct"></div></section>
+<div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg><div id="glow"></div><div id="fade"></div><div id="fl" aria-label="Which floor you are on"></div><div id="stamp" aria-hidden="true"></div></div>
 <section id="opts" hidden aria-label="Your answer"></section>
 <section id="recap" aria-live="polite"></section>
 <nav><button id="back" disabled>Back</button><button id="again" hidden>Watch again</button><button id="next">Start level 1</button></nav>
@@ -450,6 +471,8 @@ async function lockWait(){
 
 // ---------- rendering ----------
 const stage=$('stage');
+function short(){let h=innerHeight,top=0;try{if(window.frameElement){h=parent.innerHeight;top=60}}catch(e){}document.documentElement.classList.toggle('short',h-top<555)}
+short();addEventListener('resize',short);try{if(window.frameElement)parent.addEventListener('resize',short)}catch(e){}
 function fit(){const b=stage.getBoundingClientRect();if(b.width&&b.height)W=b.width/(b.height/VH);DIRTY=true}
 new ResizeObserver(fit).observe(stage);
 let hudWas='';
@@ -475,11 +498,11 @@ function unstamp(){$('stamp').style.display='none';stage.classList.remove('bad')
 function picks(){$('pick').innerHTML=LV.map((v,i)=>`<button data-l="${i}" class="${i===LI?'now':done.has(i)?'done':''}" aria-current="${i===LI}">Level ${i+1}<small>${v.pick}</small></button>`).join('');
  $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>start(+b.dataset.l))}
 function start(l){cancel();LI=l;S=fresh(l);$('st').innerHTML=stat(LV[l]);hist=[];pend=0;phase='pre';unstamp();
- $('opts').hidden=true;$('again').hidden=true;$('main').classList.remove('end');$('back').disabled=true;
- $('q').innerHTML=`Your packet carries: <code>${LV[l].stmt}</code>`;picks();say(LV[l].intro);next(LV[l].beats[0].btn);hudWas='';DIRTY=true}
+ $('opts').hidden=true;$('again').hidden=true;$('main').classList.remove('end','asking');$('back').disabled=true;
+ $('q').innerHTML=`<span class="lbl">Your packet carries: </span><code>${LV[l].stmt}</code>`;picks();say(LV[l].intro);next(LV[l].beats[0].btn);hudWas='';DIRTY=true}
 async function play(j,again=false){
  const b=LV[LI].beats[j];if(!again)hist.push({j,snap:clone(S),say:sayNow});
- phase='anim';pend=j;unstamp();$('opts').hidden=true;$('again').hidden=true;$('back').disabled=false;
+ phase='anim';pend=j;unstamp();$('opts').hidden=true;$('main').classList.remove('asking');$('again').hidden=true;$('back').disabled=false;
  say(b.w||'Watch the packet…','watch');next(b.btn,true);
  try{await b.anim()}catch(e){if(e===CANCEL)return;throw e}
  S.r.run=false;post(j);
@@ -487,18 +510,18 @@ async function play(j,again=false){
 function post(j){const b=LV[LI].beats[j];phase='post';say(b.say);if(b.key)$('again').hidden=false;
  if(b.ask){ask(j);next('Pick an answer',true,true)}else after(j)}
 function after(j){const nb=LV[LI].beats[j+1];if(nb){pend=j+1;phase='ready';next(nb.btn)}else{phase='last';next(`See the level ${LI+1} recap`)}}
-function ask(j){const o=$('opts');o.hidden=false;o.innerHTML='';
+function ask(j){const o=$('opts');o.hidden=false;o.innerHTML='';$('main').classList.add('asking');
  LV[LI].beats[j].ask.map((a,i)=>[a,i]).forEach(([[t,ok,st,why]])=>{const b=document.createElement('button');b.textContent=t;
   b.onclick=()=>{if(b.classList.contains('no'))return;
-   if(ok){unstamp();o.hidden=true;S.r.mood='happy';DIRTY=true;say(why,'good');after(j);$('next').focus({preventScroll:true})}
+   if(ok){unstamp();o.hidden=true;$('main').classList.remove('asking');S.r.mood='happy';DIRTY=true;say(why,'good');after(j);$('next').focus({preventScroll:true})}
    else{b.classList.add('no');b.setAttribute('aria-disabled','true');say(why,'bad');stamp(st)}};o.append(b)})}
-function recap(){phase='end';$('main').classList.add('end');$('recap').innerHTML=LV[LI].recap;done.add(LI);picks();say(LV[LI].done,'good');
+function recap(){phase='end';$('main').classList.add('end');$('recap').innerHTML=LV[LI].recap+`<p class="wide note">${$('low').innerHTML}</p>`;done.add(LI);picks();say(LV[LI].done,'good');
  next(LI<LV.length-1?`Start level ${LI+2}`:'Play again from level 1');$('again').hidden=true}
 $('next').onclick=()=>{if(phase==='pre'||phase==='ready')play(pend);else if(phase==='last')recap();else if(phase==='end')start(LI<LV.length-1?LI+1:0)};
 $('again').onclick=()=>{const h=hist[hist.length-1];if(!h)return;cancel();S=clone(h.snap);DIRTY=true;play(h.j,true)};
 $('back').onclick=()=>{
  if(phase==='end'){$('main').classList.remove('end');phase='last';const b=LV[LI].beats[LV[LI].beats.length-1];say(b.say);next(`See the level ${LI+1} recap`);return}
- const h=hist.pop();if(!h)return;cancel();S=h.snap;DIRTY=true;unstamp();$('opts').hidden=true;$('again').hidden=true;
+ const h=hist.pop();if(!h)return;cancel();S=h.snap;DIRTY=true;unstamp();$('opts').hidden=true;$('main').classList.remove('asking');$('again').hidden=true;
  say(h.say.h,h.say.t);pend=h.j;phase=h.j?'ready':'pre';next(LV[LI].beats[h.j].btn);$('back').disabled=!hist.length};
 $('top').onclick=()=>start(0);
 start(0);

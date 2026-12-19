@@ -63,7 +63,8 @@ button:focus-visible{outline:3px solid #1d5bb8;outline-offset:2px}button[hidden]
 #stage .flame{animation:fm .08s infinite alternate}@keyframes fm{to{opacity:.55}}#stage .spin{transform-box:fill-box;transform-origin:center;animation:sp 1.2s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 #lamp.on{animation:al .3s infinite alternate}#coin.spin{animation:spin .25s 7 linear}@keyframes spin{50%{transform:scaleX(.08)}}
 #recap pre{margin:0 0 12px;background:light-dark(#f1eee8,#171513);border-radius:8px;padding:8px 10px;font:600 12.5px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}#recap .soft{color:var(--soft);font-size:15px}#recap .big{font-size:22px;font-weight:700}
-#bar{flex:none;display:flex;gap:8px}#bar button{min-height:56px}#next{flex:1;background:var(--ink);color:var(--bg);font-size:19px}#again{padding:0 12px;font-size:16px}
+#bar{flex:none;display:flex;gap:8px}#bar button{min-height:56px}#next{flex:1;background:var(--ink);color:var(--bg);font-size:19px}#back,#again{flex:none;padding:0 12px;font-size:16px}#again .s{display:none}
+@media(max-width:380px){#again .l{display:none}#again .s{display:inline}#back,#again{padding:0 9px;font-size:15px}#next{font-size:17px}}
 #next.tap{background:none;color:var(--ink);border-style:dashed;opacity:1}
 .side main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto auto;column-gap:14px;max-width:none}
 .side #top,.side #pick,.side #say,.side #opts,.side #bar{grid-column:1}.side #stage,.side #recap{grid-column:2;grid-row:1/7}.side #opts{grid-row:5}.side #bar{grid-row:6}.side #say{font-size:16px}
@@ -72,13 +73,13 @@ html.embed,.embed body{height:auto}
 </head>
 <body>
 <main id="main">
-<div id="top"><button id="back" aria-label="Back">←</button><h1>Deadlocks: you’re the Deadlock Monitor<small id="sub">Start</small></h1><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"></button><button id="restart">Start over</button></div>
+<div id="top"><h1>Deadlocks: you’re the Deadlock Monitor<small id="sub">Start</small></h1><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"></button><button id="restart">Start over</button></div>
 <nav id="pick" aria-label="Pick a round"></nav>
 <p id="say" aria-live="polite"></p>
 <div id="stage"><svg id="svg" role="img" aria-label="The view from the driver's seat of a car stuck in traffic, or a bird's-eye view of the junction"></svg><div id="vlab"></div><div id="flash"></div><div id="alarm"><span>⚠ MISSILE LOCKED</span></div><div id="rew"><span></span></div><div id="ping" role="status"></div><div id="coin" aria-hidden="true"></div><div id="stamp" aria-hidden="true"></div></div>
 <section id="recap"></section>
 <section id="opts" hidden></section>
-<div id="bar"><button id="again" hidden>Watch again</button><button id="next">Next</button></div>
+<div id="bar"><button id="back">← Back</button><button id="again" hidden><span class="l">↻ Watch again</span><span class="s">↻ Again</span></button><button id="next">Next</button></div>
 </main>
 <script>
 {
@@ -552,22 +553,32 @@ async function hop(){if(busy)return;busy=1;const k=NAV,n=STEPS[I+1];await jump((
 function advance(){const n=STEPS[I+1];if(n&&n.up&&n.scene){hop()}else go(I+1)}
 async function watch(){const s=STEPS[I];busy=1;nextBtn(s.btn,null);$('again').hidden=true;
  try{await s.watch(mkT())}catch(e){if(e!=='stop')throw e;return}
- busy=0;say(s.afterFn?s.afterFn():s.after);$('again').hidden=false;$('again').onclick=()=>{s.scene();$('stamp').className='';ping('');alarm(0);rewinding(0);watch()};nextBtn(s.btn2||'Next',()=>s.jumpNext?hop():advance());refit()}
+ busy=0;say(s.afterFn?s.afterFn():s.after);$('again').hidden=false;$('again').onclick=()=>{if(busy)return;s.scene();$('stamp').className='';ping('');alarm(0);rewinding(0);coin();watch()};nextBtn(s.btn2||'Next',()=>s.jumpNext?hop():advance());refit()}
+// Watch again: set the step's scene back up, replay the animation, then put the text, stamp and buttons back
+function offerAgain(play,end){
+ const b=$('again');b.hidden=false;
+ b.onclick=async()=>{if(busy)return;busy=1;const s=STEPS[I],sv=$('say').innerHTML,sc=$('say').className,n=$('next'),lab=n.textContent,fn=n.onclick,tap=n.className;
+  b.hidden=true;s.scene();$('stamp').className='';ping('');alarm(0);rewinding(0);coin();nextBtn('Watching…',null);
+  try{await play(mkT())}catch(e){if(e!=='stop')throw e;return}
+  busy=0;if(end)stamp(...end);const e=$('say');e.className=sc;e.innerHTML=sv;nextBtn(lab,fn,tap==='tap');b.hidden=false;refit()};
+}
 async function answer(a){
  if(busy)return;busy=1;$('opts').hidden=true;nextBtn('Watch…',null);refit();
  try{if(a.play)await a.play(mkT())}catch(e){if(e!=='stop')throw e;return}
  busy=0;
  if(a.ok){SFX.right();if(!firstWrong[I])scored[I]=1;stamp(a.stamp||'Right!','ok');say(a.say,'good');nextBtn('Next',advance)}
  else{SFX.wrong();firstWrong[I]=1;stamp(a.stamp);shake();say(a.say,'bad');nextBtn('Try again',()=>go(I))}
+ if(a.play)offerAgain(a.play,a.ok?[a.stamp||'Right!','ok']:[a.stamp]);
  refit()}
+const fire70=async t=>{await blast(70,t);await t(400);links(LOOP)};
 async function towPick(id){
  if(busy)return;busy=1;document.querySelectorAll('.mcar').forEach(g=>{g.classList.remove('tapme');g.querySelector('.pick').setAttribute('opacity',0);g.onclick=null});nextBtn('Watch…',null);
  const t=mkT();
  try{
-  SFX.pop();if(id===70){firstWrong[I]=1;await blast(70,t);await t(400);links(LOOP);SFX.wrong();stamp('Still stuck');shake();
-   say(`Boom, and car 70 was rewound… but the <b>circle is still there</b>! Aim at a car that’s <b>in</b> the circle.`,'bad');busy=0;nextBtn('Try again',()=>go(I));return refit()}
-  VICTIM=id;await blast(id,t);await t(300);await drain(t);if(!firstWrong[I])scored[I]=1;SFX.right();stamp('Moving!','ok');
-  say(`Direct hit! Car ${id}’s trip was <b>rewound</b>, so the car waiting for it could go, then the next one… <b>Everyone</b> drove on.`,'good');busy=0;nextBtn('Next',()=>go(I+1));refit();
+  SFX.pop();if(id===70){firstWrong[I]=1;await fire70(t);SFX.wrong();stamp('Still stuck');shake();
+   say(`Boom, and car 70 was rewound… but the <b>circle is still there</b>! Aim at a car that’s <b>in</b> the circle.`,'bad');busy=0;nextBtn('Try again',()=>go(I));offerAgain(fire70,['Still stuck']);return refit()}
+  VICTIM=id;const play=async t=>{await blast(id,t);await t(300);await drain(t)};await play(t);if(!firstWrong[I])scored[I]=1;SFX.right();stamp('Moving!','ok');
+  say(`Direct hit! Car ${id}’s trip was <b>rewound</b>, so the car waiting for it could go, then the next one… <b>Everyone</b> drove on.`,'good');busy=0;nextBtn('Next',()=>go(I+1));offerAgain(play,['Moving!','ok']);refit();
  }catch(e){if(e!=='stop')throw e}
 }
 

@@ -31,6 +31,23 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 #tip{position:absolute;top:calc(100% + 8px);right:44px;z-index:9;background:#141210;color:#ffe27a;font-size:13.5px;font-weight:700;padding:7px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;transition:opacity .5s;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #tip::before{content:"";position:absolute;top:-7px;left:calc(var(--ax,80%) - 7px);border:7px solid transparent;border-top:0;border-bottom-color:#141210}
 #tip.gone{opacity:0}
+#mapb{flex:none;min-height:38px;width:46px;padding:0;display:grid;place-items:center;background:var(--panel);border-width:1.5px}
+#mapb:disabled{opacity:.35;cursor:default}
+/* the building map and the tour */
+#map{position:absolute;inset:0;z-index:7;background:#1d2b4d;transition:opacity .5s,transform .6s}#map[hidden]{display:none}
+#map.dive{opacity:0;transform:scale(1.6)}
+#msvg{position:absolute;left:0;right:0;top:0;bottom:var(--tb,96px);width:100%;height:calc(100% - var(--tb,96px))}
+#tourbar{position:absolute;left:max(8px,calc(50% - 400px));right:max(8px,calc(50% - 400px));bottom:8px;z-index:8;background:rgba(20,18,16,.93);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#tourbar[hidden]{display:none}
+#tourtxt{font-size:clamp(14.5px,2.2vw,18px);line-height:1.32}#tourtxt b{color:#ffe27a}
+#tourbtns{display:flex;gap:6px;flex-wrap:wrap}
+#tourbtns button{min-height:40px;padding:0 12px;font-size:15px;color:#fff;border-color:#fff;border-width:1.5px}
+#tourbtns button.go{background:#ffe27a;color:#141210;border-color:#ffe27a;flex:1}
+#tourbtns button.sq{width:44px;padding:0}
+@media(max-height:500px){#tourtxt{font-size:14.5px}#tourbtns button{min-height:38px}}
+.touring #cap,.touring #bar,.touring #taps{display:none}.touring nav{visibility:hidden}
+#pass .pmap{margin:6px auto 10px;max-width:760px;border-radius:10px;overflow:hidden;background:#1d2b4d}#pass .pmap svg{display:block;width:100%;height:auto}
+#pass .pmap .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:drawp 3.2s .4s ease-in-out forwards}@keyframes drawp{to{stroke-dashoffset:0}}
 #clock{flex:none;font:700 17px/1 ui-monospace,Menlo,monospace;background:#141210;color:#ffe27a;border-radius:7px;padding:7px 9px}
 #top{flex:none;min-height:38px;font-size:14px;padding:0 10px;border-width:1.5px}
 #pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -108,7 +125,7 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 }
 /* laptops and big screens: bigger text and buttons (the world is drawn closer too) */
 @media(min-width:1000px){
- main{padding:10px 18px;gap:8px}h1{font-size:30px}#clock{font-size:20px;padding:8px 11px}#top{font-size:16px;min-height:44px}#snd{min-height:44px;width:52px}
+ main{padding:10px 18px;gap:8px}h1{font-size:30px}#clock{font-size:20px;padding:8px 11px}#top{font-size:16px;min-height:44px}#snd,#mapb{min-height:44px;width:52px}
  #pick button{min-height:48px;font-size:17px}#pick small{font-size:13px}
  #cap{font-size:20px;padding:10px 16px;max-height:40%}#taps button{font-size:17px;padding:8px 14px}
  #bar{font-size:14.5px}.fl,.ct{padding:4px 8px}nav button{min-height:52px;font-size:18px}
@@ -116,27 +133,31 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 /* short phone screens: a slightly smaller, taller caption so the longer explanations fit without scrolling */
 @media(max-width:560px) and (max-height:620px){#cap{font-size:14.5px;line-height:1.3;max-height:56%;padding:7px 10px}}
 @media(max-width:360px){#pick button{font-size:12.5px}#pick small{font-size:9.5px}#head h1{font-size:17px}#tip{font-size:12.5px}}
-@media(max-width:560px){#head{gap:6px}#snd{width:42px}}
+@media(max-width:560px){#head{gap:6px}#snd,#mapb{width:40px}}
 /* phone turned sideways: the scene takes the screen, the controls go in a column on the left */
 @media(max-height:500px) and (min-width:600px){
  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:auto auto 1fr auto;column-gap:10px;max-width:none}
  #head,#pick,nav{grid-column:1}#head{grid-row:1}#pick{grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}nav{grid-row:4;flex-wrap:wrap}
  #stage,#pass{grid-column:2;grid-row:1/5}
  #head h1{font-size:16px}nav button{min-height:40px}
+ #head{flex-wrap:wrap;row-gap:6px}#snd,#mapb{width:42px}
 }
 /* the same, inside the arcade page's frame (the script sets .land from the phone's screen, which the frame can't see) */
 .land main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:auto auto 1fr auto;column-gap:10px;max-width:none}
 .land #head,.land #pick,.land nav{grid-column:1}.land #head{grid-row:1}.land #pick{grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}.land nav{grid-row:4;flex-wrap:wrap}
 .land #stage,.land #pass{grid-column:2;grid-row:1/5}
-.land #head h1{font-size:16px}.land nav button{min-height:40px}.land #pick small{font-size:10.5px}
+.land #head h1{font-size:16px}
+.land #head{flex-wrap:wrap;row-gap:6px}.land #snd,.land #mapb{width:42px}.land nav button{min-height:40px}.land #pick small{font-size:10.5px}
 </style>
 </head>
 <body>
 <main id="main">
-<div id="head"><h1>Query Runner</h1><span id="clock" aria-label="Time in the game">9:00</span><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="top">Start over</button><span id="tip" role="status">Sound is on. Tap the speaker to switch it off.</span></div>
+<div id="head"><h1>Query Runner</h1><span id="clock" aria-label="Time in the game">9:00</span><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="mapb" aria-label="Map of the engine room: all floors"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4h18v4H3zM3 10h18v4H3zM3 16h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 6h3M13 12h3M7 18h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="top">Start over</button><span id="tip" role="status">Sound is on. Tap the speaker to switch it off.</span></div>
 <section id="pick" aria-label="Pick a time of day"></section>
 <div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg>
 <div id="glow"></div><div id="vig"></div><div id="dark"></div><div id="fade"></div><div id="flash"></div><div id="card" aria-hidden="true"><b id="cardT"></b><span id="cardN"></span></div>
+<div id="map" hidden><svg id="msvg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of SQL Server's engine room: four floors with their rooms, and the route a query takes"></svg></div>
+<div id="tourbar" hidden><p id="tourtxt" aria-live="polite"></p><div id="tourbtns"></div></div>
 <div id="bar"><div id="fl" aria-label="Which floor you are on"></div><div id="ct" aria-label="What this query has counted"></div></div>
 <div id="taps" aria-label="Things to tap"></div>
 <p id="cap" aria-live="polite"></p>
@@ -281,6 +302,8 @@ function dyn(now){
  s+=runner(S.r);
  for(const o of S.coins)s+=`<g opacity="${o.a.toFixed(2)}">${pg(o.x-13,o.y-17,o.f||'#fff')}${T(o.x,o.y+36,o.t,16,o.c||INK,700,'middle',HALO)}</g>`;
  if(S.wait){const w=S.wait,x=w.x-160;s+=R(x,w.y,320,58,INK,10)+T(w.x,w.y+24,w.label,17,'#fff',700,'middle',MONO)+R(x+10,w.y+34,300,14,'#3a342e',4)+R(x+10,w.y+34,300*w.p,14,WY,4)}
+ if(S.hi){const st=ROOM[S.hi],y=fy(st.f),a=(.55+.45*Math.sin(now/170)).toFixed(2);const [x0,y0,w0,h0]=st.f===3?[st.cx-82,y+276,164,172]:S.hi==='sched'?[4222,y+32,156,314]:[st.cx-160,y+32,320,TY-26];
+  s+=R(x0,y0,w0,h0,'none',12,` stroke="${HL}" stroke-width="9" opacity="${a}"`)+R(x0,y0,w0,h0,'none',12,` stroke="${INK}" stroke-width="2.5"`)}
  if(S.flag)s+=`<g transform="translate(${S.flag.x} ${S.flag.y}) scale(${S.flag.k})">${R(-110,-26,220,50,S.flag.c||OKG,8,' stroke="#fff" stroke-width="3"')+T(0,8,S.flag.t,21,'#fff')}</g>`;
  s+=drawParts();
  // what to tap: a pulsing outline on each target, joined to its label
@@ -542,6 +565,7 @@ async function home(lines){
  await run(6110);S.r.mood='happy';SFX.lift();const y0=S.r.y;await tw(t=>{S.r.y=y0-70*t;S.r.a=1-t},700);
  SFX.swoosh();await tw(t=>S.fade=t,400,lin);S.floor=0;S.cam={x:330,y:0,z:1,follow:false};S.r.x=425;S.r.y=ty(0)-40;S.r.a=1;S.r.carry=null;S.screen=lines;S.glow=null;
  await tw(t=>S.fade=1-t,400,lin);S.r.air=1;await tw(t=>S.r.y=ty(0)-40+40*t*t,300,lin);S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,240,lin);await wait(500)}
+const ROOMKEY={'Network door':'door','Plan cache':'plan','Parser':'parser','Algebrizer':'alg','Query Optimizer':'opt','Executor':'exec','Access Methods':'am','Scheduler':'sched','Lock Manager':'lock','Buffer Manager':'buf','Log Manager':'log','Disk':'mdf','Log file':'ldf'};
 function stampRoom(r){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!p.rooms.includes(r))p.rooms.push(r)}
 function addWait(n,ms){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!p.waits.find(w=>w[0]===n))p.waits.push([n,ms])}
 // the key moments
@@ -558,7 +582,7 @@ async function logFlush(){
  const os=S.logRecs.map((l,i)=>({x:5642+i*114,y:fy(2)+170,t:l.who==='you'?'you':'61',c:PU,f:'#e6d5f2',a:1}));S.logRecs=[];os.forEach(o=>S.coins.push(o));
  await Promise.all(os.map(o=>fly(o,5760,fy(2)+230,600)));
  await Promise.all([...os.map((o,i)=>fly(o,5760,fy(3)+290-i*10,1500)),tw(t=>S.cam.y=lerp(fy(2),fy(3),t),1500)]);os.forEach(o=>S.coins.splice(S.coins.indexOf(o),1));
- S.ldf=[{who:'you',t:'snack 142: 20→25',st:'not committed yet'},{who:'61',t:'snack 7: 30→35',st:'not committed'}];S.mdf={p314:'20',p312:'30'};stampRoom('Disk');
+ S.ldf=[{who:'you',t:'snack 142: 20→25',st:'not committed yet'},{who:'61',t:'snack 7: 30→35',st:'not committed'}];S.mdf={p314:'20',p312:'30'};stampRoom('Log file');
  await waitBar('WRITELOG',slow?5200:1600,5680,fy(3)+110,slow?12:.4);
  S.ldf[0].st='committed';S.flag={x:5560,y:fy(3)+150,t:'COMMITTED',k:.2};SFX.fanfare();flash();burst(5560,fy(3)+150,30,'conf');await tw(t=>S.flag.k=.2+.85*Math.sin(t*Math.PI/2),450);await wait(1000);
  await tw(t=>S.cam.y=lerp(fy(3),fy(2),t),1000);S.flag=null;
@@ -573,7 +597,7 @@ async function crash(){
  S.flag={x:5100,y:fy(2)+60,t:'RESTARTING…',k:1,c:'#56636b'};SFX.boot();flash();await wait(1400);S.flag=null;
 }
 async function redo(){
- S.ldf.forEach(l=>l.hl=0);stampRoom('Disk');stampRoom('Buffer Manager');
+ S.ldf.forEach(l=>l.hl=0);stampRoom('Log file');stampRoom('Disk');stampRoom('Buffer Manager');
  for(const [k,lab,v0] of [['p314','1:314','20'],['p312','1:312','30']]){
   await camTo(5600,fy(3),700);const o={x:5560,y:fy(3)+290,t:lab,c:INK,a:1};S.coins.push(o);await Promise.all([fly(o,5350,fy(2)+300,1400),camTo(5200,fy(2),1400)]);
   const [x,y]=slotXY(k);await fly(o,x+13,y+17,700);S.coins.splice(S.coins.indexOf(o),1);S.pages[k]={st:'in',lab,v:v0};S.pr++;S.lr++;await wait(600)}
@@ -589,7 +613,7 @@ async function undo(){
  await wait(500);await camTo(5600,fy(2),900);S.flag={x:5600,y:fy(2)+60,t:'ONLINE',k:1};SFX.fanfare();flash();burst(5600,fy(2)+80,34,'conf');await wait(1200);S.flag=null;S.amb=true;
 }
 async function queueTurn(){
- S.r.mood='ok';await jump(4250,fy(2)+250,90);S.signal='red';
+ stampRoom('Scheduler');S.r.mood='ok';await jump(4250,fy(2)+250,90);S.signal='red';
  await Promise.all([waitBar('SOS_SCHEDULER_YIELD',4200,4315,fy(2)+282,4),(async()=>{
   await wait(500);const q=S.q;await tw(t=>{q[1].x=4395+70*t;q[1].a=1-t},800);
   await tw(t=>{q[0].x=lerp(4330,4395,t)},600);await tw(t=>{q[0].x=4395+70*t;q[0].a=1-t},800);
@@ -656,6 +680,94 @@ function render(now){
   if(DIRTY||TAPS.length||(S.amb&&!RM)){DIRTY=false;render(now)}}
  requestAnimationFrame(loop)})(0);
 
+// ---------- the map of the building, and the opening tour ----------
+const ROOMS=[
+ ['app','The app',0,200,'<b>The app</b>: where queries come from, and where the answers go back.'],
+ ['door','Network door',0,710,'<b>Network door</b>: queries and answers travel through here as TDS packets.'],
+ ['plan','Plan cache',1,1350,'<b>Plan cache</b>: keeps plans (recipes for running queries) that SQL Server has already made.'],
+ ['parser','Parser',1,1850,'<b>Parser</b>: checks the grammar of the query text.'],
+ ['alg','Algebrizer',1,2350,'<b>Algebrizer</b>: checks that every name, like a table or a column, really exists.'],
+ ['opt','Optimizer',1,2850,'<b>Query Optimizer</b>: picks the cheapest way to run the query and writes the plan.'],
+ ['exec','Executor',1,3350,'<b>Executor</b>: follows the plan, step by step.'],
+ ['am','Access Methods',2,4000,'<b>Access Methods</b>: know how tables and indexes are laid out in pages.'],
+ ['sched','Scheduler',2,4300,'<b>Scheduler</b>: shares out the CPU between queries, in turns of 4 ms.'],
+ ['lock','Lock Manager',2,4600,'<b>Lock Manager</b>: hands out locks, so two people can’t change the same data at once.'],
+ ['buf','Buffer Manager',2,5100,'<b>Buffer Manager</b>: keeps pages in memory, on the shelf called the buffer pool.'],
+ ['log','Log Manager',2,5700,'<b>Log Manager</b>: writes a note of every change to the log before the change counts.'],
+ ['mdf','Data file (.mdf)',3,5560,'<b>Data file (.mdf)</b>: where the tables live on disk.'],
+ ['ldf','Log file (.ldf)',3,5800,'<b>Log file (.ldf)</b>: the log of changes on disk. It’s what makes recovery after a crash possible.']];
+const ROOM={};ROOMS.forEach(([k,n,f,cx,t])=>ROOM[k]={k,n,f,cx,t});
+const FLOORS=[['Network','#dbe4f2',['app','door']],['Relational Engine','#e9def0',['plan','parser','alg','opt','exec']],['Storage Engine','#d9eadf',['am','sched','lock','buf','log']],['Disk','#3a342e',['mdf','ldf']]];
+const ROUTE=['app','door','plan','parser','alg','opt','exec','am','sched','lock','buf','mdf','log','ldf'];
+function mapLayout(aspect,big){const tall=aspect<1.25,cols=tall?3:5,W=1000,pad=22,gap=14,bw=(W-2*pad-(cols-1)*gap)/cols,bh=big?(tall?178:162):118,fh=46,rg=14;let y=78;const box={},bands=[];
+ FLOORS.forEach(([n,c,keys],fi)=>{const rows=Math.ceil(keys.length/cols),y0=y;
+  keys.forEach((k,i)=>{let col=i%cols,row=Math.floor(i/cols);if(fi===3){col=tall?i:3+i;row=0}box[k]={x:pad+col*(bw+gap),y:y0+fh+row*(bh+rg),w:bw,h:bh,f:fi}});
+  y=y0+fh+rows*(bh+rg)+8;bands.push({n,c,y:y0,h:y-y0-4})});return {W,H:y+6,box,bands,tall}}
+function mapSVG(o){const Lt=mapLayout(o.aspect||1.6,!!o.items),fs=Lt.tall?36:24,tg=Lt.tall?30:21;let s=`<rect width="${Lt.W}" height="${Lt.H}" fill="#1d2b4d"/>`+T(Lt.W/2,52,'THE ENGINE ROOM',34,HL,800,'middle',' letter-spacing="3"');
+ for(const b of Lt.bands)s+=R(10,b.y,Lt.W-20,b.h,b.c,14)+T(28,b.y+33,b.n.toUpperCase(),22,b.c==='#3a342e'?'#e7e4df':INK,800,'start',' letter-spacing="2" opacity=".75"');
+ const pts=(o.route||[]).map(k=>{const b=Lt.box[k];return [b.x+b.w/2,b.y+b.h/2]});
+ if(pts.length>1){const d='M'+pts.map(p=>p.map(v=>v.toFixed(0)).join(' ')).join('L');const dr=o.css?' class="draw"':o.draw!=null?` stroke-dasharray="1" stroke-dashoffset="${(1-o.draw).toFixed(3)}"`:'';
+  s+=`<path d="${d}" pathLength="1" fill="none" stroke="#f2b632" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".95"${dr}/>`}
+ for(const [k,b] of Object.entries(Lt.box)){const rm=ROOM[k],hit=o.hi===k,touched=o.touched&&o.touched.has(k);
+  s+=R(b.x,b.y,b.w,b.h,hit?HL:touched?'#c9eed6':'#fff',10,` stroke="${hit?XR:INK}" stroke-width="${hit?6:2.5}"`);
+  const words=rm.n.split(' '),lines=rm.n.length>11&&words.length>1?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[rm.n];
+  const it=o.items&&o.items[k],ly=b.y+(o.items?fs+8:b.h/2+9-(lines.length-1)*fs*.55);lines.forEach((l,i)=>s+=T(b.x+b.w/2,ly+i*fs*1.1,l,fs,INK,800));
+  if(it)it.slice().reverse().forEach((t,i)=>s+=T(b.x+b.w/2,b.y+b.h-14-i*tg*1.2,t,tg,OKG,700));
+  if(touched)s+=chk(b.x+b.w-6,b.y+6);
+  if(o.here===k)s+=`<g transform="translate(${b.x+18} ${b.y+16})">${R(-14,-12,60,26,XR,13)+T(16,7,'you',18,'#fff',800)}</g>`}
+ return `<svg viewBox="0 0 ${Lt.W} ${Lt.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of the engine room">${s}</svg>`}
+// the route and the rooms the day's queries touched, from the passport stamps
+function dayTouched(){const t=new Set(['app']);for(const p of Object.values(S.pass))for(const r of p.rooms){const k=ROOMKEY[r];if(k)t.add(k)}return t}
+function dayRoute(){const t=dayTouched();return ROUTE.filter(k=>t.has(k))}
+// what each room did for your queries, by time of day (short, so it fits a box)
+const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 102',alg:'3 names',opt:'seek',am:'page 1:314',buf:'1:314',mdf:'1:314'},1:{plan:'reused'},
+ 2:{lock:'U→X',buf:'dirty',log:'2 records',ldf:'written'},3:{ldf:'redo, undo',mdf:'checkpoint'},4:{opt:'scan',sched:'4 ms turns',lock:'blocked',buf:'1:400 in',mdf:'1:400'}};
+function dayItems(){const o={};for(const c of Object.keys(S.pass).sort())for(const [k,v] of Object.entries(ITEMS[c]||{}))(o[k]=o[k]||[]).push(v);
+ const r={};for(const [k,v] of Object.entries(o)){const u=[...new Set(v)],l=[];for(const t of u){if(l.length&&(l[l.length-1]+', '+t).length<=13)l[l.length-1]+=', '+t;else l.push(t)}r[k]=l.slice(-2)}return r}
+function mapAspect(){const m=$('map'),hid=m.hidden;m.hidden=false;const sv=$('msvg'),a=sv.clientWidth/Math.max(1,sv.clientHeight);m.hidden=hid;return a>0?a:SW/Math.max(1,SH-96)}
+let MAPO=null;
+function showMap(o){MAPO=o;$('map').hidden=false;$('map').classList.remove('dive');const sv=$('msvg');const html=mapSVG(Object.assign({aspect:mapAspect()},o));sv.innerHTML=html.replace(/^<svg[^>]*>|<\/svg>$/g,'');sv.setAttribute('viewBox',html.match(/viewBox="([^"]+)"/)[1])}
+function hideMap(){$('map').hidden=true}
+function tourBar(html,btns){$('tourbar').hidden=false;$('tourtxt').innerHTML=html;const b=$('tourbtns');b.innerHTML='';
+ for(const [label,fn,cls,aria] of btns){const e=document.createElement('button');e.textContent=label;if(cls)e.className=cls;if(aria)e.setAttribute('aria-label',aria);e.onclick=ev=>{ev.stopPropagation();fn()};b.append(e)}
+ requestAnimationFrame(()=>{const v=($('tourbar').offsetHeight+16)+'px';if(stage.style.getPropertyValue('--tb')!==v){stage.style.setProperty('--tb',v);if(!$('map').hidden&&MAPO)showMap(MAPO)}})}
+addEventListener('resize',()=>{if(!$('map').hidden&&MAPO)setTimeout(()=>showMap(MAPO),60)});
+let TOUR={on:false,mode:null,i:-1,paused:false,gen:0};
+function tSleep(ms){const g=TOUR.gen;return new Promise((res,rej)=>{let left=ms*(FAST?.01:1),last=performance.now();(function f(n){if(g!==TOUR.gen)return rej(CANCEL);const d=n-last;last=n;if(!TOUR.paused)left-=d;if(left<=0)res();else requestAnimationFrame(f)})(last)})}
+function tTween(fn,ms,ease=io){const g=TOUR.gen;return new Promise((res,rej)=>{let el=0,last=performance.now(),dur=ms*(FAST?.01:RM?.05:1);(function f(n){if(g!==TOUR.gen)return rej(CANCEL);const d=n-last;last=n;el+=d;const t=Math.min(1,el/dur);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else res()})(last)})}
+function tourStart(){TOUR={on:true,mode:'start',i:-1,paused:false,gen:TOUR.gen+1};$('main').classList.add('touring');$('mapb').disabled=true;S.r.a=0;
+ showMap({route:ROUTE,draw:1});
+ tourBar(`<b>Welcome to SQL Server’s engine room.</b> Four floors, each with its own job. Take a quick tour of every room first, or skip straight to 9:00.`,
+  [['Start the tour',()=>tourPlay(-1),'go'],['Skip to 9:00',()=>endTour(true)]])}
+function tourButtons(){const last=TOUR.i>=ROOMS.length-1;tourBar($('tourtxt').innerHTML,[['‹',()=>tourStep(-1),'sq','Previous room'],[TOUR.paused?'Play':'Pause',tourToggle,'',TOUR.paused?'Play the tour':'Pause the tour'],['›',()=>tourStep(1),'sq','Next room'],['Skip tour',()=>endTour(true),'go']])}
+async function tourPlay(from){TOUR.gen++;TOUR.mode='play';TOUR.paused=false;TOUR.stepped=false;
+ try{
+  if(from<0){showMap({route:ROUTE,draw:0});tourBar(`<b>The map.</b> Four floors: the <b>Network</b>, where queries come in; the <b>Relational Engine</b>, which works out how to run them; the <b>Storage Engine</b>, which fetches and changes the data; and the <b>Disk</b>, where the files live. The yellow line is a query’s trip.`,[]);tourButtons();
+   SFX.sparkle();await tTween(t=>showMap({route:ROUTE,draw:t,hi:ROUTE[Math.min(ROUTE.length-1,Math.floor(t*ROUTE.length))]}),3600,lin);await tSleep(1600);from=0}
+  for(let i=from;i<ROOMS.length;i++){await tourGo(i,i===from);await tSleep(2300)}
+  tourEnd()}catch(e){if(e!==CANCEL)throw e}}
+async function tourGo(i,first){TOUR.i=i;const st=ROOMS[i],rm=ROOM[st[0]],fl=FLOORS[rm.f][0];S.hi=rm.k;
+ tourBar(`<span style="opacity:.75">${fl} · ${i+1} of ${ROOMS.length}</span><br>${rm.t}`,[]);tourButtons();
+ const off=($('tourbar').offsetHeight+8)/(SH/(SW>=1000?470:VH))/2,x1=rm.cx,y1=fy(rm.f)+(rm.f===3?170:0)+off;S.cam.follow=false;
+ if(first||!$('map').hidden){S.cam.x=x1;S.cam.y=y1;S.cam.z=2.4;$('map').classList.add('dive');SFX.swoosh();await tTween(t=>{S.cam.z=2.4-1.4*t},900);hideMap()}
+ else{const x0=S.cam.x,y0=S.cam.y,jump=Math.abs(y1-y0)>120;SFX.swoosh();await tTween(t=>{S.cam.x=lerp(x0,x1,t);S.cam.y=lerp(y0,y1,t);S.cam.z=1+(jump?.9:.25)*Math.sin(t*Math.PI)},jump?1100:800)}
+ S.cam.z=1;SFX.pop()}
+// stepping to a room pauses the tour there; Play carries on from the next room
+function tourStep(d){const i=Math.max(0,Math.min(ROOMS.length-1,TOUR.i+d));TOUR.gen++;TOUR.mode='play';TOUR.paused=true;TOUR.stepped=true;tourGo(i,false).catch(e=>{if(e!==CANCEL)throw e})}
+function tourToggle(){if(TOUR.mode!=='play')return;if(TOUR.stepped){TOUR.stepped=false;if(TOUR.i>=ROOMS.length-1)tourEnd();else tourPlay(TOUR.i+1);return}TOUR.paused=!TOUR.paused;tourButtons()}
+function tourEnd(){TOUR.gen++;TOUR.mode='end';TOUR.stepped=false;TOUR.paused=false;S.hi=null;showMap({route:ROUTE,draw:1});$('map').classList.remove('dive');SFX.fanfare();
+ tourBar(`<b>That’s the engine room.</b> Your query starts at the app, at 9:00, and takes the yellow route. Let’s go!`,[['Start 9:00',()=>endTour(true),'go'],['Watch the tour again',()=>tourPlay(-1)]])}
+function endTour(start){if(!TOUR.on&&!start)return;TOUR.gen++;TOUR.on=false;TOUR.mode=null;TOUR.paused=false;hideMap();$('tourbar').hidden=true;$('main').classList.remove('touring');$('mapb').disabled=false;
+ if(S){S.hi=null;S.r.a=1}if(start)startCh(0,false)}
+// tapping the scene pauses or plays the tour
+stage.addEventListener('click',e=>{if(!TOUR.on||TOUR.mode!=='play'||e.target.closest('#tourbar'))return;tourToggle()});
+// the map button: all floors, where you are, and where your queries have been today
+function roomHere(){let best='app',bd=1e9;for(const rm of Object.values(ROOM)){if(rm.f!==S.floor)continue;const d=Math.abs(rm.cx-S.r.x);if(d<bd){bd=d;best=rm.k}}return best}
+$('mapb').onclick=()=>{if(TOUR.on)return;if(!$('map').hidden){hideMap();$('tourbar').hidden=true;return}
+ const here=roomHere();showMap({route:dayRoute(),touched:dayTouched(),here});
+ tourBar(`<b>Map of the engine room.</b> You are at the <b>${ROOM[here].n}</b> (red “you”). The yellow line and green rooms show where your queries have been today.`,[['Close the map',()=>{hideMap();$('tourbar').hidden=true},'go']])};
+$('map').addEventListener('click',()=>{if(!TOUR.on){hideMap();$('tourbar').hidden=true}});
+
 // ---------- the flow ----------
 let CI=0,hist=[],pend=0,phase='pre',capNow={h:'',t:''};const done=new Set();
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -665,7 +777,7 @@ function stamp(t){SFX.stampThunk();const s=$('stamp');s.textContent=t;s.style.di
 function unstamp(){$('stamp').style.display='none';stage.classList.remove('bad')}
 function clearTaps(){TAPS=[];$('taps').innerHTML=''}
 function picks(){$('pick').innerHTML=CH.map((v,i)=>`<button data-c="${i}" class="${i===CI?'now':done.has(i)?'done':''}" aria-current="${i===CI}">${v.t}<small>${v.name}</small></button>`).join('');
- $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>startCh(+b.dataset.c,false))}
+ $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>{endTour(false);startCh(+b.dataset.c,false)})}
 function setup(s,c){const v=CH[c];Object.assign(s,{floor:0,cam:{x:0,y:0,z:1,follow:true},tok:v.tok,binds:clone(v.binds),screen:v.screen.slice(),lr:0,pr:0,waits:[],lit:{},skip:false,opt:null,leafPick:null,glow:null,allGlow:false,slot:null,verdict:null,bad:null,wait:null,flag:null,coins:[],fade:0,dark:0,signal:'off',
  seekTxt:c===4?'12,000 reads':'2 pages'});Object.assign(s.r,{x:200,y:ty(0),run:false,mood:'ok',tag:v.tag,tc:v.tc,a:1,sq:0,air:0,carry:null,tds:false});
  if(c===4)Object.assign(s,{pages:Object.assign(s.pages,{root:{st:'in',lab:'root'}}),q:[{x:4330,a:1},{x:4395,a:1}],locks:[{m:'X',t:'row 142',who:'55',c:XR}],wall:1,s55:'sleep',s55a:1,full:true,wiped:false});
@@ -698,7 +810,7 @@ function ask(j){
 function passMini(c){const p=S.pass[c]||{rooms:[],waits:[]};return `<span class="tbl"><b>Stamps</b><span>${p.rooms.join(' · ')||'none'}</span><b>Waits</b><span>${p.waits.length?p.waits.map(w=>w[0]).join(', '):'none'}</span></span>`}
 function passport(){
  phase='end';$('main').classList.add('end');done.add(CI);picks();clearTaps();
- const max=Math.log10(3001);let h=`<h2>Your query passport</h2><p class="note">One day in the engine room. Wait times are example numbers, not lab measurements.</p>`;
+ const max=Math.log10(3001),pw=$('pass').clientWidth||SW;let h=`<h2>Your query passport</h2><p class="note">Your day in the engine room: the yellow line is the path your queries took, and the green rooms are the ones they touched. Wait times are example numbers, not lab measurements.</p><div class="pmap">${mapSVG({aspect:pw<700?.9:1.8,route:dayRoute(),touched:dayTouched(),items:dayItems(),css:1})}</div>`;
  let si=0;CH.forEach((v,i)=>{const p=S.pass[i]||{rooms:[],waits:[]};h+=`<div class="pg"><b class="t">${v.t}</b> · ${v.name}${p.err?` · <span style="color:var(--x);font-weight:700">${p.err}</span>`:''}<div class="st">${p.rooms.map(r=>`<span class="stp" style="animation-delay:${(.3+(si++)*.12).toFixed(2)}s">${r}</span>`).join('')||'<span class="note">not played</span>'}</div>`+
   (p.waits.length?`<div class="wt">${p.waits.map(([n,ms])=>`<span>${n}</span><span><span class="wb" style="display:inline-block;vertical-align:middle;width:${Math.max(6,Math.log10(ms*10+1)/max*70)}%"></span> ${ms>=1000?ms/1000+' s':ms+' ms'}</span>`).join('')}</div>`:'<span class="note">no waits</span>')+`</div>`});
  h+=`<h3>The whole engine room</h3><p>${c('Network')} TDS packets in and out.</p><p>${c('Relational','s')} Plan cache, Parser, Algebrizer, Query Optimizer, Executor: works out <i>how</i>.</p><p>${c('Storage','good')} Access Methods, Lock Manager, Buffer Manager (buffer pool), Log Manager: fetches and changes pages.</p><p>${c('Disk','w')} The data file (.mdf) and the log file (.ldf): the only things that survive a power cut.</p><p>${c('Scheduler','pu')} Hands out turns on the CPU. It’s part of SQLOS, SQL Server’s own layer over the operating system.</p>`;
@@ -714,7 +826,7 @@ $('back').onclick=()=>{
  if(phase==='end'){$('main').classList.remove('end');phase='last';const bs=CH[CI].beats;cap(val(bs[bs.length-1].say),'good end');next('Open your passport');return}
  const h=hist.pop();if(!h)return;cancel();clearTaps();S=h.snap;DIRTY=true;unstamp();$('again').hidden=true;
  cap(h.cap.h,h.cap.t);pend=h.j;phase=h.j?'ready':'pre';next(CH[CI].beats[h.j].btn);$('back').disabled=!hist.length};
-$('top').onclick=()=>{done.clear();startCh(0,false)};
+$('top').onclick=()=>{done.clear();endTour(false);startCh(0,false);tourStart()};
 $('snd').onclick=()=>{AU.on=!AU.on;AU.primed=false;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}unlock();actx();if(AU.ctx){AU.ctx.resume().catch(()=>{});AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
 const hideTip=()=>$('tip').classList.add('gone');setTimeout(hideTip,9000);
 // the tip's arrow points at the speaker button, whatever the screen width
@@ -741,8 +853,8 @@ function unlock(){if(!AU.on)return;
 // only these count as a real tap on iPhones (pointerdown and touchstart don't)
 ['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
 $('st').innerHTML=stat();
-startCh(0,false);
-window.__qr={CH,get S(){return S},get phase(){return phase},startCh,get audio(){return {on:AU.on,state:AU.ctx&&AU.ctx.state,hum:!!AU.hum,murm:!!AU.murm}}};
+startCh(0,false);tourStart();
+window.__qr={CH,get S(){return S},get phase(){return phase},startCh,get tour(){return TOUR},get audio(){return {on:AU.on,state:AU.ctx&&AU.ctx.state,hum:!!AU.hum,murm:!!AU.murm}}};
 }
 </script>
 <!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->

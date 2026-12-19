@@ -41,8 +41,8 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 /* the building map and the tour */
 #map{position:absolute;inset:0;z-index:7;background:#1d2b4d;transition:opacity .5s,transform .6s}#map[hidden]{display:none}
 #map.dive{opacity:0;transform:scale(1.6)}
-#msvg{position:absolute;left:0;right:0;top:0;bottom:var(--tb,96px);width:100%;height:calc(100% - var(--tb,96px))}
-#tourbar{position:absolute;left:max(8px,calc(50% - 400px));right:max(8px,calc(50% - 400px));bottom:8px;z-index:8;background:rgba(20,18,16,.93);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#msvg{position:absolute;left:0;right:0;top:0;bottom:0;width:100%;height:100%}
+#tourbar{flex:none;width:100%;max-width:1000px;margin:0 auto;z-index:8;background:rgba(20,18,16,.93);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #tourbar[hidden]{display:none}
 #tourtxt{font-size:clamp(14.5px,2.2vw,18px);line-height:1.32}#tourtxt b{color:#ffe27a}
 #tourbtns{display:flex;gap:6px;flex-wrap:wrap}
@@ -50,7 +50,8 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 #tourbtns button.go{background:#ffe27a;color:#141210;border-color:#ffe27a;flex:1}
 #tourbtns button.sq{width:44px;padding:0}
 @media(max-height:500px){#tourtxt{font-size:14.5px}#tourbtns button{min-height:38px}}
-.touring #cap,.touring #bar,.touring #taps{display:none}.touring nav{visibility:hidden}
+.touring #cap,.touring #bar,.touring #taps{display:none}.touring nav,main.mapon nav{display:none}
+.land #tourbar{grid-column:1;grid-row:3/5;align-self:end}
 #pass .pmap{margin:6px auto 10px;max-width:760px;border-radius:10px;overflow:hidden;background:#1d2b4d}#pass .pmap svg{display:block;width:100%;height:auto}
 #pass .pmap .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:drawp 3.2s .4s ease-in-out forwards}@keyframes drawp{to{stroke-dashoffset:0}}
 #clock{flex:none;font:700 17px/1 ui-monospace,Menlo,monospace;background:#141210;color:#ffe27a;border-radius:7px;padding:7px 9px}
@@ -147,6 +148,7 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
  #stage,#pass{grid-column:2;grid-row:1/5}
  #head h1{font-size:16px}nav button{min-height:40px}
  #head{flex-wrap:wrap;row-gap:6px}#snd,#mapb{width:42px}
+ #tourbar{grid-column:1;grid-row:3/5;align-self:end}
 }
 /* the same, inside the arcade page's frame (the script sets .land from the phone's screen, which the frame can't see) */
 .land main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:auto auto 1fr auto;column-gap:10px;max-width:none}
@@ -163,12 +165,12 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 <div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg>
 <div id="glow"></div><div id="vig"></div><div id="dark"></div><div id="fade"></div><div id="flash"></div><div id="card" aria-hidden="true"><b id="cardT"></b><span id="cardN"></span></div>
 <div id="map" hidden><svg id="msvg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of SQL Server's engine room: four floors with their rooms, and the route a query takes"></svg></div>
-<div id="tourbar" hidden><p id="tourtxt" aria-live="polite"></p><div id="tourbtns"></div></div>
 <div id="bar"><div id="fl" aria-label="Which floor you are on"></div><div id="ct" aria-label="What this query has counted"></div></div>
 <div id="taps" aria-label="Things to tap"></div>
 <p id="cap" aria-live="polite"></p>
 <div id="stamp" aria-hidden="true"></div></div>
 <section id="pass" aria-live="polite"></section>
+<div id="tourbar" hidden><p id="tourtxt" aria-live="polite"></p><div id="tourbtns"></div></div>
 <nav><button id="back" disabled>Back</button><button id="again" hidden>Watch again</button><button id="next">Start</button></nav>
 </main>
 <script>
@@ -257,7 +259,7 @@ function ticket(x,y,st,a){
  else s+=`<circle cx="${x-10}" cy="${y-66}" r="3.4" fill="${INK}"/><circle cx="${x+10}" cy="${y-66}" r="3.4" fill="${INK}"/>`+R(x-50,y-160,100,34,OKG,8)+T(x,y-137,'COMMIT',17,'#fff',700,'middle',MONO);
  return `<g opacity="${a}">${s}</g>`;
 }
-function tokLay(toks){const out=[];let x=1724,y=fy(1)+110;for(const [t] of toks){const w=t.length*11+16;if(x+w>1978){x=1724;y+=42}out.push([x,y,w,34]);x+=w+6}return out}
+function tokLay(toks){const out=[];let x=1720,y=fy(1)+110;for(const [t,,br] of toks){const w=t.length*11+16;if((br&&x>1720)||x+w>1982){x=1720;y+=42}out.push([x,y,w,34]);x+=w+6}return out}
 const SLOT={root:[0,0],p312:[1,1],p314:[1,3],A:[2,1],B:[2,3],C:[2,5]};
 const slotXY=k=>{const [r,i]=SLOT[k];return [4972+i*36,fy(2)+128+r*62]};
 function lockBoard(f2,now){let s='';const lk=S.lk,hi=S.lkHi!=null?LK4[S.lkHi][1]:null,a=(.55+.45*Math.sin(now/160)).toFixed(2);
@@ -288,7 +290,7 @@ function dyn(now){
   if(S.plans[k])s+=card(x,f1+y)+T(x+16,f1+y+(y>200?60:-6),lab,13,PU,700,'middle',HALO);
   else if(S.slot===k)s+=R(x,f1+y,32,40,'none',3,` stroke="${PU}" stroke-width="2.5" stroke-dasharray="5 4"`)}
  // parser and algebrizer
- tokLay(S.tok).forEach(([x,y,w,h],i)=>{const [t,k]=S.tok[i];const col={k:[SB,'#fff'],n:[OKG,'#fff'],v:[WY,INK],o:['#6b747a','#fff']}[k];const bad=S.bad===i;
+ tokLay(S.tok).forEach(([x,y,w,h],i)=>{const [t,k]=S.tok[i];const col={k:[SB,'#fff'],n:[OKG,'#fff'],v:[WY,INK],o:['#6b747a','#fff']}[k];const bad=Array.isArray(S.bad)?S.bad.includes(i):S.bad===i;
   s+=R(x,y,w,h,bad?XR:col[0],5)+T(x+w/2,y+24,t,18,bad?'#fff':col[1],700,'middle',MONO)+(S.tokHi===i?R(x-5,y-5,w+10,h+10,'none',8,` stroke="${HL}" stroke-width="6"`):'')});
  if(S.verdict)s+=S.verdict==='ok'?chk(1960,f1+296):`<circle cx="1960" cy="${f1+296}" r="14" fill="${XR}"/>`+L(`M1953 ${f1+289}l14 14M1967 ${f1+289}l-14 14`,'#fff',3.5);
  S.binds.forEach(([n,k,b],i)=>{const y=f1+136+i*44;s+=T(2232,y,n,16,INK,700,'start',MONO)+(b?L(`M2384 ${y-6}l5 5l9-10`,OKG,3.5)+T(2402,y,k,14,SOFT,600,'start'):T(2392,y,'?',20,'#aeb9bd'))});
@@ -343,27 +345,27 @@ function dyn(now){
 
 // ---------- the day ----------
 const SEL=[['SELECT','k'],['Name','n'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
-const TYPO=[['SELECT','k'],['Name','n'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k'],['SnackID','n'],['=','o'],['=','o'],['142','v'],[';','o']];
+const TYPO=[['SELECT','k'],['Name','n'],['FROM','k','br'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k','br'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
 const UPD=[['UPDATE','k'],['dbo.Snacks','n'],['SET','k'],['Price','n'],['=','o'],['25','v'],['WHERE','k'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
 const SCAN=[['SELECT','k'],['*','o'],['FROM','k'],['dbo.Snacks','n'],[';','o']];
 const txt=t=>t.map(x=>x[0]).join(' ').replace(' ;',';');
 const pageSet=(o)=>Object.assign({root:{st:'in',lab:'root'},p314:{st:'empty',lab:'1:314'}},o||{});
 function base(){return {floor:0,cam:{x:0,y:0,z:1,follow:true},r:{x:200,y:ty(0),ph:0,run:false,mood:'ok',tag:'SELECT',tc:SB,rot:0,a:1,sq:0,air:0,carry:null,tds:false},
  amb:true,plans:{},slot:null,wiped:false,full:false,tok:[],bad:null,verdict:null,binds:[],lit:{},skip:false,seekTxt:'2 pages',opt:null,leafPick:null,signal:'off',q:[],locks:[],lockBtns:[],wall:0,s55:'off',s55a:1,
- pages:pageSet(),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
+ pages:pageSet({root:{st:'empty',lab:'root'}}),glow:null,allGlow:false,logRecs:[],ldf:[],mdf:null,lk:null,lkHi:null,s61:null,diff:0,diskNote:0,ckpt:0,mdfHi:0,tokHi:null,wait:null,flag:null,coins:[],screen:[],lr:0,pr:0,waits:[],fade:0,dark:0,disk:null,pass:{}}}
 // the state each time of day starts from, if you jump straight to it
 const AT={
  0:s=>s,
- 1:s=>{s.plans={sel:1};s.pages=pageSet({p314:{st:'in',lab:'1:314',v:'20'}});s.pass={0:{rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Access Methods','Buffer Manager','Disk'],waits:[['PAGEIOLATCH_SH',6]],err:'Msg 102 on the first try'}};return s},
+ 1:s=>{s.plans={sel:1};s.pages=pageSet({p314:{st:'in',lab:'1:314',v:'20'}});s.pass={0:{rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Access Methods','Buffer Manager','Disk'],waits:[['PAGEIOLATCH_SH',6]],err:'Msg 156 on the first try'}};return s},
  2:s=>{AT[1](s);s.pass[1]={rooms:['Network door','Plan cache','Buffer Manager'],waits:[]};return s},
  3:s=>{AT[2](s);s.plans.upd=1;s.pages=pageSet({p314:{st:'dirty',lab:'1:314',v:'25'},p312:{st:'dirty',lab:'1:312',v:'35'}});s.ldf=[{who:'you',t:'snack 142: 20→25',st:'committed'},{who:'61',t:'snack 7: 30→35',st:'not committed'}];s.mdf={p314:'20',p312:'30'};s.diff=1;s.ckpt=1;s.s61={x:5915,a:1,ph:0,say:'not committed yet'};
   s.pass[2]={rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Lock Manager','Buffer Manager','Log Manager','Log file','Disk'],waits:[['WRITELOG',.4]]};return s},
  4:s=>{AT[3](s);s.plans={sel:1,upd:1};s.full=true;s.pages={root:{st:'in',lab:'root'},p314:{st:'in',lab:'1:314',v:'25'},p312:{st:'in',lab:'1:312'}};s.ldf=[];s.mdf=null;s.s61=null;s.diff=0;s.ckpt=0;
   s.pass[3]={rooms:['Disk','Buffer Manager'],waits:[],err:'power cut at 9:06'};return s}
 };
-// the morning starts with only a few pages in memory: the root page, because another query just read it
+// the morning starts with nothing from dbo.Snacks in memory: 9:00 fetches the root page and the leaf page from disk
 const CH=[
-{t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = = 142;'],
+{t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM FROM dbo.Snacks','WHERE SnackID = 142;'],
  binds:[['dbo.Snacks','table',0],['Name','column',0],['SnackID','column, int',0]],
  intro:()=>`<b>9:00.</b> You’re a <b>packet</b>: an envelope carrying the app’s question to SQL Server. Apps and SQL Server talk in <b>TDS</b> (Tabular Data Stream) packets. It’s the first query of the day, so SQL Server has little in memory yet. (Look closely at the query on the app’s screen…)`+(AU.on?`<span class="hint">Sound is on. Switch it off any time with the yellow speaker button at the top.</span>`:`<span class="hint">Sound is off. Switch it on with the speaker button at the top.</span>`),
  beats:[
@@ -375,9 +377,9 @@ const CH=[
    {chip:[1440,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Nothing for my text: make a new plan',ok:1,why:`Right. There’s no plan for this text yet (a <b>cache miss</b>), so SQL Server has to make one. That happens in the next three rooms: the Parser, the Algebrizer and the Optimizer.`}]},
  {btn:'Run to the Parser',anim:async()=>{await run(at(1850));stampRoom('Parser')},
   say:`<b>Parser:</b> the first step of making a plan. It splits your text into words and symbols (the coloured chips on its screen) and checks the grammar. One of them breaks the grammar.<span class="hint">Tap the chip that breaks it.</span>`,focus:[1850,fy(1)+215,340],
-  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===7,st:'That one’s fine',why:i===6?`This <code>=</code> is fine: <code>SnackID = 142</code> is good grammar. Look right after it.`:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>= =</code>, two equals signs in a row. The Parser stops right here and sends back <b>error 102</b>, <i>Incorrect syntax near '='</i>. Nothing ran and no data was read.`}))},
- {btn:'Watch the error go home',key:1,w:'Error! Back to the app with Msg 102…',anim:async()=>{S.bad=7;S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 102',XR,-30,1100);await toApp(['Msg 102:','Incorrect syntax','near \'=\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
-  say:`The app shows <b>Msg 102</b> on its screen, fixes the typo and sends the query again. The fixed text is new to SQL Server too, so the trip starts over at the plan cache.`},
+  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===2||i===3,st:'That one’s fine',why:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>FROM FROM</code>, the same keyword twice in a row (either FROM counts). The Parser stops right here and sends back <b>error 156</b>, <i>Incorrect syntax near the keyword 'FROM'</i>. Nothing ran and no data was read.`}))},
+ {btn:'Watch the error go home',key:1,w:'Error! Back to the app with Msg 156…',anim:async()=>{S.bad=[2,3];S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 156',XR,-30,1100);await toApp(['Msg 156: Incorrect','syntax near the','keyword \'FROM\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
+  say:`The app shows <b>Msg 156</b> on its screen, fixes the typo (one FROM, not two) and sends the query again. The fixed text is new to SQL Server too, so the trip starts over at the plan cache.`},
  {btn:'Run the fixed query',w:'Second try: plan cache, Parser…',anim:async()=>{S.cam.follow=true;S.r.tds=true;await run(1050,1.5);await fall(1);await run(at(1350),1.4);await wait(300);await run(at(1850),1.2);S.verdict='ok';S.lit.parser=1;await wait(700);await run(at(2350));stampRoom('Algebrizer')},
   say:`Plan cache: still no plan (the fixed text is new). Parser: the grammar is fine now (green tick). <b>Algebrizer:</b> the second step. It checks that every name in your query really exists, and what it is.<span class="hint">Tap each name on the card to look it up.</span>`,focus:[2350,fy(1)+215,340],
   mode:'all',taps:()=>S.binds.map((b,i)=>({box:[2224,fy(1)+108+i*44,252,40],t:'Look up '+b[0],ok:1,fx:()=>{S.binds[i][2]=1}})),
@@ -391,12 +393,12 @@ const CH=[
  {btn:'Drop to the Storage Engine',w:'Down the chute to the Storage Engine…',anim:async()=>{await run(3700);await fall(2);await run(at(4000));stampRoom('Access Methods')},
   say:`<b>Access Methods.</b> Data is stored in 8 KB blocks called <b>pages</b>. The <b>root page</b> at the top points to the <b>leaf pages</b> below, which hold the rows. Each leaf shows its page number and the SnackIDs on it.<span class="hint">Tap the leaf page that holds SnackID 142.</span>`,focus:[4000,fy(2)+215,360],
   taps:()=>LEAVES.map(([p,k,x])=>({box:[x,fy(2)+222,62,46],t:`Page ${p}, keys ${k}`,ok:p==='1:314',st:'Wrong page',why:`Page ${p} holds SnackIDs ${k}. 142 is between 101 and 150.`,fx:()=>{S.leafPick=p},okWhy:`Right: page <code>1:314</code> (file 1, page 314). The root page knows which leaf holds which SnackIDs, so a seek reads just 2 pages: the root, then that leaf.`}))},
- {btn:'Run to the Buffer Manager',anim:async()=>{await run(at(5100));stampRoom('Buffer Manager');await readPage('root',1);S.glow='p314';await camTo(5235,fy(2),700)},
-  say:`<b>Buffer Manager.</b> The shelf is the <b>buffer pool</b>: SQL Server’s memory for pages. Every page is read from here. The root page is on it (another query used it earlier): <b>1 logical read</b>, a read from memory. But the slot for leaf page <code>1:314</code> is empty (dashed red).<span class="hint">Tap what you do.</span>`,
-  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: it’s in memory',ok:0,st:'Empty shelf',why:`It isn’t: its slot on the shelf is empty. Jump now and there’d be no page to read.`},
-   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through the hatch: get it from disk',ok:1,why:`Right. The hatch leads down to the disk. A page that isn’t in memory has to be copied from the data file (.mdf) onto the shelf first, and your query waits while that happens.`}]},
+ {btn:'Run to the Buffer Manager',anim:async()=>{await run(at(5100));stampRoom('Buffer Manager');S.glow='root';await wait(700);S.glow='p314';await wait(700);S.glow=null;await camTo(5235,fy(2),700)},
+  say:`<b>Buffer Manager.</b> The shelf is the <b>buffer pool</b>: SQL Server’s memory for pages. Every page is read from here. This is the first query of the day, so the two pages your seek needs, the <b>root page</b> and leaf page <code>1:314</code>, aren’t in memory yet: both their slots on the shelf are empty (dashed red).<span class="hint">Tap what you do.</span>`,focus:[5180,fy(2)+215,520],
+  taps:[{chip:[5350,fy(2)+180],t:'Jump the hatch: they’re in memory',ok:0,st:'Empty shelf',why:`They aren’t: both slots on the shelf are empty. Jump now and there’d be no pages to read.`},
+   {chip:[5350,fy(2)+290],tgt:[5310,fy(2)+342,80,40],t:'Drop through the hatch: get them from disk',ok:1,why:`Right. The hatch leads down to the disk. A page that isn’t in memory has to be copied from the data file (.mdf) onto the shelf first, and your query waits while that happens.`}]},
  {btn:'Watch the trip to disk',key:1,w:'Down to the disk. Watch the wait bar…',anim:diskTrip,
-  say:`Page <code>1:314</code> is on the shelf now. Count: <b>2 logical reads</b> (root and leaf, both read from memory) and <b>1 physical read</b> (the leaf had to come from disk first). That wait for the disk is called <code>PAGEIOLATCH_SH</code>, and it was the slowest part of this query.`},
+  say:`The root page and page <code>1:314</code> are on the shelf now. Count: <b>2 physical reads</b> (both pages had to be copied from disk first) and <b>2 logical reads</b> (then both were read from memory: root, then leaf). That wait for the disk is called <code>PAGEIOLATCH_SH</code>, and it was the slowest part of this query.`,focus:[5100,fy(2)+215,380]},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
   say:()=>`<b>9:00 done.</b> The answer, <b>Mango chips</b>, went back to the app as TDS packets. Your passport got its first stamps.`+passMini(0)}]},
 
@@ -414,7 +416,7 @@ const CH=[
  {btn:'Watch the jump',key:1,anim:async()=>{await camBack(500);await readPage('p314',2);S.glow=null;await run(5270);S.r.mood='happy';await jump(5450);S.r.mood='ok'},
   say:`<b>2 logical reads, 0 physical reads</b> (nothing from disk). Same answer as at 9:00, with no plan to make and no disk.`},
  {btn:'Ride the row home',anim:async()=>{S.r.carry='row';await home(['Name','-----------','Mango chips','(1 row)'])},end:1,
-  say:()=>`<b>9:01 done.</b> Same query, far less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 1 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
+  say:()=>`<b>9:01 done.</b> Same query, far less work:<span class="tbl"><b>9:00</b><span>compiled · 2 reads · 2 from disk · waited PAGEIOLATCH_SH</span><b>9:01</b><span>plan reused · 2 reads · 0 from disk · no waits</span></span>`}]},
 
 {t:'9:05',name:'UPDATE',tag:'UPDATE',tc:PU,tok:UPD,screen:['UPDATE dbo.Snacks','SET Price = 25','WHERE SnackID = 142;'],binds:[['dbo.Snacks','table',0],['Price','column, int',0],['SnackID','column, int',0]],
  intro:`<b>9:05.</b> A new packet arrives. This one doesn’t just read data, it <b>changes</b> it: an <b>UPDATE</b> that sets snack 142’s price from 20 to 25 (see the app’s screen). We’ll go slowly. Changing data needs two rooms you haven’t used yet: the <b>Lock Manager</b> and the <b>Log Manager</b>. Look around too: the small grey envelopes walking about are <b>other users’ queries</b>. The server is busy.`,
@@ -423,7 +425,7 @@ const CH=[
   say:`<b>Plan cache.</b> The shelf has the plan from 9:00 (the card marked 9:00), but that plan is for the SELECT. SQL Server only reuses a plan for <i>exactly the same text</i>, and this UPDATE text is new. So there’s no plan for it: a <b>cache miss</b> (the empty dashed slot). SQL Server must make a new plan, and that takes three rooms: the Parser, the Algebrizer and the Optimizer. Let’s visit them one at a time.`},
  {btn:'Run to the Parser',w:'The Parser reads the text, word by word…',anim:async()=>{await run(at(1850));stampRoom('Parser');await wait(300);
    for(let i=0;i<S.tok.length;i++){S.tokHi=i;SFX.tick(i%2);await wait(320)}S.tokHi=null;S.verdict='ok';S.lit.parser=1;SFX.right();await coin(1850,fy(1)+290,'grammar OK',OKG,-40,1200)},
-  say:`<b>Parser.</b> It read your text one piece at a time (the yellow outline moving across the screen) and checked the grammar. The pieces are coloured by kind: <b>blue</b> for keywords like <code>UPDATE</code>, <code>SET</code> and <code>WHERE</code>, <b>green</b> for names, <b>yellow</b> for values. The shape <code>UPDATE table SET column = value WHERE …</code> is correct, so you get a green tick. Compare 9:00: there the typo <code>= =</code> stopped the query right here.`},
+  say:`<b>Parser.</b> It read your text one piece at a time (the yellow outline moving across the screen) and checked the grammar. The pieces are coloured by kind: <b>blue</b> for keywords like <code>UPDATE</code>, <code>SET</code> and <code>WHERE</code>, <b>green</b> for names, <b>yellow</b> for values. The shape <code>UPDATE table SET column = value WHERE …</code> is correct, so you get a green tick. Compare 9:00: there the doubled <code>FROM FROM</code> stopped the query right here.`},
  {btn:'Run to the Algebrizer',w:'The Algebrizer checks every name…',anim:async()=>{await run(at(2350));stampRoom('Algebrizer');await wait(300);
    for(let i=0;i<S.binds.length;i++){S.binds[i][2]=1;SFX.ding();await coin(2440,fy(1)+130+i*44,'found',OKG,-24,700);await wait(250)}S.lit.alg=1},
   say:`<b>Algebrizer.</b> The grammar was fine, but do these names really exist? It looked up each one (green ticks): <code>dbo.Snacks</code> is a table, <code>Price</code> and <code>SnackID</code> are its columns, and both hold whole numbers (<code>int</code>). Because this query <i>changes</i> data, it also checked that the new value, 25, fits the Price column. A wrong name would stop the query here with error 208.`},
@@ -615,10 +617,11 @@ function addWait(n,ms){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!
 async function diskTrip(){
  await camBack(500);S.glow=null;await run(5350);await fall(3);stampRoom('Disk');await run(5470);
  await waitBar('PAGEIOLATCH_SH',3600,5560,fy(3)+130,6);
- S.pr=1;await coin(5560,fy(3)+290,'1:314',INK,-40,700);S.r.carry='1:314';S.r.mood='happy';
+ S.pr=1;await coin(5530,fy(3)+290,'root',INK,-40,800);S.pr=2;await coin(5590,fy(3)+290,'1:314',INK,-40,800);S.r.carry='root + 1:314';S.r.mood='happy';
  await run(5455,.6);await climb(2);S.r.mood='ok';
- await camTo(5200,fy(2),800);const o={x:S.r.x,y:S.r.y-130,t:'1:314',c:INK,a:1};S.r.carry=null;S.coins.push(o);const [x,y]=slotXY('p314');await fly(o,x+13,y+17,1000);S.coins.splice(S.coins.indexOf(o),1);
- S.pages.p314={st:'in',lab:'1:314',v:'20'};await readPage('p314',2);S.glow=null;await wait(800);await camBack();
+ await camTo(5200,fy(2),800);S.r.carry=null;
+ for(const [k,t,v] of [['root','root',null],['p314','1:314','20']]){const o={x:S.r.x,y:S.r.y-130,t,c:INK,a:1};S.coins.push(o);const [x,y]=slotXY(k);await fly(o,x+13,y+17,900);S.coins.splice(S.coins.indexOf(o),1);S.pages[k]=v?{st:'in',lab:t,v}:{st:'in',lab:t}}
+ await readPage('root',1);await readPage('p314',2);S.glow=null;await wait(800);await camBack();
 }
 async function logFlush(){
  await camTo(5720,fy(2),700);await wait(400);
@@ -777,7 +780,7 @@ function mapSVG(o){const Lt=mapLayout(o.aspect||1.6,!!o.items),fs=Lt.tall?36:24,
 function dayTouched(){const t=new Set(['app']);for(const p of Object.values(S.pass))for(const r of p.rooms){const k=ROOMKEY[r];if(k)t.add(k)}return t}
 function dayRoute(){const t=dayTouched();return ROUTE.filter(k=>t.has(k))}
 // what each room did for your queries, by time of day (short, so it fits a box)
-const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 102',alg:'3 names',opt:'seek',am:'page 1:314',buf:'1:314',mdf:'1:314'},1:{plan:'reused'},
+const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 156',alg:'3 names',opt:'seek',am:'page 1:314',buf:'root, 1:314',mdf:'root, 1:314'},1:{plan:'reused'},
  2:{lock:'IX, U→X',buf:'dirty',log:'2 records',ldf:'written',mdf:'still 20'},3:{ldf:'redo, undo',mdf:'checkpoint'},4:{opt:'scan',sched:'4 ms turns',lock:'blocked',buf:'1:400 in',mdf:'1:400'}};
 function dayItems(){const o={};for(const c of Object.keys(S.pass).sort())for(const [k,v] of Object.entries(ITEMS[c]||{}))(o[k]=o[k]||[]).push(v);
  const r={};for(const [k,v] of Object.entries(o)){const u=[...new Set(v)],l=[];for(const t of u){if(l.length&&(l[l.length-1]+', '+t).length<=13)l[l.length-1]+=', '+t;else l.push(t)}r[k]=l.slice(-2)}return r}
@@ -785,7 +788,8 @@ function mapAspect(){const m=$('map'),hid=m.hidden;m.hidden=false;const sv=$('ms
 let MAPO=null;
 function showMap(o){MAPO=o;$('map').hidden=false;$('map').classList.remove('dive');const sv=$('msvg');const html=mapSVG(Object.assign({aspect:mapAspect()},o));sv.innerHTML=html.replace(/^<svg[^>]*>|<\/svg>$/g,'');sv.setAttribute('viewBox',html.match(/viewBox="([^"]+)"/)[1])}
 function hideMap(){$('map').hidden=true}
-function tourBar(html,btns){$('tourbar').hidden=false;$('tourtxt').innerHTML=html;const b=$('tourbtns');b.innerHTML='';
+function hideBar(){$('tourbar').hidden=true;$('main').classList.remove('mapon')}
+function tourBar(html,btns){$('tourbar').hidden=false;$('main').classList.add('mapon');$('tourtxt').innerHTML=html;const b=$('tourbtns');b.innerHTML='';
  for(const [label,fn,cls,aria] of btns){const e=document.createElement('button');e.textContent=label;if(cls)e.className=cls;if(aria)e.setAttribute('aria-label',aria);e.onclick=ev=>{ev.stopPropagation();fn()};b.append(e)}
  requestAnimationFrame(()=>{const v=($('tourbar').offsetHeight+16)+'px';if(stage.style.getPropertyValue('--tb')!==v){stage.style.setProperty('--tb',v);if(!$('map').hidden&&MAPO)showMap(MAPO)}})}
 addEventListener('resize',()=>{if(!$('map').hidden&&MAPO)setTimeout(()=>showMap(MAPO),60)});
@@ -794,7 +798,7 @@ function tSleep(ms){const g=TOUR.gen;return new Promise((res,rej)=>{let left=ms*
 function tTween(fn,ms,ease=io){const g=TOUR.gen;return new Promise((res,rej)=>{let el=0,last=performance.now(),dur=ms*(FAST?.01:RM?.05:1);(function f(n){if(g!==TOUR.gen)return rej(CANCEL);const d=n-last;last=n;el+=d;const t=Math.min(1,el/dur);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else res()})(last)})}
 function tourStart(){TOUR={on:true,mode:'start',i:-1,paused:false,gen:TOUR.gen+1};$('main').classList.add('touring');$('mapb').disabled=true;S.r.a=0;
  showMap({route:ROUTE,draw:1});
- tourBar(`<b>Welcome to SQL Server’s engine room.</b> Four floors, each with its own job. Take a quick tour of every room first, or skip straight to 9:00.`,
+ tourBar(`<b>Welcome to SQL Server’s engine room.</b> Four floors, each with its own job. <b>New here? Take the tour before your first SELECT runs</b>: it shows every room your query will visit, in under a minute. Or skip straight to 9:00.`,
   [['Start the tour',()=>tourPlay(-1),'go'],['Skip to 9:00',()=>endTour(true)]])}
 function tourButtons(){const last=TOUR.i>=ROOMS.length-1;tourBar($('tourtxt').innerHTML,[['‹',()=>tourStep(-1),'sq','Previous room'],[TOUR.paused?'Play':'Pause',tourToggle,'',TOUR.paused?'Play the tour':'Pause the tour'],['›',()=>tourStep(1),'sq','Next room'],['Skip tour',()=>endTour(true),'go']])}
 async function tourPlay(from){TOUR.gen++;TOUR.mode='play';TOUR.paused=false;TOUR.stepped=false;
@@ -805,7 +809,7 @@ async function tourPlay(from){TOUR.gen++;TOUR.mode='play';TOUR.paused=false;TOUR
   tourEnd()}catch(e){if(e!==CANCEL)throw e}}
 async function tourGo(i,first){TOUR.i=i;const st=ROOMS[i],rm=ROOM[st[0]],fl=FLOORS[rm.f][0];S.hi=rm.k;
  tourBar(`<span style="opacity:.75">${fl} · ${i+1} of ${ROOMS.length}</span><br>${rm.t}`,[]);tourButtons();
- const off=($('tourbar').offsetHeight+8)/(SH/(SW>=1000?470:VH))/2,x1=rm.cx,y1=fy(rm.f)+(rm.f===3?170:0)+off;S.cam.follow=false;
+ const off=0,x1=rm.cx,y1=fy(rm.f)+(rm.f===3?60:0)+off;S.cam.follow=false;
  if(first||!$('map').hidden){S.cam.x=x1;S.cam.y=y1;S.cam.z=2.4;$('map').classList.add('dive');SFX.swoosh();await tTween(t=>{S.cam.z=2.4-1.4*t},900);hideMap()}
  else{const x0=S.cam.x,y0=S.cam.y,jump=Math.abs(y1-y0)>120;SFX.swoosh();await tTween(t=>{S.cam.x=lerp(x0,x1,t);S.cam.y=lerp(y0,y1,t);S.cam.z=1+(jump?.9:.25)*Math.sin(t*Math.PI)},jump?1100:800)}
  S.cam.z=1;SFX.pop()}
@@ -814,16 +818,16 @@ function tourStep(d){const i=Math.max(0,Math.min(ROOMS.length-1,TOUR.i+d));TOUR.
 function tourToggle(){if(TOUR.mode!=='play')return;if(TOUR.stepped){TOUR.stepped=false;if(TOUR.i>=ROOMS.length-1)tourEnd();else tourPlay(TOUR.i+1);return}TOUR.paused=!TOUR.paused;tourButtons()}
 function tourEnd(){nudgeReset();TOUR.gen++;TOUR.mode='end';TOUR.stepped=false;TOUR.paused=false;S.hi=null;showMap({route:ROUTE,draw:1});$('map').classList.remove('dive');SFX.fanfare();
  tourBar(`<b>That’s the engine room.</b> Your query starts at the app, at 9:00, and takes the yellow route. Let’s go!`,[['Start 9:00',()=>endTour(true),'go'],['Watch the tour again',()=>tourPlay(-1)]])}
-function endTour(start){if(!TOUR.on&&!start)return;TOUR.gen++;TOUR.on=false;TOUR.mode=null;TOUR.paused=false;hideMap();$('tourbar').hidden=true;$('main').classList.remove('touring');$('mapb').disabled=false;
+function endTour(start){if(!TOUR.on&&!start)return;TOUR.gen++;TOUR.on=false;TOUR.mode=null;TOUR.paused=false;hideMap();hideBar();$('main').classList.remove('touring');$('mapb').disabled=false;
  if(S){S.hi=null;S.r.a=1}if(start)startCh(0,false)}
 // tapping the scene pauses or plays the tour
 stage.addEventListener('click',e=>{if(!TOUR.on||TOUR.mode!=='play'||e.target.closest('#tourbar'))return;tourToggle()});
 // the map button: all floors, where you are, and where your queries have been today
 function roomHere(){let best='app',bd=1e9;for(const rm of Object.values(ROOM)){if(rm.f!==S.floor)continue;const d=Math.abs(rm.cx-S.r.x);if(d<bd){bd=d;best=rm.k}}return best}
-$('mapb').onclick=()=>{if(TOUR.on)return;if(!$('map').hidden){hideMap();$('tourbar').hidden=true;return}
+$('mapb').onclick=()=>{if(TOUR.on)return;if(!$('map').hidden){hideMap();hideBar();return}
  const here=roomHere();showMap({route:dayRoute(),touched:dayTouched(),here});
- tourBar(`<b>Map of the engine room.</b> You are at the <b>${ROOM[here].n}</b> (red “you”). The yellow line and green rooms show where your queries have been today.`,[['Close the map',()=>{hideMap();$('tourbar').hidden=true},'go']])};
-$('map').addEventListener('click',()=>{if(!TOUR.on){hideMap();$('tourbar').hidden=true}});
+ tourBar(`<b>Map of the engine room.</b> You are at the <b>${ROOM[here].n}</b> (red “you”). The yellow line and green rooms show where your queries have been today.`,[['Close the map',()=>{hideMap();hideBar()},'go']])};
+$('map').addEventListener('click',()=>{if(!TOUR.on){hideMap();hideBar()}});
 
 // ---------- the flow ----------
 let CI=0,hist=[],pend=0,phase='pre',capNow={h:'',t:''};const done=new Set();

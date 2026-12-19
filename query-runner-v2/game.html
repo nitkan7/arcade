@@ -22,8 +22,15 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 .c.x{background:var(--x)}.c.s{background:var(--s)}.c.good{background:var(--ok)}.c.pu{background:var(--pu)}.c.w{background:var(--w);color:#141210}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-#head{display:flex;gap:10px;align-items:center}
-#head h1{flex:1}
+#head{display:flex;gap:10px;align-items:center;position:relative}
+#head h1{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the sound switch: yellow while sound is on, so it's easy to find */
+#snd{flex:none;min-height:38px;width:46px;padding:0;display:grid;place-items:center;background:#ffe27a;color:#141210;border:2px solid #141210}
+#snd.off{background:var(--panel);color:var(--soft);border-color:var(--soft)}
+#snd.hey{animation:hey 1.1s 6}@keyframes hey{50%{box-shadow:0 0 0 7px rgba(242,182,50,.55)}}
+#tip{position:absolute;top:calc(100% + 8px);right:44px;z-index:9;background:#141210;color:#ffe27a;font-size:13.5px;font-weight:700;padding:7px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;transition:opacity .5s;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#tip::before{content:"";position:absolute;top:-7px;left:calc(var(--ax,80%) - 7px);border:7px solid transparent;border-top:0;border-bottom-color:#141210}
+#tip.gone{opacity:0}
 #clock{flex:none;font:700 17px/1 ui-monospace,Menlo,monospace;background:#141210;color:#ffe27a;border-radius:7px;padding:7px 9px}
 #top{flex:none;min-height:38px;font-size:14px;padding:0 10px;border-width:1.5px}
 #pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -37,6 +44,14 @@ button:hover{opacity:.9}button:focus-visible,a:focus-visible{outline:3px solid v
 #stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
 #fade{position:absolute;inset:0;background:#141210;opacity:0;pointer-events:none}
 #dark{position:absolute;inset:0;background:#05060a;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(10,8,6,.62) 100%)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+/* time-lapse card between times of day */
+#card{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:6px;background:rgba(20,18,16,.8);color:#ffe27a;z-index:6;pointer-events:none;text-align:center}
+#card b{font:800 clamp(46px,13vw,88px)/1 ui-monospace,Menlo,monospace;letter-spacing:-.02em}
+#card span{font:800 clamp(18px,4.4vw,30px)/1.1 "Schibsted Grotesk",system-ui,sans-serif;color:#fff;letter-spacing:.06em;text-transform:uppercase}
+#card.on{display:grid;animation:cardin 2.2s ease forwards}@keyframes cardin{0%{opacity:0;transform:scale(1.18)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
+#card.on span{animation:swin .55s .3s both cubic-bezier(.3,1.4,.6,1)}@keyframes swin{from{transform:translateX(-70%);opacity:0}}
 #glow{position:absolute;inset:0;background:#ff2a1a;opacity:0;pointer-events:none}.bad #glow{animation:glow .8s 2 ease-in-out}@keyframes glow{50%{opacity:.22}}
 /* the caption over the scene: yellow = read or question, green = right, red = wrong */
 #cap{position:absolute;top:8px;left:8px;right:8px;max-height:46%;overflow:auto;background:#ffe27a;color:#141210;border-radius:10px;padding:8px 12px;font-size:clamp(15px,2.4vw,18px);line-height:1.33;box-shadow:0 2px 0 rgba(0,0,0,.25);z-index:3}
@@ -73,9 +88,11 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 #pass .pg{border:2px dashed var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0}
 #pass .pg b.t{font:700 16px ui-monospace,Menlo,monospace}
 #pass .st{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-#pass .stp{display:inline-block;border:2px solid var(--pu);color:var(--pu);border-radius:6px;padding:0 6px;font-weight:700;font-size:13px;transform:rotate(-2deg)}
+#pass .stp{animation:thump .4s both cubic-bezier(.3,1.7,.5,1);display:inline-block;border:2px solid var(--pu);color:var(--pu);border-radius:6px;padding:0 6px;font-weight:700;font-size:13px;transform:rotate(-2deg)}
 #pass .wt{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:3px 8px;align-items:center;font-size:14px}
 #pass .wt span:nth-child(odd){font:600 12.5px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+@keyframes thump{from{transform:scale(2.6) rotate(-14deg);opacity:0}}
+#pass{position:relative}#pass .cf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:cf 2.8s ease-in forwards}@keyframes cf{to{transform:translateY(560px) rotate(760deg);opacity:0}}
 #pass .wb{height:12px;border-radius:3px;background:#f2b632}
 #pass p{margin:6px 0}#pass .note{color:var(--soft);font-size:13px}
 #pass a{color:light-dark(#1d5bb8,#7fb0ff);font-weight:600}
@@ -88,7 +105,8 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
  #taps button{font-size:14px;max-width:62%}
  nav button{min-height:44px;font-size:15px;padding:0 10px}
 }
-@media(max-width:360px){#pick button{font-size:12.5px}#pick small{font-size:9.5px}#head h1{font-size:17px}}
+@media(max-width:360px){#pick button{font-size:12.5px}#pick small{font-size:9.5px}#head h1{font-size:17px}#tip{font-size:12.5px}}
+@media(max-width:560px){#head{gap:6px}#snd{width:42px}}
 /* phone turned sideways: the scene takes the screen, the controls go in a column on the left */
 @media(max-height:500px) and (min-width:600px){
  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:auto auto 1fr auto;column-gap:10px;max-width:none}
@@ -105,10 +123,10 @@ nav button{flex:1;min-height:46px}#again,#back{flex:none;padding:0 12px}#back:di
 </head>
 <body>
 <main id="main">
-<div id="head"><h1>Query Runner</h1><span id="clock" aria-label="Time in the game">9:00</span><button id="top">Start over</button></div>
+<div id="head"><h1>Query Runner</h1><span id="clock" aria-label="Time in the game">9:00</span><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="top">Start over</button><span id="tip" role="status">Sound is on. Tap the speaker to switch it off.</span></div>
 <section id="pick" aria-label="Pick a time of day"></section>
 <div id="stage"><svg id="svg" role="img" aria-label="SQL Server as an engine room with four floors: Network, Relational Engine, Storage Engine and Disk. You are a packet, an envelope with legs, running along a conveyor from room to room."><g id="st"></g><g id="dy"></g></svg>
-<div id="glow"></div><div id="dark"></div><div id="fade"></div>
+<div id="glow"></div><div id="vig"></div><div id="dark"></div><div id="fade"></div><div id="flash"></div><div id="card" aria-hidden="true"><b id="cardT"></b><span id="cardN"></span></div>
 <div id="bar"><div id="fl" aria-label="Which floor you are on"></div><div id="ct" aria-label="What this query has counted"></div></div>
 <div id="taps" aria-label="Things to tap"></div>
 <p id="cap" aria-live="polite"></p>
@@ -180,6 +198,7 @@ function runner(r){
  const ph=r.ph,go=r.run,b=go?-Math.abs(Math.sin(ph))*5:0,sw=go?Math.sin(ph):0;
  const f1=[-14+sw*15,go?-Math.max(0,Math.cos(ph))*9:0],f2=[14-sw*15,go?-Math.max(0,-Math.cos(ph))*9:0];
  let s=r.air?'':`<ellipse cx="0" cy="2" rx="30" ry="5" fill="#000" opacity=".18"/>`;
+ if(go&&!r.air)s+=L(`M-50 ${-70+b}h-30M-54 ${-55+b}h-40M-50 ${-40+b}h-24`,INK,3,' opacity=".3"');
  s+=L(`M-12 ${-30+b}L${f1[0]} ${f1[1]}`,INK,5)+L(`M12 ${-30+b}L${f2[0]} ${f2[1]}`,INK,5);
  s+=R(-38,-84+b,76,54,'#fff',6,` stroke="${INK}" stroke-width="3.5"`)+L(`M-36 ${-81+b}L0 ${-58+b}L36 ${-81+b}`,INK,3.5);
  const e=-45+b,m=r.mood;
@@ -253,6 +272,7 @@ function dyn(now){
  for(const o of S.coins)s+=`<g opacity="${o.a.toFixed(2)}">${pg(o.x-13,o.y-17,o.f||'#fff')}${T(o.x,o.y+36,o.t,16,o.c||INK,700,'middle',HALO)}</g>`;
  if(S.wait){const w=S.wait,x=w.x-160;s+=R(x,w.y,320,58,INK,10)+T(w.x,w.y+24,w.label,17,'#fff',700,'middle',MONO)+R(x+10,w.y+34,300,14,'#3a342e',4)+R(x+10,w.y+34,300*w.p,14,WY,4)}
  if(S.flag)s+=`<g transform="translate(${S.flag.x} ${S.flag.y}) scale(${S.flag.k})">${R(-110,-26,220,50,S.flag.c||OKG,8,' stroke="#fff" stroke-width="3"')+T(0,8,S.flag.t,21,'#fff')}</g>`;
+ s+=drawParts();
  // what to tap: a pulsing outline on each target, joined to its label
  for(const t of TAPS)if(t.tgt&&!t.done){const [x,y,w,h]=t.tgt,a=.55+.45*Math.sin(now/180);s+=L(`M${t.chip[0]} ${t.chip[1]}L${x+w/2} ${y+h/2}`,INK,2.5,' stroke-dasharray="5 4"')+R(x-5,y-5,w+10,h+10,'none',7,` stroke="${XR}" stroke-width="4" opacity="${a.toFixed(2)}"`)}
  return s;
@@ -282,7 +302,7 @@ const AT={
 const CH=[
 {t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = = 142;'],
  binds:[['dbo.Snacks','table',0],['Name','column',0],['SnackID','column, int',0]],
- intro:`<b>9:00.</b> You’re a <b>packet</b>. Apps talk to SQL Server in TDS (Tabular Data Stream) packets, and you carry the app’s first query of the day. Little is in memory yet.`,
+ intro:()=>`<b>9:00.</b> You’re a <b>packet</b>. Apps talk to SQL Server in TDS (Tabular Data Stream) packets, and you carry the app’s first query of the day. Little is in memory yet.`+(AU.on?`<span class="hint">Sound is on. Switch it off any time with the yellow speaker button at the top.</span>`:`<span class="hint">Sound is off. Switch it on with the speaker button at the top.</span>`),
  beats:[
  {btn:'Squeeze through the network door',w:'Through the network door…',anim:async()=>{await run(at(710));S.r.tds=true;stampRoom('Network door');await coin(740,fy(0)+180,'TDS',XR,-40,900)},
   say:`<b>Network door.</b> You’re TDS packets on a connection now, the only way in. Apps never touch SQL Server’s files or memory.`},
@@ -396,7 +416,7 @@ const CH=[
    {chip:[4440,fy(2)+300],t:'Keep running: I’m busy',ok:0,st:'Hogging the CPU',why:`If nobody gave up the CPU, one long query would freeze every other query on that scheduler. Workers give it up when their 4 ms are up.`}]},
  {btn:'Watch the queue',key:1,w:'Waiting your turn…',anim:queueTurn,
   say:`Back on the CPU. That short wait was <code>SOS_SCHEDULER_YIELD</code>: normal on a busy server, a problem only when there’s a lot of it.`},
- {btn:'Keep scanning',anim:async()=>{stampRoom('Lock Manager');S.locks.push({m:'S',t:'row 142',who:'you',c:SB,wait:1});await run(4732,1,t=>S.lr=40+Math.round(30*t));S.r.mood='worried';await tw(t=>S.r.x=lerp(4732,4718,Math.sin(t*Math.PI)),300,lin);await camTo(4700)},
+ {btn:'Keep scanning',anim:async()=>{stampRoom('Lock Manager');S.locks.push({m:'S',t:'row 142',who:'you',c:SB,wait:1});await run(4732,1,t=>S.lr=40+Math.round(30*t));S.r.mood='worried';SFX.clang();shake(8);await tw(t=>S.r.x=lerp(4732,4718,Math.sin(t*Math.PI)),300,lin);await camTo(4700)},
   say:`A wall! Session 55 holds an <b>X</b> lock on row 142, and its transaction is still open. You need an <b>S</b> (Shared) lock to read the row.<span class="hint">Tap what happens.</span>`,
   taps:[{chip:[4600,fy(2)+215],tgt:[4680,fy(2)+250,76,90],t:'I wait until 55 finishes',ok:1,why:`Right. S and X don’t mix, so you wait: that’s <b>blocking</b>. Under the default READ COMMITTED (with RCSI off), readers wait for writers.`},
    {chip:[4793,fy(2)+60],t:'Jump the wall, read it anyway',ok:0,st:'Dirty read',why:`Reading a row that’s still being changed is a <b>dirty read</b>. Only NOLOCK (READ UNCOMMITTED) does that, and 55 might still roll back.`},
@@ -418,27 +438,99 @@ const CH=[
 // ---------- animation helpers (each can be cancelled by Back, Watch again or a jump) ----------
 const CANCEL={};let GEN=0,PEND=new Set(),DIRTY=true,S=null,TAPS=[],K=1,VX=0,VY=0,Wv=800;
 const FAST=/[?&]fast/.test(location.search),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PACE=FAST?.01:RM?0:1;
+const QUICK=/[?&]quick/.test(location.search),PACE=FAST?.01:QUICK?.12:RM?0:1;
+// ---------- sound: made in the browser with Web Audio, no sound files ----------
+const VOL=.55,SND_ON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',SND_OFF='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const AU={on:true,ctx:null,master:null,buf:null};try{AU.on=localStorage.getItem('qr-sound')!=='off'}catch(e){}
+function actx(){if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;const c=AU.ctx=new C();AU.master=c.createGain();AU.master.gain.value=AU.on?VOL:0;AU.master.connect(c.destination);
+ const n=c.sampleRate,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;AU.buf=b}return AU.ctx}
+const live=()=>AU.on&&AU.ctx&&AU.ctx.state==='running'&&!FAST;
+function tone(f,d=.15,type='sine',v=.3,f2=null,delay=0){if(!live())return;const c=AU.ctx,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AU.master);o.start(t);o.stop(t+d+.05)}
+function hiss(d=.3,v=.3,type='bandpass',f=1000,f2=null,q=1,delay=0){if(!live())return;const c=AU.ctx,t=c.currentTime+delay,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.buf;s.loop=true;
+ fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.04,d/3));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ s.connect(fl).connect(g).connect(AU.master);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+const SFX={
+ step:alt=>hiss(.05,.07,'highpass',alt?2600:1900),
+ swoosh:()=>hiss(.65,.22,'bandpass',2800,260,1.3),
+ up:()=>hiss(.35,.13,'bandpass',500,2600,1.6),
+ thud:(v=.5)=>{tone(130,.28,'sine',v,42);hiss(.2,v*.5,'lowpass',380)},
+ pop:()=>tone(520,.09,'sine',.22,900),
+ ding:()=>{tone(1320,.25,'triangle',.16);tone(1980,.3,'sine',.07,null,.02)},
+ right:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.24,'triangle',.18,null,i*.07)),
+ wrong:()=>{tone(150,.38,'square',.09,118);tone(156,.38,'square',.08,115)},
+ stampThunk:()=>{hiss(.12,.45,'lowpass',260);tone(88,.14,'sine',.4,48)},
+ sad:()=>[392,370,349,262].forEach((f,i)=>tone(f,i===3?.7:.3,'sawtooth',.06,i===3?230:null,i*.32)),
+ tick:hi=>tone(hi?2300:1700,.025,'square',.04),
+ clang:()=>{[420,611,1093,1583].forEach((f,i)=>tone(f,1.2-i*.22,'triangle',.11-i*.02));hiss(.08,.28,'highpass',3200)},
+ fanfare:()=>{[523,659,784].forEach(f=>tone(f,.7,'triangle',.1));[1047,1319,1568].forEach((f,i)=>tone(f,.5,'sine',.07,null,.16+i*.1))},
+ flush:()=>hiss(1,.26,'bandpass',260,2600,1),
+ kachunk:()=>{hiss(.06,.45,'highpass',1500);tone(110,.22,'square',.12,58,.07)},
+ crackle:()=>{for(let i=0;i<7;i++)hiss(.03,.3,'highpass',2000+Math.random()*3000,null,1,Math.random()*.3)},
+ boot:()=>{tone(55,1.8,'sawtooth',.05,165);tone(110,1.8,'sine',.07,330)},
+ lift:()=>{tone(1047,.35,'sine',.13);tone(784,.55,'sine',.13,null,.28)},
+ boom:()=>{tone(68,1.3,'sine',.32,34);hiss(.9,.12,'lowpass',180)},
+ sparkle:()=>{for(let i=0;i<7;i++)tone(1800+Math.random()*1900,.14,'sine',.045,null,i*.07)},
+ stampP:()=>{hiss(.07,.32,'lowpass',520);tone(160,.09,'sine',.18,90)},
+ humDie:()=>{const l=AU.hum;if(!l||!AU.ctx)return;AU.hum=null;const t=AU.ctx.currentTime;l.o.forEach(o=>o.frequency.exponentialRampToValueAtTime(14,t+1.7));l.g.gain.setTargetAtTime(0,t+.7,.4);l.nodes.forEach(n=>{try{n.stop(t+2.4)}catch(e){}})}
+};
+// sounds that keep going: the room's hum, the noon crowd, the disk whirr, the blocked drone
+const LOOPS={
+ hum:()=>{const c=AU.ctx,g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter();g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+1.5);
+  o1.frequency.value=55;o2.type='triangle';o2.frequency.value=110.7;lp.type='lowpass';lp.frequency.value=380;o1.connect(lp);o2.connect(lp);lp.connect(g).connect(AU.master);o1.start();o2.start();return {g,o:[o1,o2],nodes:[o1,o2]}},
+ murm:()=>{const c=AU.ctx,g=c.createGain(),s=c.createBufferSource(),bp=c.createBiquadFilter(),lfo=c.createOscillator(),lg=c.createGain();s.buffer=AU.buf;s.loop=true;bp.type='bandpass';bp.frequency.value=480;bp.Q.value=.7;
+  g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.06,c.currentTime+1.5);lfo.frequency.value=.35;lg.gain.value=.025;lfo.connect(lg).connect(g.gain);s.connect(bp).connect(g).connect(AU.master);s.start();lfo.start();return {g,nodes:[s,lfo]}},
+ whirr:()=>{const c=AU.ctx,g=c.createGain(),o=c.createOscillator(),lp=c.createBiquadFilter(),s=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();o.type='sawtooth';o.frequency.value=92;lp.type='lowpass';lp.frequency.value=700;
+  s.buffer=AU.buf;s.loop=true;bp.type='bandpass';bp.frequency.value=3200;ng.gain.value=.4;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.06,c.currentTime+.3);o.connect(lp).connect(g);s.connect(bp).connect(ng).connect(g);g.connect(AU.master);o.start();s.start();return {g,nodes:[o,s]}},
+ drone:()=>{const c=AU.ctx,g=c.createGain(),o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain();o.frequency.value=98;lfo.frequency.value=1.4;lg.gain.value=.03;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.05,c.currentTime+.4);
+  lfo.connect(lg).connect(g.gain);o.connect(g).connect(AU.master);o.start();lfo.start();return {g,nodes:[o,lfo]}}
+};
+function loopOn(k){if(!live()||AU[k])return;AU[k]=LOOPS[k]()}
+function loopOff(k,ms=300){const l=AU[k];if(!l)return;AU[k]=null;const t=AU.ctx.currentTime;l.g.gain.cancelScheduledValues(t);l.g.gain.setValueAtTime(l.g.gain.value,t);l.g.gain.linearRampToValueAtTime(0,t+ms/1000);l.nodes.forEach(n=>{try{n.stop(t+ms/1000+.05)}catch(e){}})}
+function ambience(){if(!AU.ctx||FAST)return;const on=live()&&S.amb&&S.dark<.05&&phase!=='end';if(on&&!AU.hum)loopOn('hum');if(!on&&AU.hum)loopOff('hum',600);
+ const m=on&&CI===4;if(m&&!AU.murm)loopOn('murm');if(!m&&AU.murm)loopOff('murm',800)}
+// ---------- effects: shake, particles, slow motion, flashes (off when the phone asks for reduced motion) ----------
+const FX={shake:0,parts:[],zoom:1,vig:0},CALM=RM||FAST;
+function shake(a){if(!CALM)FX.shake=Math.max(FX.shake,a)}
+const PC={dust:['#cfc8bd','#b8b0a4','#e7e4df'],spark:['#ffe27a','#f2b632','#fff'],conf:['#c8371e','#1d5bb8','#23724a','#f2b632','#7b3fa0','#ffe27a']};
+function burst(x,y,n,k){if(CALM)return;for(let i=0;i<n;i++){const a=k==='dust'?Math.PI+Math.random()*Math.PI:Math.random()*Math.PI*2,sp=k==='dust'?50+Math.random()*120:k==='spark'?220+Math.random()*360:160+Math.random()*260;
+ FX.parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(k==='conf'?200:k==='dust'?15:60),g:k==='dust'?50:k==='conf'?420:520,life:1,dur:k==='dust'?.9:k==='spark'?.7:1.7,k,c:PC[k][i%PC[k].length],r:k==='dust'?6+Math.random()*10:4+Math.random()*4,rot:Math.random()*360})}DIRTY=true}
+function burstEl(el,n,k){const r=el.getBoundingClientRect(),sr=stage.getBoundingClientRect();burst(VX+(r.left+r.width/2-sr.left)/K,VY+(r.top+r.height/2-sr.top)/K,n,k)}
+function stepParts(dt){for(const p of FX.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=.985;p.life-=dt/p.dur;p.rot+=dt*420}FX.parts=FX.parts.filter(p=>p.life>0)}
+function drawParts(){let s='';for(const p of FX.parts){const a=Math.max(0,p.life),x=p.x.toFixed(1),y=p.y.toFixed(1);
+ if(p.k==='dust')s+=`<circle cx="${x}" cy="${y}" r="${(p.r*(1.7-a*.7)).toFixed(1)}" fill="${p.c}" opacity="${(a*.75).toFixed(2)}"/>`;
+ else if(p.k==='spark')s+=L(`M${x} ${y}l${(-p.vx*.045).toFixed(1)} ${(-p.vy*.045).toFixed(1)}`,p.c,3.5,` opacity="${a.toFixed(2)}"`);
+ else s+=`<rect x="${(p.x-p.r).toFixed(1)}" y="${(p.y-p.r/2).toFixed(1)}" width="${(p.r*2).toFixed(1)}" height="${p.r.toFixed(1)}" fill="${p.c}" opacity="${a.toFixed(2)}" transform="rotate(${p.rot.toFixed(0)} ${x} ${y})"/>`}return s}
+function fxTo(k,to,ms){const a=FX[k],t0=performance.now();(function f(n){const t=Math.min(1,(n-t0)/ms);FX[k]=a+(to-a)*io(t);DIRTY=true;if(t<1)requestAnimationFrame(f)})(t0)}
+function slowmo(on){if(CALM)return;fxTo('zoom',on?.86:1,on?800:600);fxTo('vig',on?1:0,600);if(on)SFX.boom()}
+function flash(){if(CALM)return;$('flash').animate([{opacity:.85},{opacity:0}],{duration:480,easing:'ease-out'})}
+function chapterCard(c,prev){if(FAST)return;const card=$('card'),T=$('cardT');$('cardN').textContent=CH[c].name;const m=s=>{const [h,mm]=s.split(':').map(Number);return h*60+mm};
+ const a=prev!=null&&prev!==c?m(CH[prev].t):m(CH[c].t),b=m(CH[c].t);card.classList.remove('on');void card.offsetWidth;card.classList.add('on');SFX.swoosh();
+ const t0=performance.now(),dur=a===b?1:1000;let lt=0;(function f(n){const t=Math.min(1,(n-t0)/dur),x=Math.round(a+(b-a)*io(t));T.textContent=`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
+  if(t<1){if(n-lt>75){SFX.tick(t>.6);lt=n}requestAnimationFrame(f)}})(t0);clearTimeout(chapterCard.to);chapterCard.to=setTimeout(()=>card.classList.remove('on'),2300)}
 function tw(fn,ms,ease=io){return new Promise((res,rej)=>{const g=GEN,t0=performance.now(),d=ms*PACE,tk={rej};PEND.add(tk);
  const f=now=>{if(g!==GEN)return;const t=d<=0?1:Math.min(1,(now-t0)/d);fn(ease(t));DIRTY=true;if(t<1)requestAnimationFrame(f);else{PEND.delete(tk);res()}};requestAnimationFrame(f)})}
 const wait=ms=>tw(()=>{},ms,lin);
-function cancel(){GEN++;for(const t of PEND)t.rej(CANCEL);PEND.clear()}
+function cancel(){GEN++;for(const t of PEND)t.rej(CANCEL);PEND.clear();FX.parts=[];FX.zoom=1;FX.vig=0;FX.shake=0;loopOff('whirr');loopOff('drone')}
 const SPEED=310;
 async function run(x,sp=1,cb){const a=S.r.x;if(Math.abs(x-a)<1)return;S.r.run=true;await tw(t=>{S.r.x=lerp(a,x,t);cb&&cb(t)},Math.max(380,Math.abs(x-a)/(SPEED*sp)*1000),sm);S.r.run=false}
-async function fall(f){S.r.run=false;S.r.mood='wow';S.r.air=1;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);
- await tw(t=>{S.r.y=lerp(y0,y1,t*t);S.cam.y=lerp(c0,c1,io(t));S.cam.z=1+.9*Math.sin(t*Math.PI)},1500,lin);S.cam.z=1;S.floor=f;S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,260,lin);S.r.mood='ok'}
+async function fall(f){SFX.swoosh();S.r.run=false;S.r.mood='wow';S.r.air=1;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);
+ await tw(t=>{S.r.y=lerp(y0,y1,t*t);S.cam.y=lerp(c0,c1,io(t));S.cam.z=1+.9*Math.sin(t*Math.PI)},1500,lin);S.cam.z=1;S.floor=f;S.r.air=0;SFX.thud(f===3?.6:.45);shake(f===3?11:7);burst(S.r.x,S.r.y,f===3?20:12,'dust');await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,260,lin);S.r.mood='ok'}
 async function climb(f){S.r.run=true;const y0=S.r.y,y1=ty(f),c0=S.cam.y,c1=fy(f);await tw(t=>{S.r.y=lerp(y0,y1,t);S.cam.y=lerp(c0,c1,t)},1500);S.floor=f;S.r.run=false}
-async function jump(x,y1=S.r.y,h=150){const a=S.r.x,y0=S.r.y;S.r.air=1;await tw(t=>{S.r.x=lerp(a,x,t);S.r.y=lerp(y0,y1,t)-h*4*t*(1-t)},900,lin);S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.16,220,lin)}
-async function coin(x,y,t,c,dy=-50,ms=900,f){const o={x,y,t,c,f,a:1};S.coins.push(o);await tw(k=>{o.y=y+dy*k;o.a=1-k*k},ms,lin);S.coins.splice(S.coins.indexOf(o),1)}
+async function jump(x,y1=S.r.y,h=150){SFX.up();const a=S.r.x,y0=S.r.y;S.r.air=1;await tw(t=>{S.r.x=lerp(a,x,t);S.r.y=lerp(y0,y1,t)-h*4*t*(1-t)},900,lin);S.r.air=0;SFX.thud(.25);burst(S.r.x,S.r.y,6,'dust');await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.16,220,lin)}
+async function coin(x,y,t,c,dy=-50,ms=900,f){t==='+1 read'?SFX.ding():SFX.pop();const o={x,y,t,c,f,a:1};S.coins.push(o);await tw(k=>{o.y=y+dy*k;o.a=1-k*k},ms,lin);S.coins.splice(S.coins.indexOf(o),1)}
 async function fly(o,x,y,ms){const x0=o.x,y0=o.y;await tw(k=>{o.x=lerp(x0,x,k);o.y=lerp(y0,y,k)},ms)}
 async function readPage(k,n){S.glow=k;const [x,y]=slotXY(k);S.lr=n;await coin(x+13,y+17,'+1 read',OKG,-46,900)}
-async function waitBar(label,ms,x,y,msEx){S.wait={x,y,label,p:0};await tw(t=>S.wait.p=t,ms,lin);if(!S.waits.includes(label))S.waits.push(label);addWait(label,msEx);await wait(500);S.wait=null}
+async function waitBar(label,ms,x,y,msEx){S.wait={x,y,label,p:0};let nt=0;
+ if(label==='PAGEIOLATCH_SH')loopOn('whirr');if(label==='WRITELOG')SFX.flush();if(label==='LCK_M_S')loopOn('drone');
+ try{await tw(t=>{S.wait.p=t;const n=performance.now();if(n>nt){SFX.tick(t>.7);nt=n+lerp(470,110,t)}},ms,lin)}finally{loopOff('whirr');loopOff('drone')}
+ label==='WRITELOG'?SFX.kachunk():SFX.ding();if(!S.waits.includes(label))S.waits.push(label);addWait(label,msEx);await wait(500);S.wait=null}
 async function camTo(x,y=S.cam.y,ms=900){const c0=VX+Wv/2,y0=S.cam.y;S.cam.follow=false;S.cam.x=c0;await tw(t=>{S.cam.x=lerp(c0,x,t);S.cam.y=lerp(y0,y,t)},ms)}
 async function camBack(ms=700){if(S.cam.follow)return;const c0=S.cam.x,y0=S.cam.y,y1=fy(S.floor);await tw(t=>{S.cam.x=lerp(c0,S.r.x+lead(),t);S.cam.y=lerp(y0,y1,t)},ms);S.cam.follow=true}
-async function toApp(lines){await tw(t=>S.fade=t,400,lin);S.floor=0;S.cam={x:330,y:0,z:1,follow:false};S.r.x=425;S.r.y=ty(0);S.r.carry=null;S.screen=lines;S.glow=null;S.r.tds=false;await tw(t=>S.fade=1-t,400,lin)}
+async function toApp(lines){SFX.sad();await tw(t=>S.fade=t,400,lin);S.floor=0;S.cam={x:330,y:0,z:1,follow:false};S.r.x=425;S.r.y=ty(0);S.r.carry=null;S.screen=lines;S.glow=null;S.r.tds=false;await tw(t=>S.fade=1-t,400,lin)}
 async function home(lines){
- await run(6110);S.r.mood='happy';const y0=S.r.y;await tw(t=>{S.r.y=y0-70*t;S.r.a=1-t},700);
- await tw(t=>S.fade=t,400,lin);S.floor=0;S.cam={x:330,y:0,z:1,follow:false};S.r.x=425;S.r.y=ty(0)-40;S.r.a=1;S.r.carry=null;S.screen=lines;S.glow=null;
+ await run(6110);S.r.mood='happy';SFX.lift();const y0=S.r.y;await tw(t=>{S.r.y=y0-70*t;S.r.a=1-t},700);
+ SFX.swoosh();await tw(t=>S.fade=t,400,lin);S.floor=0;S.cam={x:330,y:0,z:1,follow:false};S.r.x=425;S.r.y=ty(0)-40;S.r.a=1;S.r.carry=null;S.screen=lines;S.glow=null;
  await tw(t=>S.fade=1-t,400,lin);S.r.air=1;await tw(t=>S.r.y=ty(0)-40+40*t*t,300,lin);S.r.air=0;await tw(t=>S.r.sq=Math.sin(t*Math.PI)*.2,240,lin);await wait(500)}
 function stampRoom(r){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!p.rooms.includes(r))p.rooms.push(r)}
 function addWait(n,ms){const p=S.pass[CI]||(S.pass[CI]={rooms:[],waits:[]});if(!p.waits.find(w=>w[0]===n))p.waits.push([n,ms])}
@@ -458,17 +550,17 @@ async function logFlush(){
  await Promise.all([...os.map((o,i)=>fly(o,5760,fy(3)+290-i*10,1500)),tw(t=>S.cam.y=lerp(fy(2),fy(3),t),1500)]);os.forEach(o=>S.coins.splice(S.coins.indexOf(o),1));
  S.ldf=[{who:'you',t:'snack 142: 20→25',st:'not committed yet'},{who:'61',t:'snack 7: 30→35',st:'not committed'}];S.mdf={p314:'20',p312:'30'};stampRoom('Disk');
  await waitBar('WRITELOG',slow?5200:1600,5680,fy(3)+110,slow?12:.4);
- S.ldf[0].st='committed';S.flag={x:5560,y:fy(3)+150,t:'COMMITTED',k:.2};await tw(t=>S.flag.k=.2+.85*Math.sin(t*Math.PI/2),450);await wait(1000);
+ S.ldf[0].st='committed';S.flag={x:5560,y:fy(3)+150,t:'COMMITTED',k:.2};SFX.fanfare();flash();burst(5560,fy(3)+150,30,'conf');await tw(t=>S.flag.k=.2+.85*Math.sin(t*Math.PI/2),450);await wait(1000);
  await tw(t=>S.cam.y=lerp(fy(3),fy(2),t),1000);S.flag=null;
  await camTo(4650,fy(2),800);S.locks.forEach(l=>l.gone=1);await wait(1100);S.locks=[];await wait(400);await camBack();
 }
 async function crash(){
  stampRoom('Buffer Manager');S.r.a=0;await camTo(5150,fy(2),1600);await wait(500);
- for(const d of [.7,.1,.85,.2,.95])await tw(t=>S.dark=lerp(S.dark,d,t),160,lin);
- stamp('Power cut');S.amb=false;await wait(1600);
+ SFX.humDie();for(const d of [.7,.1,.85,.2,.95]){SFX.crackle();burst(5150+(Math.random()-.5)*200,fy(2)+120+Math.random()*120,8,'spark');await tw(t=>S.dark=lerp(S.dark,d,t),160,lin)}
+ SFX.boom();stamp('Power cut');shake(18);burst(5150,fy(2)+200,30,'spark');S.amb=false;await wait(1600);
  S.pages={root:{st:'empty',lab:'root'},p314:{st:'empty',lab:'1:314'},p312:{st:'empty',lab:'1:312'}};S.full=false;S.wiped=true;S.plans={};S.logRecs=[];S.locks=[];S.screen=[];
  await wait(900);await tw(t=>S.dark=.95-.95*t,1400,lin);S.dark=0;
- S.flag={x:5100,y:fy(2)+60,t:'RESTARTING…',k:1,c:'#56636b'};await wait(1400);S.flag=null;
+ S.flag={x:5100,y:fy(2)+60,t:'RESTARTING…',k:1,c:'#56636b'};SFX.boot();flash();await wait(1400);S.flag=null;
 }
 async function redo(){
  S.ldf.forEach(l=>l.hl=0);stampRoom('Disk');stampRoom('Buffer Manager');
@@ -481,10 +573,10 @@ async function redo(){
 }
 async function undo(){
  S.ldf[1].hl=1;await camTo(5150,fy(2),900);const [x,y]=slotXY('p312');await coin(x+13,y+17,'undo',XR,-40,1000);S.pages.p312.v='30';await wait(600);S.ldf[1].undone=1;S.ldf[1].st='rolled back';S.ldf[1].hl=0;
- await wait(800);S.flag={x:5100,y:fy(2)+60,t:'CHECKPOINT',k:1,c:SB};
+ await wait(800);S.flag={x:5100,y:fy(2)+60,t:'CHECKPOINT',k:1,c:SB};SFX.swoosh();
  for(const k of ['p314','p312']){const [px,py]=slotXY(k);const o={x:px+13,y:py+17,t:'write',c:SB,a:1};S.coins.push(o);await fly(o,5350,fy(2)+330,700);S.coins.splice(S.coins.indexOf(o),1);S.pages[k].st='in';S.pages[k].lab=k==='p314'?'1:314':'1:312'}
  S.flag=null;await camTo(5600,fy(3),1000);S.mdf={p314:'25',p312:'30'};await coin(5560,fy(3)+250,'written',SB,-30,800);
- await wait(500);await camTo(5600,fy(2),900);S.flag={x:5600,y:fy(2)+60,t:'ONLINE',k:1};await wait(1200);S.flag=null;S.amb=true;
+ await wait(500);await camTo(5600,fy(2),900);S.flag={x:5600,y:fy(2)+60,t:'ONLINE',k:1};SFX.fanfare();flash();burst(5600,fy(2)+80,34,'conf');await wait(1200);S.flag=null;S.amb=true;
 }
 async function queueTurn(){
  S.r.mood='ok';await jump(4250,fy(2)+250,90);S.signal='red';
@@ -496,8 +588,8 @@ async function queueTurn(){
 }
 async function lockWait(){
  await waitBar('LCK_M_S',4200,4610,fy(2)+192,3000);
- S.s55='commit';await wait(1000);S.locks[0].gone=1;await wait(800);
- S.locks=[{m:'S',t:'row 142',who:'you',c:SB}];await tw(t=>S.wall=1-t,800);await tw(t=>S.s55a=1-t,600);S.s55='off';S.r.mood='happy';await wait(600);S.r.mood='ok';
+ S.s55='commit';SFX.ding();await wait(1000);S.locks[0].gone=1;await wait(800);
+ S.locks=[{m:'S',t:'row 142',who:'you',c:SB}];SFX.swoosh();await tw(t=>S.wall=1-t,800);SFX.thud(.4);shake(6);burst(4793,fy(2)+TY,10,'dust');await tw(t=>S.s55a=1-t,600);S.s55='off';S.r.mood='happy';await wait(600);S.r.mood='ok';
 }
 async function swap(){
  await camTo(5160,fy(2),500);const [x,y]=slotXY('A');await coin(x+13,y+17,'freed',SOFT,-50,1000);S.pages.A={st:'empty',lab:''};
@@ -524,7 +616,8 @@ function hud(){
  if(old){const was=old.match(/<b>[^<]*<\/b>/g)||[],now=ct.match(/<b>[^<]*<\/b>/g)||[];now.forEach((v,i)=>{if(was[i]!==v&&$('c'+(i+1)))$('c'+(i+1)).classList.add('pop')})}
 }
 function render(now){
- const z=S.cam.z||1,vh=VH*z;K=SH/vh;Wv=SW/K;
+ const z=(S.cam.z||1)*FX.zoom,vh=VH*z;K=SH/vh;Wv=SW/K;
+ svg.style.transform=FX.shake>.3?`translate(${((Math.random()-.5)*FX.shake).toFixed(1)}px,${((Math.random()-.5)*FX.shake).toFixed(1)}px)`:'';$('vig').style.opacity=FX.vig;
  const cx=S.cam.follow?S.r.x+lead():S.cam.x;VX=cx-Wv/2;VY=S.cam.y-TOP-(vh-VH)/2;
  svg.setAttribute('viewBox',`${VX.toFixed(1)} ${VY.toFixed(1)} ${Wv.toFixed(1)} ${vh.toFixed(1)}`);
  $('dy').innerHTML=dyn(now);$('fade').style.opacity=S.fade;$('dark').style.opacity=S.dark;hud();
@@ -536,14 +629,19 @@ function render(now){
   if(t.sy>SH-h-30)t.sy=SH-h-30;placed.push({sx:t.sx,sy:t.sy,w,h})}
  for(const t of TAPS)if(t.el){t.el.style.left=t.sx+'px';t.el.style.top=t.sy+'px'}
 }
-(function loop(now){if(S){if(S.r.run){S.r.ph+=.3;DIRTY=true}if(DIRTY||TAPS.length||(S.amb&&!RM)){DIRTY=false;render(now)}}requestAnimationFrame(loop)})(0);
+(function loop(now){const dt=Math.min(.05,(now-(loop.t||now))/1000);loop.t=now;
+ if(S){if(S.r.run){const a=Math.floor(S.r.ph/Math.PI);S.r.ph+=.3;if(Math.floor(S.r.ph/Math.PI)!==a&&!S.r.air)SFX.step(a%2);DIRTY=true}
+  if(FX.parts.length){stepParts(dt);DIRTY=true}if(FX.shake>.3){FX.shake*=.86;DIRTY=true}else if(FX.shake){FX.shake=0;DIRTY=true}
+  ambience();
+  if(DIRTY||TAPS.length||(S.amb&&!RM)){DIRTY=false;render(now)}}
+ requestAnimationFrame(loop)})(0);
 
 // ---------- the flow ----------
 let CI=0,hist=[],pend=0,phase='pre',capNow={h:'',t:''};const done=new Set();
 const clone=o=>JSON.parse(JSON.stringify(o));
 function cap(h,t=''){const e=$('cap');e.className=t;e.innerHTML=h;void e.offsetWidth;e.classList.add('in');capNow={h,t}}
 function next(label,off=false,tap=false){const n=$('next');n.textContent=label;n.disabled=off;n.classList.toggle('tap',tap)}
-function stamp(t){const s=$('stamp');s.textContent=t;s.style.display='block';s.classList.remove('slap');void s.offsetWidth;s.classList.add('slap');stage.classList.remove('bad');void stage.offsetWidth;stage.classList.add('bad')}
+function stamp(t){SFX.stampThunk();const s=$('stamp');s.textContent=t;s.style.display='block';s.classList.remove('slap');void s.offsetWidth;s.classList.add('slap');stage.classList.remove('bad');void stage.offsetWidth;stage.classList.add('bad')}
 function unstamp(){$('stamp').style.display='none';stage.classList.remove('bad')}
 function clearTaps(){TAPS=[];$('taps').innerHTML=''}
 function picks(){$('pick').innerHTML=CH.map((v,i)=>`<button data-c="${i}" class="${i===CI?'now':done.has(i)?'done':''}" aria-current="${i===CI}">${v.t}<small>${v.name}</small></button>`).join('');
@@ -552,18 +650,18 @@ function setup(s,c){const v=CH[c];Object.assign(s,{floor:0,cam:{x:0,y:0,z:1,foll
  seekTxt:c===4?'12,000 reads':'2 pages'});Object.assign(s.r,{x:200,y:ty(0),run:false,mood:'ok',tag:v.tag,tc:v.tc,a:1,sq:0,air:0,carry:null,tds:false});
  if(c===4)Object.assign(s,{pages:Object.assign(s.pages,{root:{st:'in',lab:'root'}}),q:[{x:4330,a:1},{x:4395,a:1}],locks:[{m:'X',t:'row 142',who:'55',c:XR}],wall:1,s55:'sleep',s55a:1,full:true,wiped:false});
  if(c===3)Object.assign(s,{wiped:false});return s}
-function startCh(c,carry){cancel();clearTaps();CI=c;
+function startCh(c,carry){const prev=CI;cancel();clearTaps();CI=c;
  if(!(carry&&S))S=setup(AT[c](base()),c);else S=setup(S,c);
  hist=[];pend=0;phase='pre';unstamp();$('again').hidden=true;$('main').classList.remove('end');$('back').disabled=true;$('clock').textContent=CH[c].t;
- picks();cap(CH[c].intro);next(CH[c].beats[0].btn);hudWas='';DIRTY=true}
+ picks();cap(val(CH[c].intro));next(CH[c].beats[0].btn);hudWas='';DIRTY=true;chapterCard(c,carry?prev:null)}
 async function play(j,again=false){
  const b=CH[CI].beats[j];if(!again)hist.push({j,snap:clone(S),cap:capNow});
  phase='anim';pend=j;unstamp();clearTaps();$('again').hidden=true;$('back').disabled=false;
- cap(b.w||'Watch the packet…','watch');next(b.btn,true);
+ cap(b.w||'Watch the packet…','watch');next(b.btn,true);if(b.key)slowmo(true);
  try{await b.anim()}catch(e){if(e===CANCEL)return;throw e}
- S.r.run=false;post(j)}
+ if(b.key)slowmo(false);S.r.run=false;post(j)}
 const val=v=>typeof v==='function'?v():v;
-function post(j){const b=CH[CI].beats[j];phase='post';cap(val(b.say),b.end?'good end':'');if(b.key)$('again').hidden=false;
+function post(j){const b=CH[CI].beats[j];phase='post';cap(val(b.say),b.end?'good end':'');if(b.end){SFX.fanfare();burst(S.r.x,S.r.y-80,36,'conf')}if(b.key)$('again').hidden=false;
  if(b.taps){ask(j);next('Tap your answer in the scene',true,true)}else after(j)}
 function after(j){const nb=CH[CI].beats[j+1];if(nb){pend=j+1;phase='ready';next(nb.btn)}else if(CI<CH.length-1){phase='last';next(`Go to ${CH[CI+1].t}`)}else{phase='last';next('Open your passport')}}
 function ask(j){
@@ -573,21 +671,23 @@ function ask(j){
   e.onclick=()=>{if(e.classList.contains('no')||t.done)return;
    const good=t.ok&&(!t.order||t.order===step);
    if(good){unstamp();t.fx&&t.fx();DIRTY=true;
-    if(b.mode==='all'){t.done=1;e.classList.add('done');step++;if(list.every(x=>x.done)){clearTaps();S.r.mood='happy';cap(b.allWhy,'good');after(j)}else cap(val(b.say),'');return}
-    clearTaps();S.r.mood='happy';cap(t.okWhy||t.why,'good');after(j);$('next').focus({preventScroll:true})}
-   else{if(!t.order)e.classList.add('no');cap((t.wrongWhy?t.wrongWhy(step):t.why)+'<span class="hint">Try again.</span>','bad');stamp(t.st||'Not quite')}};
+    if(b.mode==='all'){t.done=1;burstEl(e,8,'conf');SFX.pop();e.classList.add('done');step++;if(list.every(x=>x.done)){clearTaps();S.r.mood='happy';SFX.right();cap(b.allWhy,'good');after(j)}else cap(val(b.say),'');return}
+    burstEl(e,16,'conf');SFX.right();clearTaps();S.r.mood='happy';cap(t.okWhy||t.why,'good');after(j);$('next').focus({preventScroll:true})}
+   else{SFX.wrong();shake(7);if(!t.order)e.classList.add('no');cap((t.wrongWhy?t.wrongWhy(step):t.why)+'<span class="hint">Try again.</span>','bad');stamp(t.st||'Not quite')}};
   t.el=e;box.append(e)});DIRTY=true}
 function passMini(c){const p=S.pass[c]||{rooms:[],waits:[]};return `<span class="tbl"><b>Stamps</b><span>${p.rooms.join(' · ')||'none'}</span><b>Waits</b><span>${p.waits.length?p.waits.map(w=>w[0]).join(', '):'none'}</span></span>`}
 function passport(){
  phase='end';$('main').classList.add('end');done.add(CI);picks();clearTaps();
  const max=Math.log10(3001);let h=`<h2>Your query passport</h2><p class="note">One day in the engine room. Wait times are example numbers, not lab measurements.</p>`;
- CH.forEach((v,i)=>{const p=S.pass[i]||{rooms:[],waits:[]};h+=`<div class="pg"><b class="t">${v.t}</b> · ${v.name}${p.err?` · <span style="color:var(--x);font-weight:700">${p.err}</span>`:''}<div class="st">${p.rooms.map(r=>`<span class="stp">${r}</span>`).join('')||'<span class="note">not played</span>'}</div>`+
+ let si=0;CH.forEach((v,i)=>{const p=S.pass[i]||{rooms:[],waits:[]};h+=`<div class="pg"><b class="t">${v.t}</b> · ${v.name}${p.err?` · <span style="color:var(--x);font-weight:700">${p.err}</span>`:''}<div class="st">${p.rooms.map(r=>`<span class="stp" style="animation-delay:${(.3+(si++)*.12).toFixed(2)}s">${r}</span>`).join('')||'<span class="note">not played</span>'}</div>`+
   (p.waits.length?`<div class="wt">${p.waits.map(([n,ms])=>`<span>${n}</span><span><span class="wb" style="display:inline-block;vertical-align:middle;width:${Math.max(6,Math.log10(ms*10+1)/max*70)}%"></span> ${ms>=1000?ms/1000+' s':ms+' ms'}</span>`).join('')}</div>`:'<span class="note">no waits</span>')+`</div>`});
  h+=`<h3>The whole engine room</h3><p>${c('Network')} TDS packets in and out.</p><p>${c('Relational','s')} Plan cache, Parser, Algebrizer, Query Optimizer, Executor: works out <i>how</i>.</p><p>${c('Storage','good')} Access Methods, Lock Manager, Buffer Manager (buffer pool), Log Manager: fetches and changes pages.</p><p>${c('Disk','w')} The data file (.mdf) and the log file (.ldf): the only things that survive a power cut.</p><p>${c('Scheduler','pu')} Hands out turns on the CPU. It’s part of SQLOS, SQL Server’s own layer over the operating system.</p>`;
  h+=`<h3>Waits you met</h3><p><code>PAGEIOLATCH_SH</code> reading a page from disk · <code>WRITELOG</code> flushing the log at commit · <code>SOS_SCHEDULER_YIELD</code> waiting for a CPU turn · <code>LCK_M_S</code> waiting for a lock</p>`;
  h+=`<p><b>A query is a relay race.</b> When one is slow, ask which room it’s waiting in: its waits tell you, like this passport.</p><p>More games: <a href="../lock-manager/" target="_top">You are the Lock Manager</a> · <a href="../blocking/" target="_top">Blocking: you’re the Detective</a> · <a href="../isolation-levels/" target="_top">Isolation levels</a></p>`;
  h+=`<p class="note">Simplified: one table (dbo.Snacks, about 120 pages and 6,000 rows), one CPU, example numbers. The engine room, floors, hatch, express lane, runner and passport are ours; the room names, TDS, error numbers, lock modes, recovery steps and wait types are real. Built from Microsoft’s docs, not lab numbers yet.</p>`;
- $('pass').innerHTML=h;$('pass').scrollTop=0;next('Play the day again');$('again').hidden=true}
+ if(!RM&&!FAST){const cols=['#c8371e','#1d5bb8','#23724a','#f2b632','#7b3fa0'];for(let i=0;i<34;i++)h+=`<i class="cf" style="left:${(Math.random()*96).toFixed(1)}%;background:${cols[i%5]};animation-delay:${(.2+Math.random()*1.4+Math.min(si,40)*.12).toFixed(2)}s"></i>`}
+ $('pass').innerHTML=h;$('pass').scrollTop=0;next('Play the day again');$('again').hidden=true;
+ const n=Math.min(si,40);for(let i=0;i<n;i++)setTimeout(()=>{if(phase==='end')SFX.stampP()},300+i*120);setTimeout(()=>{if(phase==='end'){SFX.fanfare();SFX.sparkle()}},400+n*120)}
 $('next').onclick=()=>{if(phase==='pre'||phase==='ready')play(pend);else if(phase==='last'){done.add(CI);if(CI<CH.length-1)startCh(CI+1,true);else passport()}else if(phase==='end')startCh(0,false)};
 $('again').onclick=()=>{const h=hist[hist.length-1];if(!h)return;cancel();S=clone(h.snap);DIRTY=true;play(h.j,true)};
 $('back').onclick=()=>{
@@ -595,9 +695,18 @@ $('back').onclick=()=>{
  const h=hist.pop();if(!h)return;cancel();clearTaps();S=h.snap;DIRTY=true;unstamp();$('again').hidden=true;
  cap(h.cap.h,h.cap.t);pend=h.j;phase=h.j?'ready':'pre';next(CH[CI].beats[h.j].btn);$('back').disabled=!hist.length};
 $('top').onclick=()=>{done.clear();startCh(0,false)};
+$('snd').onclick=()=>{AU.on=!AU.on;try{localStorage.setItem('qr-sound',AU.on?'on':'off')}catch(e){}actx();if(AU.ctx){AU.ctx.resume();AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();hideTip();if(AU.on)SFX.ding()};
+const hideTip=()=>$('tip').classList.add('gone');setTimeout(hideTip,9000);
+// the tip's arrow points at the speaker button, whatever the screen width
+function placeTip(){const tip=$('tip'),h=$('head').getBoundingClientRect(),b=$('snd').getBoundingClientRect(),cx=b.left+b.width/2-h.left,w=tip.offsetWidth,l=Math.max(0,Math.min(h.width-w,cx-w+46));tip.style.right='auto';tip.style.left=l+'px';tip.style.setProperty('--ax',(cx-l)+'px')}
+placeTip();addEventListener('resize',placeTip);if(document.fonts)document.fonts.ready.then(placeTip);
+function sndUI(){const b=$('snd');b.classList.toggle('off',!AU.on);if(!AU.on)b.classList.remove('hey');b.setAttribute('aria-pressed',AU.on);b.setAttribute('aria-label',AU.on?'Sound is on. Switch it off':'Sound is off. Switch it on');b.innerHTML=AU.on?SND_ON:SND_OFF;$('tip').textContent=AU.on?'Sound is on. Tap the speaker to switch it off.':'Sound is off. Tap the speaker to switch it on.'}
+sndUI();
+// browsers only allow sound after a tap: the first tap anywhere starts it
+const unlock=()=>{actx();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()};addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 $('st').innerHTML=stat();
 startCh(0,false);
-window.__qr={CH,get S(){return S},get phase(){return phase},startCh};
+window.__qr={CH,get S(){return S},get phase(){return phase},startCh,get audio(){return {on:AU.on,state:AU.ctx&&AU.ctx.state,hum:!!AU.hum,murm:!!AU.murm}}};
 }
 </script>
 <!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->

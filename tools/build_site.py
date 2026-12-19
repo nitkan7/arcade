@@ -33,6 +33,7 @@ GAMES = [
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
     ('query-runner', 'Query Runner: you’re the Packet', 'Run a query through SQL Server’s engine room, floor by floor. 4 levels, 15 decisions.'),
+    ('query-runner-v2', 'Query Runner V2: one day in the engine room', 'One day in SQL Server’s engine room: five times of day, a power cut, and your query passport.'),
 ]
 
 # ---------- the street page ----------

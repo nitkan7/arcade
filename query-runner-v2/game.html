@@ -259,7 +259,7 @@ function ticket(x,y,st,a){
  else s+=`<circle cx="${x-10}" cy="${y-66}" r="3.4" fill="${INK}"/><circle cx="${x+10}" cy="${y-66}" r="3.4" fill="${INK}"/>`+R(x-50,y-160,100,34,OKG,8)+T(x,y-137,'COMMIT',17,'#fff',700,'middle',MONO);
  return `<g opacity="${a}">${s}</g>`;
 }
-function tokLay(toks){const out=[];let x=1724,y=fy(1)+110;for(const [t] of toks){const w=t.length*11+16;if(x+w>1978){x=1724;y+=42}out.push([x,y,w,34]);x+=w+6}return out}
+function tokLay(toks){const out=[];let x=1720,y=fy(1)+110;for(const [t,,br] of toks){const w=t.length*11+16;if((br&&x>1720)||x+w>1982){x=1720;y+=42}out.push([x,y,w,34]);x+=w+6}return out}
 const SLOT={root:[0,0],p312:[1,1],p314:[1,3],A:[2,1],B:[2,3],C:[2,5]};
 const slotXY=k=>{const [r,i]=SLOT[k];return [4972+i*36,fy(2)+128+r*62]};
 function lockBoard(f2,now){let s='';const lk=S.lk,hi=S.lkHi!=null?LK4[S.lkHi][1]:null,a=(.55+.45*Math.sin(now/160)).toFixed(2);
@@ -290,7 +290,7 @@ function dyn(now){
   if(S.plans[k])s+=card(x,f1+y)+T(x+16,f1+y+(y>200?60:-6),lab,13,PU,700,'middle',HALO);
   else if(S.slot===k)s+=R(x,f1+y,32,40,'none',3,` stroke="${PU}" stroke-width="2.5" stroke-dasharray="5 4"`)}
  // parser and algebrizer
- tokLay(S.tok).forEach(([x,y,w,h],i)=>{const [t,k]=S.tok[i];const col={k:[SB,'#fff'],n:[OKG,'#fff'],v:[WY,INK],o:['#6b747a','#fff']}[k];const bad=S.bad===i;
+ tokLay(S.tok).forEach(([x,y,w,h],i)=>{const [t,k]=S.tok[i];const col={k:[SB,'#fff'],n:[OKG,'#fff'],v:[WY,INK],o:['#6b747a','#fff']}[k];const bad=Array.isArray(S.bad)?S.bad.includes(i):S.bad===i;
   s+=R(x,y,w,h,bad?XR:col[0],5)+T(x+w/2,y+24,t,18,bad?'#fff':col[1],700,'middle',MONO)+(S.tokHi===i?R(x-5,y-5,w+10,h+10,'none',8,` stroke="${HL}" stroke-width="6"`):'')});
  if(S.verdict)s+=S.verdict==='ok'?chk(1960,f1+296):`<circle cx="1960" cy="${f1+296}" r="14" fill="${XR}"/>`+L(`M1953 ${f1+289}l14 14M1967 ${f1+289}l-14 14`,'#fff',3.5);
  S.binds.forEach(([n,k,b],i)=>{const y=f1+136+i*44;s+=T(2232,y,n,16,INK,700,'start',MONO)+(b?L(`M2384 ${y-6}l5 5l9-10`,OKG,3.5)+T(2402,y,k,14,SOFT,600,'start'):T(2392,y,'?',20,'#aeb9bd'))});
@@ -345,7 +345,7 @@ function dyn(now){
 
 // ---------- the day ----------
 const SEL=[['SELECT','k'],['Name','n'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
-const TYPO=[['SELECT','k'],['Name','n'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k'],['SnackID','n'],['=','o'],['=','o'],['142','v'],[';','o']];
+const TYPO=[['SELECT','k'],['Name','n'],['FROM','k','br'],['FROM','k'],['dbo.Snacks','n'],['WHERE','k','br'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
 const UPD=[['UPDATE','k'],['dbo.Snacks','n'],['SET','k'],['Price','n'],['=','o'],['25','v'],['WHERE','k'],['SnackID','n'],['=','o'],['142','v'],[';','o']];
 const SCAN=[['SELECT','k'],['*','o'],['FROM','k'],['dbo.Snacks','n'],[';','o']];
 const txt=t=>t.map(x=>x[0]).join(' ').replace(' ;',';');
@@ -356,7 +356,7 @@ function base(){return {floor:0,cam:{x:0,y:0,z:1,follow:true},r:{x:200,y:ty(0),p
 // the state each time of day starts from, if you jump straight to it
 const AT={
  0:s=>s,
- 1:s=>{s.plans={sel:1};s.pages=pageSet({p314:{st:'in',lab:'1:314',v:'20'}});s.pass={0:{rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Access Methods','Buffer Manager','Disk'],waits:[['PAGEIOLATCH_SH',6]],err:'Msg 102 on the first try'}};return s},
+ 1:s=>{s.plans={sel:1};s.pages=pageSet({p314:{st:'in',lab:'1:314',v:'20'}});s.pass={0:{rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Access Methods','Buffer Manager','Disk'],waits:[['PAGEIOLATCH_SH',6]],err:'Msg 156 on the first try'}};return s},
  2:s=>{AT[1](s);s.pass[1]={rooms:['Network door','Plan cache','Buffer Manager'],waits:[]};return s},
  3:s=>{AT[2](s);s.plans.upd=1;s.pages=pageSet({p314:{st:'dirty',lab:'1:314',v:'25'},p312:{st:'dirty',lab:'1:312',v:'35'}});s.ldf=[{who:'you',t:'snack 142: 20→25',st:'committed'},{who:'61',t:'snack 7: 30→35',st:'not committed'}];s.mdf={p314:'20',p312:'30'};s.diff=1;s.ckpt=1;s.s61={x:5915,a:1,ph:0,say:'not committed yet'};
   s.pass[2]={rooms:['Network door','Plan cache','Parser','Algebrizer','Query Optimizer','Executor','Lock Manager','Buffer Manager','Log Manager','Log file','Disk'],waits:[['WRITELOG',.4]]};return s},
@@ -365,7 +365,7 @@ const AT={
 };
 // the morning starts with nothing from dbo.Snacks in memory: 9:00 fetches the root page and the leaf page from disk
 const CH=[
-{t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM dbo.Snacks','WHERE SnackID = = 142;'],
+{t:'9:00',name:'First trip',tag:'SELECT',tc:SB,tok:TYPO,screen:['SELECT Name','FROM FROM dbo.Snacks','WHERE SnackID = 142;'],
  binds:[['dbo.Snacks','table',0],['Name','column',0],['SnackID','column, int',0]],
  intro:()=>`<b>9:00.</b> You’re a <b>packet</b>: an envelope carrying the app’s question to SQL Server. Apps and SQL Server talk in <b>TDS</b> (Tabular Data Stream) packets. It’s the first query of the day, so SQL Server has little in memory yet. (Look closely at the query on the app’s screen…)`+(AU.on?`<span class="hint">Sound is on. Switch it off any time with the yellow speaker button at the top.</span>`:`<span class="hint">Sound is off. Switch it on with the speaker button at the top.</span>`),
  beats:[
@@ -377,9 +377,9 @@ const CH=[
    {chip:[1440,fy(1)+300],tgt:[1442,fy(1)+222,32,40],t:'Nothing for my text: make a new plan',ok:1,why:`Right. There’s no plan for this text yet (a <b>cache miss</b>), so SQL Server has to make one. That happens in the next three rooms: the Parser, the Algebrizer and the Optimizer.`}]},
  {btn:'Run to the Parser',anim:async()=>{await run(at(1850));stampRoom('Parser')},
   say:`<b>Parser:</b> the first step of making a plan. It splits your text into words and symbols (the coloured chips on its screen) and checks the grammar. One of them breaks the grammar.<span class="hint">Tap the chip that breaks it.</span>`,focus:[1850,fy(1)+215,340],
-  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===7,st:'That one’s fine',why:i===6?`This <code>=</code> is fine: <code>SnackID = 142</code> is good grammar. Look right after it.`:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>= =</code>, two equals signs in a row. The Parser stops right here and sends back <b>error 102</b>, <i>Incorrect syntax near '='</i>. Nothing ran and no data was read.`}))},
- {btn:'Watch the error go home',key:1,w:'Error! Back to the app with Msg 102…',anim:async()=>{S.bad=7;S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 102',XR,-30,1100);await toApp(['Msg 102:','Incorrect syntax','near \'=\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
-  say:`The app shows <b>Msg 102</b> on its screen, fixes the typo and sends the query again. The fixed text is new to SQL Server too, so the trip starts over at the plan cache.`},
+  taps:()=>tokLay(S.tok).map(([x,y,w,h],i)=>({box:[x,y,w,h],t:S.tok[i][0],ok:i===2||i===3,st:'That one’s fine',why:`<code>${S.tok[i][0]}</code> is fine where it is.`,okWhy:`Found it: <code>FROM FROM</code>, the same keyword twice in a row (either FROM counts). The Parser stops right here and sends back <b>error 156</b>, <i>Incorrect syntax near the keyword 'FROM'</i>. Nothing ran and no data was read.`}))},
+ {btn:'Watch the error go home',key:1,w:'Error! Back to the app with Msg 156…',anim:async()=>{S.bad=[2,3];S.verdict='x';S.r.mood='sad';await coin(1850,fy(1)+80,'Msg 156',XR,-30,1100);await toApp(['Msg 156: Incorrect','syntax near the','keyword \'FROM\'.']);await wait(1400);S.screen=['SELECT Name','FROM dbo.Snacks','WHERE SnackID = 142;'];S.tok=SEL;S.bad=null;S.verdict=null;S.r.mood='ok';await wait(600)},
+  say:`The app shows <b>Msg 156</b> on its screen, fixes the typo (one FROM, not two) and sends the query again. The fixed text is new to SQL Server too, so the trip starts over at the plan cache.`},
  {btn:'Run the fixed query',w:'Second try: plan cache, Parser…',anim:async()=>{S.cam.follow=true;S.r.tds=true;await run(1050,1.5);await fall(1);await run(at(1350),1.4);await wait(300);await run(at(1850),1.2);S.verdict='ok';S.lit.parser=1;await wait(700);await run(at(2350));stampRoom('Algebrizer')},
   say:`Plan cache: still no plan (the fixed text is new). Parser: the grammar is fine now (green tick). <b>Algebrizer:</b> the second step. It checks that every name in your query really exists, and what it is.<span class="hint">Tap each name on the card to look it up.</span>`,focus:[2350,fy(1)+215,340],
   mode:'all',taps:()=>S.binds.map((b,i)=>({box:[2224,fy(1)+108+i*44,252,40],t:'Look up '+b[0],ok:1,fx:()=>{S.binds[i][2]=1}})),
@@ -425,7 +425,7 @@ const CH=[
   say:`<b>Plan cache.</b> The shelf has the plan from 9:00 (the card marked 9:00), but that plan is for the SELECT. SQL Server only reuses a plan for <i>exactly the same text</i>, and this UPDATE text is new. So there’s no plan for it: a <b>cache miss</b> (the empty dashed slot). SQL Server must make a new plan, and that takes three rooms: the Parser, the Algebrizer and the Optimizer. Let’s visit them one at a time.`},
  {btn:'Run to the Parser',w:'The Parser reads the text, word by word…',anim:async()=>{await run(at(1850));stampRoom('Parser');await wait(300);
    for(let i=0;i<S.tok.length;i++){S.tokHi=i;SFX.tick(i%2);await wait(320)}S.tokHi=null;S.verdict='ok';S.lit.parser=1;SFX.right();await coin(1850,fy(1)+290,'grammar OK',OKG,-40,1200)},
-  say:`<b>Parser.</b> It read your text one piece at a time (the yellow outline moving across the screen) and checked the grammar. The pieces are coloured by kind: <b>blue</b> for keywords like <code>UPDATE</code>, <code>SET</code> and <code>WHERE</code>, <b>green</b> for names, <b>yellow</b> for values. The shape <code>UPDATE table SET column = value WHERE …</code> is correct, so you get a green tick. Compare 9:00: there the typo <code>= =</code> stopped the query right here.`},
+  say:`<b>Parser.</b> It read your text one piece at a time (the yellow outline moving across the screen) and checked the grammar. The pieces are coloured by kind: <b>blue</b> for keywords like <code>UPDATE</code>, <code>SET</code> and <code>WHERE</code>, <b>green</b> for names, <b>yellow</b> for values. The shape <code>UPDATE table SET column = value WHERE …</code> is correct, so you get a green tick. Compare 9:00: there the doubled <code>FROM FROM</code> stopped the query right here.`},
  {btn:'Run to the Algebrizer',w:'The Algebrizer checks every name…',anim:async()=>{await run(at(2350));stampRoom('Algebrizer');await wait(300);
    for(let i=0;i<S.binds.length;i++){S.binds[i][2]=1;SFX.ding();await coin(2440,fy(1)+130+i*44,'found',OKG,-24,700);await wait(250)}S.lit.alg=1},
   say:`<b>Algebrizer.</b> The grammar was fine, but do these names really exist? It looked up each one (green ticks): <code>dbo.Snacks</code> is a table, <code>Price</code> and <code>SnackID</code> are its columns, and both hold whole numbers (<code>int</code>). Because this query <i>changes</i> data, it also checked that the new value, 25, fits the Price column. A wrong name would stop the query here with error 208.`},
@@ -780,7 +780,7 @@ function mapSVG(o){const Lt=mapLayout(o.aspect||1.6,!!o.items),fs=Lt.tall?36:24,
 function dayTouched(){const t=new Set(['app']);for(const p of Object.values(S.pass))for(const r of p.rooms){const k=ROOMKEY[r];if(k)t.add(k)}return t}
 function dayRoute(){const t=dayTouched();return ROUTE.filter(k=>t.has(k))}
 // what each room did for your queries, by time of day (short, so it fits a box)
-const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 102',alg:'3 names',opt:'seek',am:'page 1:314',buf:'root, 1:314',mdf:'root, 1:314'},1:{plan:'reused'},
+const ITEMS={0:{door:'TDS',plan:'new plan',parser:'Msg 156',alg:'3 names',opt:'seek',am:'page 1:314',buf:'root, 1:314',mdf:'root, 1:314'},1:{plan:'reused'},
  2:{lock:'IX, U→X',buf:'dirty',log:'2 records',ldf:'written',mdf:'still 20'},3:{ldf:'redo, undo',mdf:'checkpoint'},4:{opt:'scan',sched:'4 ms turns',lock:'blocked',buf:'1:400 in',mdf:'1:400'}};
 function dayItems(){const o={};for(const c of Object.keys(S.pass).sort())for(const [k,v] of Object.entries(ITEMS[c]||{}))(o[k]=o[k]||[]).push(v);
  const r={};for(const [k,v] of Object.entries(o)){const u=[...new Set(v)],l=[];for(const t of u){if(l.length&&(l[l.length-1]+', '+t).length<=13)l[l.length-1]+=', '+t;else l.push(t)}r[k]=l.slice(-2)}return r}

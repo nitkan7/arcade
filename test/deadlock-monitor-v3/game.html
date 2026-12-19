@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadlocks: the Head Chef</title>
+<meta name="claude:search" content="A phone-first SQL Server deadlock game set in a restaurant kitchen. Chefs are sessions, pots are rows, a hand on a pot is a lock. Follow who waits for whom until you come back to where you started (the circle), then, as the Head Chef (the Deadlock Monitor), cancel one chef's order with a flying ticket and watch it rewind (rollback). Rounds on picking the victim (DEADLOCK_PRIORITY, cheapest to undo, random), error 1205 and retrying. Flat illustration with sound.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{height:var(--h,100dvh);max-width:620px;margin:auto;padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px}
+button{font:700 18px/1.1 "Schibsted Grotesk",system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #1d5bb8;outline-offset:2px}button[hidden]{display:none}button:disabled{opacity:.35;cursor:default}
+#top{display:flex;align-items:center;gap:8px;flex:none}
+#top h1{flex:1;margin:0;font-size:16px;line-height:1.15}#top h1 small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+#top button{min-height:44px;padding:0 12px;font-size:15px;border-width:1.5px}
+/* the sound switch: yellow while sound is on, so it's easy to find */
+#snd{flex:none;width:46px;padding:0!important;display:grid;place-items:center;background:#ffe27a;color:#141210;border-color:#141210}#snd.off{background:var(--panel);color:var(--soft);border-color:var(--soft)}
+#snd.hey{animation:hey 1.1s 6}@keyframes hey{50%{box-shadow:0 0 0 7px rgba(242,182,50,.55)}}
+#say{flex:none;margin:0;background:#ffe27a;color:#141210;border-radius:12px;padding:10px 14px;font-size:19px;line-height:1.3;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.in{animation:pop .45s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop{0%{transform:scale(.94)}50%{transform:scale(1.02)}100%{transform:none}}
+#stage{position:relative;flex:1 1 0;min-height:180px;border-radius:14px;overflow:hidden;background:#3b857d}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:700;text-anchor:middle}
+#stage .mono{font-family:ui-monospace,Menlo,monospace}
+#view{transition:transform .55s ease-in,opacity .55s ease-in;transform-origin:180px 150px}
+#view.out{transform:scale(2.4);opacity:0}#view.pre{transform:scale(.82);opacity:0;transition:none}#view.up{transform:scale(.5);opacity:0}#view.down{transform:scale(1.6);opacity:0;transition:none}
+#vlab{position:absolute;left:8px;bottom:8px;background:rgba(20,18,16,.78);color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:8px;pointer-events:none}#vlab:empty{display:none}
+.tapme{cursor:pointer}.tapme .ring{animation:ring 1.2s infinite}@keyframes ring{50%{opacity:.25}}
+.kchef{cursor:default}.kchef.tapme{cursor:pointer}.kchef.tapme .pick{animation:ring 1.2s infinite}
+#stage .steam{transform-box:fill-box;transform-origin:center;animation:stm .9s ease-out forwards}@keyframes stm{0%{transform:translate(0,0) scale(.3);opacity:.95}100%{transform:translate(var(--x),var(--y)) scale(1.4);opacity:0}}
+.shake{animation:shake .1s 6 alternate}@keyframes shake{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+#stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-5deg);background:#fff;color:#b3261a;border:5px solid #b3261a;outline:4px solid #fff;border-radius:10px;padding:6px 16px;font-weight:700;font-size:clamp(26px,8vw,44px);text-transform:uppercase;white-space:nowrap;display:none;pointer-events:none}
+#stamp.on{display:block;animation:slam .4s cubic-bezier(.5,0,.8,.4)}#stamp.ok{color:#1b5e3b;border-color:#1b5e3b}#stamp.y{color:#141210;border-color:#141210;background:#ffe27a}
+@keyframes slam{from{opacity:0;transform:translate(-50%,-50%) rotate(8deg) scale(2.5)}}
+#ping{position:absolute;left:10px;right:10px;top:10px;background:#fff;color:#141210;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:15px;line-height:1.3;transform:translateY(-140%);transition:transform .5s cubic-bezier(.3,1.3,.6,1)}
+#ping.on{transform:none}#ping b.e{color:#c8371e}#ping code{font:600 13px ui-monospace,Menlo,monospace}
+#recap{display:none;flex:1 1 0;overflow:auto;background:var(--panel);border-radius:14px;padding:16px;font-size:17px;line-height:1.4}
+#recap h2{margin:0 0 10px;font-size:22px}#recap p{margin:0 0 12px}#recap code{font:600 .88em ui-monospace,Menlo,monospace;background:light-dark(#f1eee8,#171513);padding:0 4px;border-radius:4px}
+.end #stage{display:none}.end #recap{display:block}
+#opts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}#opts[hidden]{display:none}#opts button{min-height:56px;font-size:20px}
+#opts.many button{font-size:16px;line-height:1.2;padding:6px 10px;min-height:52px}
+#pick{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#pick button{min-height:40px;padding:0 4px;font-size:14px;border-width:1.5px;white-space:nowrap}
+@media(max-width:560px){.asking #pick{display:none}}
+.asking #stage{min-height:110px}
+@media(max-width:360px){#say{font-size:17px;padding:8px 12px}#opts.many button{font-size:14.5px;min-height:46px;padding:4px 8px}#opts button{min-height:50px}}
+.side .asking #pick{display:none}.side #top h1{font-size:14px}.side #top h1 small{display:none}.side #say{font-size:15px;padding:7px 11px}.side #opts button{min-height:46px;font-size:16px}.side #opts.many button{font-size:13px;min-height:44px;padding:3px 6px}.side #bar button{min-height:48px}.side main{gap:6px;padding-top:6px}
+#pick .now{background:var(--ink);color:var(--bg)}#pick .done{background:#23724a;border-color:#23724a;color:#fff}.short #pick{display:none}
+#coin{position:absolute;left:50%;top:40%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:#f2b632;border:8px solid #e09a14;display:none;place-items:center;font:700 34px "Schibsted Grotesk",system-ui;color:#141210}
+#coin.on{display:grid}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:fl .7s ease-out}@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+#alarm{position:absolute;inset:0;border:7px solid #c8371e;border-radius:14px;pointer-events:none;display:none;justify-items:center;align-items:end}#alarm.on{display:grid;animation:al .3s infinite alternate}
+#alarm span{margin-bottom:10px;background:#c8371e;color:#fff;font-weight:700;font-size:18px;padding:4px 12px;border-radius:8px;letter-spacing:.04em}@keyframes al{to{border-color:rgba(200,55,30,.25)}}
+#rew{position:absolute;inset:0;pointer-events:none;display:none;place-items:start center;background:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 2px,transparent 2px 6px),rgba(29,91,184,.22)}
+#rew.on{display:grid;animation:jit .15s infinite}#rew span{margin-top:8px;background:#1d5bb8;color:#fff;font-weight:700;font-size:17px;padding:5px 12px;border-radius:8px}@keyframes jit{50%{transform:translateX(2px)}}
+#stage .bm{transform-box:fill-box;transform-origin:center;animation:bm .75s ease-out forwards}@keyframes bm{0%{transform:scale(.1);opacity:1}70%{opacity:.95}100%{transform:scale(1.5);opacity:0}}
+#stage .deb{transition:transform .55s cubic-bezier(.2,.8,.3,1)}#stage .puff{animation:pf .9s forwards}@keyframes pf{to{opacity:0}}
+#stage .flame{animation:fm .08s infinite alternate}@keyframes fm{to{opacity:.55}}#stage .spin{transform-box:fill-box;transform-origin:center;animation:sp 1.2s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#lamp.on{animation:al .3s infinite alternate}#coin.spin{animation:spin .25s 7 linear}@keyframes spin{50%{transform:scaleX(.08)}}
+#recap pre{margin:0 0 12px;background:light-dark(#f1eee8,#171513);border-radius:8px;padding:8px 10px;font:600 12.5px/1.45 ui-monospace,Menlo,monospace;overflow-x:auto}#recap .soft{color:var(--soft);font-size:15px}#recap .big{font-size:22px;font-weight:700}
+#bar{flex:none;display:flex;gap:8px}#bar button{min-height:56px}#next{flex:1;background:var(--ink);color:var(--bg);font-size:19px}#back,#again{flex:none;padding:0 12px;font-size:16px}#again .s{display:none}
+@media(max-width:380px){#again .l{display:none}#again .s{display:inline}#back,#again{padding:0 9px;font-size:15px}#next{font-size:17px}}
+#next.tap{background:none;color:var(--ink);border-style:dashed;opacity:1}
+.side main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto auto;column-gap:14px;max-width:none}
+.side #top,.side #pick,.side #say,.side #opts,.side #bar{grid-column:1}.side #stage,.side #recap{grid-column:2;grid-row:1/7}.side #opts{grid-row:5}.side #bar{grid-row:6}.side #say{font-size:16px}
+html.embed,.embed body{height:auto}
+</style>
+</head>
+<body>
+<main id="main">
+<div id="top"><h1>Deadlocks: you’re the Deadlock Monitor<small id="sub">Start</small></h1><button id="snd" class="hey" aria-pressed="true" aria-label="Sound is on. Switch it off"></button><button id="restart">Start over</button></div>
+<nav id="pick" aria-label="Pick a round"></nav>
+<p id="say" aria-live="polite"></p>
+<div id="stage"><svg id="svg" role="img" aria-label="A restaurant kitchen: chefs behind a counter of pots, or the view through one chef's eyes"></svg><div id="vlab"></div><div id="flash"></div><div id="alarm"><span>⚠ DEADLOCK! CANCEL TICKET</span></div><div id="rew"><span></span></div><div id="ping" role="status"></div><div id="coin" aria-hidden="true"></div><div id="stamp" aria-hidden="true"></div></div>
+<section id="recap"></section>
+<section id="opts" hidden></section>
+<div id="bar"><button id="back">← Back</button><button id="again" hidden><span class="l">↻ Watch again</span><span class="s">↻ Again</span></button><button id="next">Next</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const R=(x,y,w,h,f,r=0,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`;
+const T=(x,y,s,f,t,o='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" ${o}>${t}</text>`;
+const C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const P=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
+const lock=(x,y,c,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-5 -1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="${c}" stroke-width="2.6"/>${R(-7.5,-1.5,15,11,c,2)}</g>`;
+const PACE=1;
+// ---------- sound: made in the browser with Web Audio, no sound files (same engine as Query Runner) ----------
+const VOL=.6,SND_ON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',SND_OFF='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const AU={on:true,ctx:null,master:null,buf:null};try{AU.on=localStorage.getItem('dm3-sound')!=='off'}catch(e){}
+function actx(){if(!AU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;const c=AU.ctx=new AC();AU.master=c.createGain();AU.master.gain.value=AU.on?VOL:0;AU.master.connect(c.destination);
+ const n=c.sampleRate,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;AU.buf=b}return AU.ctx}
+const live=()=>AU.on&&AU.ctx&&AU.ctx.state==='running'&&PACE===1;
+function tone(f,d=.15,type='sine',v=.3,f2=null,delay=0){if(!live())return;const c=AU.ctx,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AU.master);o.start(t);o.stop(t+d+.05)}
+function hiss(d=.3,v=.3,type='bandpass',f=1000,f2=null,q=1,delay=0){if(!live())return;const c=AU.ctx,t=c.currentTime+delay,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.buf;s.loop=true;
+ fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.04,d/3));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ s.connect(fl).connect(g).connect(AU.master);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+const SFX={
+ clang:()=>{[420,611,1093,1583,2210].forEach((f,i)=>tone(f,1.4-i*.2,'triangle',.16-i*.025));tone(90,.6,'sine',.35,45);hiss(.12,.4,'highpass',3200);hiss(.8,.15,'bandpass',1200,400,2)},
+ paper:()=>{for(let i=0;i<8;i++)hiss(.06,.16,'bandpass',2400+Math.random()*1800,null,2,i*.09)},
+ slap:()=>{hiss(.09,.55,'bandpass',1800,600,1);tone(140,.12,'sine',.3,70)},
+ step:()=>{hiss(.05,.12,'lowpass',700);hiss(.05,.1,'lowpass',600,null,1,.22);hiss(.05,.1,'lowpass',700,null,1,.44)},
+ bell:()=>{tone(2093,.9,'sine',.16);tone(4186,.5,'sine',.05);tone(2093,.9,'sine',.12,null,.25)},
+ swoosh:()=>hiss(.6,.22,'bandpass',2800,260,1.3),          // jumping into a car
+ up:()=>hiss(.55,.18,'bandpass',400,3000,1.4),              // pulling up to the bird's-eye view
+ thud:(v=.45)=>{tone(130,.28,'sine',v,42);hiss(.2,v*.5,'lowpass',380)},
+ vroom:()=>{tone(70,.7,'sawtooth',.07,150);hiss(.6,.08,'lowpass',500,900)},
+ brake:()=>hiss(.35,.12,'bandpass',3400,2200,6),
+ horn:()=>{tone(392,.35,'square',.06);tone(494,.35,'square',.05)},
+ pop:()=>tone(520,.09,'sine',.22,900),
+ ding:()=>{tone(1320,.25,'triangle',.16);tone(1980,.3,'sine',.07,null,.02)},
+ right:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.24,'triangle',.18,null,i*.07)),
+ wrong:()=>{tone(150,.38,'square',.09,118);tone(156,.38,'square',.08,115)},
+ stampThunk:()=>{hiss(.12,.45,'lowpass',260);tone(88,.14,'sine',.4,48)},
+ tick:(hi)=>tone(hi?2300:1700,.025,'square',.045),
+ alarm:()=>[0,.32,.64].forEach(d=>{tone(880,.16,'square',.08,null,d);tone(660,.14,'square',.07,null,d+.16)}),
+ launch:()=>{hiss(1,.28,'bandpass',300,2400,.9);tone(180,.9,'sawtooth',.06,620)},
+ incoming:()=>{tone(300,.75,'sawtooth',.06,1400);hiss(.75,.25,'bandpass',600,4200,1)},
+ boom:()=>{tone(68,1.4,'sine',.5,30);tone(110,.5,'triangle',.25,40);hiss(1.2,.55,'lowpass',900,120,.7);hiss(.25,.4,'highpass',2500);
+  for(let i=0;i<8;i++)hiss(.04,.25,'highpass',1800+Math.random()*3000,null,1,.15+Math.random()*.6)},
+ glass:()=>{for(let i=0;i<6;i++)tone(2600+Math.random()*2600,.18,'triangle',.05,null,i*.03);hiss(.25,.25,'highpass',4000)},
+ rewind:()=>{for(let i=0;i<10;i++)tone(1400-i*90,.08,'square',.035,1800-i*90,i*.09);hiss(1,.12,'bandpass',1200,3600,3)},
+ reassemble:()=>{hiss(.5,.2,'bandpass',300,2400,1.2);[262,330,392].forEach((f,i)=>tone(f,.15,'triangle',.07,null,.3+i*.05))},
+ notify:()=>{tone(1047,.12,'sine',.18);tone(1568,.2,'sine',.16,null,.12)},
+ flip:()=>{for(let i=0;i<10;i++)tone(2200,.02,'square',.04,null,i*.15)},
+ sad:()=>[392,370,349,262].forEach((f,i)=>tone(f,i===3?.6:.25,'sawtooth',.05,i===3?230:null,i*.26)),
+ fanfare:()=>{[523,659,784].forEach(f=>tone(f,.7,'triangle',.1));[1047,1319,1568].forEach((f,i)=>tone(f,.5,'sine',.07,null,.16+i*.1))},
+ sparkle:()=>{for(let i=0;i<7;i++)tone(1800+Math.random()*1900,.14,'sine',.045,null,i*.07)}
+};
+// browsers only allow sound after a tap: the first tap anywhere starts it.
+// iPhones need more: the tap must be a touchend or click, a tiny silent sound must play inside it,
+// and the audio session must be set to "playback" or the ring/silent switch mutes everything.
+function silentWav(){const n=400,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((ch,i)=>b[o+i]=ch.charCodeAt(0));
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlock(){if(!AU.on)return;const c=actx();if(!c)return;
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ if(c.state!=='running')c.resume().catch(()=>{});
+ try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
+ if(!AU.html&&!navigator.audioSession){try{AU.html=new Audio(silentWav());AU.html.setAttribute('playsinline','');AU.html.play().catch(()=>{})}catch(e){}}}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
+function sndUI(){const b=$('snd');b.classList.toggle('off',!AU.on);if(!AU.on)b.classList.remove('hey');b.setAttribute('aria-pressed',AU.on);b.setAttribute('aria-label',AU.on?'Sound is on. Switch it off':'Sound is off. Switch it on');b.innerHTML=AU.on?SND_ON:SND_OFF}
+$('snd').onclick=e=>{e.stopPropagation();AU.on=!AU.on;try{localStorage.setItem('dm3-sound',AU.on?'on':'off')}catch(err){}unlock();actx();if(AU.ctx){AU.ctx.resume().catch(()=>{});AU.master.gain.setTargetAtTime(AU.on?VOL:0,AU.ctx.currentTime,.05)}sndUI();if(AU.on)SFX.ding()};
+sndUI();
+
+let RUN=0;const mkT=()=>{const id=++RUN;return async ms=>{await sleep(ms*PACE);if(id!==RUN)throw 'stop'}};const stop=()=>{RUN++};
+
+// ---------- who is who: each chef is a session, each pot is a row, a hand on a pot is a lock ----------
+const CH={
+ 70:{col:'#d45c86',skin:'#f0bd95',hc:'#7a3d1e'},
+ 52:{col:'#e7a52c',skin:'#c98a5e',hc:'#2a1c18'},
+ 61:{col:'#1d5bb8',skin:'#9a6240',hc:'#17110f'},
+ 58:{col:'#7b3fa0',skin:'#f3c7a0',hc:'#c98a2b'},
+ 73:{col:'#2f9e8f',skin:'#e7ab80',hc:'#3a2418'},
+ 55:{col:'#7b3fa0',skin:'#d08f62',hc:'#4a2a1a'},   // the big batch cook (round 2)
+ 63:{col:'#e7a52c',skin:'#b97a50',hc:'#1c1512'},
+ 81:{col:'#6b8a7a',skin:'#e0a67e',hc:'#8d9397'},   // the night pot-scrubber, LOW priority (round 2)
+ 64:{col:'#2f9e8f',skin:'#d99c72',hc:'#17110f'}};
+const SOUP={A:'#e0522f',B:'#d79a1e',C:'#e8c547',D:'#5fae4a'},FOOD={A:'tomato soup',B:'curry',C:'dal',D:'greens'};
+const LOOP=[52,61,58,73];
+const L=(d,c,w,o='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
+// what can float in a pot (drawn around 0,0)
+const CARROT='<circle r="6" fill="#ff8f1f"/><circle r="3" fill="#ffc27a"/>',PEA='<circle cx="-3" cy="1" r="3.6" fill="#4fae3c"/><circle cx="3" cy="2" r="3.6" fill="#3d9330"/><circle cy="-3" r="3.6" fill="#6cc955"/>';
+const SPOTS=[[-13,-17],[2,-12],[15,-18],[-5,-24],[10,-25],[-17,-9],[17,-9]];
+// a chef seen from the front, standing behind the counter; (0,0) is where the counter edge cuts across them
+// o.hold: a hand on the pot in front; o.reach: -1/1 an arm stretched towards the next pot; o.mood: flat|happy|cross|shock
+function chefArt(id,o={}){
+ const c=CH[id],sk=c.skin;let s='';
+ s+=P('M-30 40L-27 -50Q-24 -66 0 -66Q24 -66 27 -50L30 40Z','#fff')+P('M30 40L27 -50Q25 -62 14 -65Q18 -20 15 40Z','#dde3e5');
+ s+=P('M-15 -66L15 -66L7 -56L0 -60L-7 -56Z',c.col)+R(-17,-38,34,19,c.col,5)+T(0,-24,13,'#fff',id);
+ if(o.low)s+=R(-19,-16,38,12,'#56636b',4)+T(0,-7,8.5,'#fff','LOW');
+ s+=R(-8,-76,16,12,sk,4)+`<ellipse cx="0" cy="-92" rx="21" ry="23" fill="${sk}"/>`;
+ s+=P('M-21 -95Q-23 -117 0 -118Q23 -117 21 -97Q12 -105 0 -107Q-12 -105 -21 -95Z',c.hc);
+ s+=C(-13,-126,11,'#fff')+C(13,-126,11,'#e6eaeb')+C(0,-132,13,'#fff')+R(-19,-123,38,17,'#fff',3);
+ const m=o.mood||'flat';
+ s+=m==='shock'?C(-7,-93,4.5,'#fff')+C(7,-93,4.5,'#fff')+C(-7,-93,2.2,'#1d1a18')+C(7,-93,2.2,'#1d1a18'):C(-7,-93,2.8,'#1d1a18')+C(7,-93,2.8,'#1d1a18');
+ s+=m==='happy'?L('M-7 -82Q0 -75 7 -82','#7c2d20',2.6):m==='shock'?`<ellipse cx="0" cy="-80" rx="4" ry="5.5" fill="#7c2d20"/>`:m==='cross'?L('M-6 -79H6','#7c2d20',2.6)+L('M-13 -101L-3 -98M13 -101L3 -98','#1d1a18',2.4):L('M-6 -80H6','#7c2d20',2.6);
+ // arms: a hand on the pot in front (a lock), and/or an arm reaching for the next pot (waiting)
+ if(o.hold)s+=L('M-22 -52Q-26 -34 -12 -42','#fff',11)+C(-11,-43,6.5,sk)+L('M22 -52Q26 -34 12 -42','#fff',11)+C(11,-43,6.5,sk);
+ if(o.reach){const d=o.reach;s+=L(`M${d*24} -56L${d*46} -60L${d*64} -54`,'#fff',11)+C(d*68,-53,7,sk);if(o.carry)s+=`<g transform="translate(${d*68} -62)">${o.carry==='pea'?PEA:CARROT}</g>`}
+ if(!o.hold&&!o.reach)s+=L('M-24 -54Q-34 -30 -24 -14','#fff',11)+C(-24,-12,6.5,sk)+L('M24 -54Q34 -30 24 -14','#fff',11)+C(24,-12,6.5,sk);
+ return s;
+}
+// a glass pot on the counter; held = the colour of the chef whose hand is on it (its lock)
+function potArt(k,items=[],held,big){
+ let s=R(-40,-32,9,7,'#22292f',3)+R(31,-32,9,7,'#22292f',3);
+ s+=P('M-31 -38H31V-8Q31 0 23 0H-23Q-31 0 -31 -8Z','#e4f3f1')+P('M-27 -30H27V-8Q27 -4 21 -4H-21Q-27 -4 -27 -8Z',SOUP[k])+`<ellipse cx="0" cy="-30" rx="27" ry="4" fill="${SOUP[k]}" opacity=".7"/>`;
+ s+=items.slice(0,7).map((it,i)=>`<g transform="translate(${SPOTS[i][0]} ${SPOTS[i][1]}) scale(.85)">${it==='pea'?PEA:CARROT}</g>`).join('');
+ s+=L('M-24 -26V-8','#fff',3,'opacity=".7"')+R(-35,-44,70,7,held||'#aeb9bd',3);
+ if(held)s+=lock(0,-56,held,1.05);
+ return s;
+}
+
+// ---------- the whole kitchen, seen from the side ----------
+let M={},POTS={},KSIGN=null;
+const tiles=()=>{let d='';for(let y=228;y>-300;y-=30)d+=`M-700 ${y}H1100`;for(let x=-700;x<1100;x+=60)for(let y=228,i=0;y>-300;y-=30,i++)d+=`M${x+(i%2)*30} ${y}v-30`;return L(d,'#468f87',1.5)};
+const HEADCHEF=`<g id="pass">${R(286,2,74,70,'#f3e3c3',5)}${R(292,8,62,58,'#1d2b4d')}<g transform="translate(323 64) scale(.42)">${'<g id="hc">'}</g></g>${R(286,60,74,13,'#c96f45',3)}${T(323,70,8.5,'#fff','HEAD CHEF')}<g transform="translate(360 12)"><circle r="10" fill="#121a30"/><circle id="ring" r="7" fill="none" stroke="#ffe27a" stroke-width="3.6" stroke-dasharray="44" stroke-dashoffset="44" transform="rotate(-90)"/></g></g>`;
+function kitchenBase(){
+ BOX=[180,168,388,330];
+ return R(-700,-700,1800,930,'#3b857d')+tiles()+R(-700,22,1800,6,'#2c6a63')+HEADCHEF+
+  `<g id="sign"></g><g id="chefs"></g>`+R(-700,226,1800,12,'#1f272d',3)+R(-700,238,1800,700,'#37434c')+R(-700,318,1800,500,'#2a343b')+
+  `<g id="pots"></g><g id="plates"></g><g id="arrows"></g>`;
+}
+const headChef=()=>{const g=$('hc');if(g)g.innerHTML=chefArt(0,{mood:'cross'})};
+CH[0]={col:'#c8371e',skin:'#e7ab80',hc:'#3a2418'};
+// spec: {pots:{A:{x,items:[]}}, chefs:[{id,x,hold:[...],wants,label,mood,carry,low}]}
+function kitchen(spec){
+ M={};POTS=JSON.parse(JSON.stringify(spec.pots));KSIGN=spec.sign||null;
+ setView(kitchenBase(),'🛰️ The whole kitchen');headChef();
+ $('chefs').innerHTML=spec.chefs.map(c=>`<g class="kchef" id="m${c.id}" data-id="${c.id}" style="transform:translate(${c.x}px,228px)"><g class="art"></g><rect class="hit" x="-34" y="-145" width="68" height="150" fill="transparent"/><rect class="pick" x="-36" y="-148" width="72" height="156" rx="12" fill="none" stroke="#ffe27a" stroke-width="4" stroke-dasharray="9 7" opacity="0"/></g>`).join('');
+ spec.chefs.forEach(c=>{M[c.id]={x:c.x,hold:c.hold||[],wants:c.wants||null,label:c.label||null,mood:c.mood||null,carry:c.carry||null,low:c.low,start:c.start??(c.x<180?-80:440)}});
+ if(KSIGN)$('sign').innerHTML=`<g transform="translate(${KSIGN.x} 38)">${R(-62,0,124,16+KSIGN.lines.length*14,'#23724a',6)}${KSIGN.lines.map((l,i)=>T(0,15+i*14,11,'#fff',l)).join('')}</g>`;
+ links();
+}
+const holder=(k,not)=>Object.keys(M).map(Number).find(i=>i!==not&&M[i].hold.includes(k));
+// redraw everything that depends on who holds what: arms, moods, pots and their locks, plates, arrows
+function links(hot=[]){
+ let pots='',plates='',arr='';
+ for(const [k,p] of Object.entries(POTS)){const h=holder(k);pots+=`<g transform="translate(${p.x} 228)">${potArt(k,p.items,h?CH[h].col:null)}</g>`;
+  plates+=T(p.x,254,13,'#fff','Pot '+k)+T(p.x,268,10.5,'#cfd5d8',FOOD[k])+(p.note?`<g transform="translate(${p.x} 0)">${R(-34,272,68,16,p.note[1]||'#e0691e',8)}${T(0,284,10,'#fff',p.note[0])}</g>`:'')}
+ for(const [id,m] of Object.entries(M)){
+  const h=m.wants&&holder(m.wants,+id),w=m.wants&&POTS[m.wants],g=$('m'+id);
+  const mood=m.mood||(h?'cross':m.hold.length?'flat':'happy');
+  if(g)g.querySelector('.art').innerHTML=chefArt(+id,{hold:m.hold.length>0,reach:w?Math.sign(w.x-m.x)||1:0,mood,carry:m.carry,low:m.low});
+  const lab=m.label||(h?['waits for',String(h)]:null);
+  if(lab&&!m.gone){const wd=Math.max(...lab.map(l=>l.length))*6.3+14;plates+=`<g transform="translate(${m.x} 0)">${R(-wd/2,292,wd,8+lab.length*13,h?'#fff':'rgba(255,255,255,.9)',7)}${lab.map((l,i)=>T(0,304+i*13,11,h&&i===0?'#c8371e':'#141210',l)).join('')}</g>`}
+  if(h&&!m.moving&&!M[h].moving){const x1=m.x,x2=M[h].x,dist=Math.abs(x2-x1),up=Math.min(70,22+dist*.18),y=84,on=hot.includes(+id);
+   const off=x2>x1?-6:6;arr+=`<path d="M${x1+off} ${y}Q${(x1+x2)/2} ${y-up} ${x2+off} ${y}" fill="none" stroke="${on?'#ffe27a':'#c8371e'}" stroke-width="${on?7:5}" stroke-linecap="round" marker-end="url(#${on?'hh':'ah'})"/>`}
+ }
+ $('pots').innerHTML=pots;$('plates').innerHTML=plates;$('arrows').innerHTML=arr;
+}
+function moveChef(id,x,ms=0){const g=$('m'+id);if(!g)return;g.style.transition=`transform ${ms*PACE}ms ease-in-out,opacity .5s`;g.style.transform=`translate(${x}px,228px)`;M[id].x=x}
+function chefGone(id){const g=$('m'+id);if(g)g.style.opacity='0';delete M[id];links()}
+// once a chef's missing pot is free: grab it, cook (the order bell), let go of both, walk off happy
+async function drain(t){
+ for(let n=0;n<8;n++){
+  const id=Object.keys(M).map(Number).find(i=>M[i].wants&&!holder(M[i].wants,i));if(!id)return;
+  const m=M[id];m.hold=[...m.hold,m.wants];m.wants=null;m.mood='happy';links();SFX.ding();await t(700);
+  m.hold=[];links();SFX.step();moveChef(id,m.x+(m.x<180?-160:160),900);await t(500);chefGone(id);await t(300);
+ }
+}
+// one whole order, from above: take from one pot, put into the other, save (COMMIT), leave
+async function order(id,t,from,to,item){
+ const m=M[id],a=POTS[from],b=POTS[to];
+ if(!m.hold.includes(from)){SFX.step();moveChef(id,a.x,900);await t(950);m.hold=[from];}
+ a.items.splice(a.items.lastIndexOf(item),1);m.carry=item;a.note=['not saved'];m.wants=to;links();await t(600);
+ m.hold=[from,to];m.wants=null;links();await t(500);b.items.push(item);m.carry=null;b.note=['not saved'];links();await t(500);
+ a.note=null;b.note=null;m.mood='happy';m.hold=[];links();SFX.ding();await t(500);
+ SFX.step();moveChef(id,m.x+(m.x<180?-170:170),900);await t(600);chefGone(id);await t(300);
+}
+
+// ---------- through a chef's eyes ----------
+// across the counter stands the chef who has the pot you need; your own pot is in front of you; your order ticket is on the counter
+function chefEyes(id,o={}){
+ BOX=[180,165,360,330];
+ const c=CH[id],aid=o.ahead??null;let s='';
+ s+=R(-700,-700,1800,900,'#3b857d')+tiles();
+ s+=`<g transform="translate(-60 0)">${R(286,2,74,70,'#f3e3c3',5)}${R(292,8,62,58,'#1d2b4d')}<g transform="translate(323 64) scale(.42)">${chefArt(0,{mood:'cross'})}</g>${R(286,60,74,12,'#c96f45',3)}</g>`;
+ if(aid){
+  s+=`<g id="ahead" class="${o.tap?'tapme':''}" style="transform-origin:180px 160px;transition:transform ${(o.farMs||0)*PACE}ms ease-in-out,opacity ${(o.farMs||0)*PACE}ms${o.far?';transform:translateX(160px);opacity:0':''}"><g transform="translate(180 200) scale(1.05)">${chefArt(aid,{hold:1,mood:o.aheadMood||'cross',low:o.aheadLow})}</g>`;
+  s+=`<g transform="translate(180 202) scale(1.05)">${potArt(o.aheadPot||'B',o.aheadItems||[],CH[aid].col)}</g>`;
+  if(o.tap)s+=`<rect class="ring" x="112" y="54" width="136" height="160" rx="20" fill="none" stroke="#ffe27a" stroke-width="5"/>`;
+  s+='</g>';
+ }
+ // the counter, coming towards you
+ s+=P('M-700 200H1060V1200H-700Z','#37434c')+R(-700,196,1800,8,'#1f272d',3)+P('M-700 300H1060V1200H-700Z','#2f3a42');
+ // your own pot, your hand on it (your lock)
+ if(o.myPot!==null)s+=`<g transform="translate(82 318) scale(1.5)">${potArt(o.myPot||'A',o.myItems||[],o.myLock===false?null:c.col)}</g>`+L('M-20 340Q30 300 64 266','#fff',22)+C(66,262,12,c.sk||c.skin);
+ // your other arm, reaching across for the pot you need (with what you are carrying)
+ s+=`<g id="myarm">${L('M210 360Q200 280 182 236','#fff',22)}${C(181,232,12,c.skin)}<g id="mybox" style="display:${o.carry?'':'none'}"><g transform="translate(181 218) scale(1.5)">${o.carry==='pea'?PEA:CARROT}</g></g></g>`;
+ // your order ticket: what SQL Server knows about this session
+ const rows=o.screen||[['ORDER · SESSION '+id,G,11.5],[o.holds?'Holding: pot '+o.holds:'Holding: nothing yet',W,15],['Needs: pot '+(o.needs||'B'),Y,15],['blocking_session_id = '+aid,Rd,11.5,'mono']];
+ s+=`<g transform="translate(-12 0) rotate(-3 290 274)">${R(214,224,152,100,'#fffdf6',4)}${R(214,224,152,16,c.col,4)}${R(214,236,152,4,c.col)}<g id="scr">${scrRows(rows)}</g></g>`;
+ s+=`<g id="bub">${o.bubble?bubble(o.bubble):''}</g>`;
+ if(o.crack)s+=`<g id="slip">${slip()}</g>`;
+ return s;
+}
+// the dashboard is now a paper ticket: dark ink on paper
+const W='#141210',Y='#8a5200',G='#6b625a',Rd='#c8371e',Gr='#23724a';
+const scrRows=rows=>rows.map(([t,f,z,m],i)=>T(290,256+i*19,z,f,t,(m?'class="mono" ':'')+(t.length*z*.56>140?'textLength="140" lengthAdjust="spacingAndGlyphs"':''))).join('');
+const setScreen=(id,rows)=>{const g=$('scr');if(g)g.innerHTML=scrRows(rows)};
+const bubble=L2=>{const h=14+L2.length*19;return R(18,8,324,h,'#fff',14)+P(`M60 ${7+h}L52 ${24+h}L86 ${7+h}Z`,'#fff')+L2.map((l,i)=>T(180,27+i*19,15.5,'#141210',l)).join('')};
+const setBubble=L2=>{const g=$('bub');if(g)g.innerHTML=bubble(L2)};
+const setCarry=on=>{const b=$('mybox');if(b)b.style.display=on?'':'none'};
+// the red cancel slip that lands on you
+const slip=()=>`<g transform="translate(180 150) rotate(-8)">${R(-90,-46,180,92,'#fff',6)}${R(-90,-46,180,30,'#c8371e',6)}${R(-90,-24,180,8,'#c8371e')}${T(0,-24,19,'#fff','CANCELLED')}${T(0,8,13,'#141210','Head Chef’s orders:')}${T(0,28,13,'#141210','undo it all, then refire')}</g>`;
+const away=ms=>{const a=$('ahead');if(!a)return;SFX.step();a.style.transition=`transform ${ms*PACE}ms ease-in,opacity ${ms*PACE}ms`;a.style.transform='translateX(160px)';a.style.opacity='0'};
+const backUp=ms=>{const a=$('ahead');if(!a)return;a.style.transition=`transform ${ms*PACE}ms ease-in-out`;a.style.transform='scale(.92)'};
+
+// ---------- the view, the camera, jumping between views ----------
+let VLAB='';
+const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.8" markerHeight="2.8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c8371e"/></marker><marker id="hh" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffe27a"/></marker></defs>`;
+function setView(inner,label){svg.innerHTML=defs+`<g id="view">${inner}<g id="fx"></g></g>`;$('vlab').textContent=label||'';fit()}
+// each view says which box of its drawing must show (centre x, centre y, width, height); the rest is extra edge
+let BOX=[180,168,380,330];
+const fit=()=>{const b=$('stage').getBoundingClientRect();if(!b.width)return;const [cx,cy,bw,bh]=BOX,k=Math.min(b.width/bw,b.height/bh),w=b.width/k,h=b.height/k;svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`)};
+new ResizeObserver(fit).observe($('stage'));
+// into a chef's eyes: zoom in; up to the whole kitchen: zoom out
+async function jump(fn,up){const v=$('view');up?SFX.up():SFX.swoosh();if(v){v.classList.add(up?'up':'out');await sleep(560*Math.max(PACE,.2))}fn();const n=$('view');n.classList.add(up?'down':'pre');n.getBoundingClientRect();n.classList.remove(up?'down':'pre')}
+function stamp(t,k=''){if(t!=='CLANG!')SFX.stampThunk();const s=$('stamp');s.textContent=t;s.className='';s.getBoundingClientRect();s.className='on '+k;if(k){setTimeout(()=>{if(s.textContent===t)s.className=''},1500)}}
+const ping=h=>{const p=$('ping');if(!h)return p.className='';SFX.notify();p.innerHTML=h;p.getBoundingClientRect();p.className='on'};
+const shake=()=>{$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),700)};
+function coin(face){const c=$('coin');if(face==null)return c.className='';face==='?'?SFX.flip():SFX.pop();c.textContent=face;c.className='on'+(face==='?'?' spin':'')}
+
+// ---------- drama: the Head Chef's cancel ticket, the CLANG, and the full rewind (ROLLBACK) ----------
+// The flying ticket is our picture of SQL Server cancelling the victim's transaction.
+// Nobody is hurt: right after the CLANG, everything that chef did is rewound, and the order can be made again.
+const NS='http://www.w3.org/2000/svg';
+const TICKET=`${R(-17,-12,34,24,'#fff',3)}${R(-17,-12,34,9,'#c8371e',3)}${L('M-12 2H12M-12 7H6','#9aa3a8',2)}`;
+function fxg(html,cls=''){const g=document.createElementNS(NS,'g');if(cls)g.setAttribute('class',cls);g.innerHTML=html;$('fx').append(g);return g}
+// the ticket flies along a curve from p0 to p1 (c bends it), spinning; front = coming straight at you
+async function fly(t,{p0,p1,c,ms,s0=1,s1=1,front}){
+ front?SFX.incoming():SFX.paper();const g=fxg(TICKET),n=Math.max(2,Math.round(ms/30));
+ for(let k=0;k<=n;k++){const u=k/n,v=1-u,x=v*v*p0[0]+2*v*u*c[0]+u*u*p1[0],y=v*v*p0[1]+2*v*u*c[1]+u*u*p1[1],s=s0+(s1-s0)*u;
+  g.setAttribute('transform',`translate(${x} ${y}) rotate(${front?k*9:k*34}) scale(${s})`);
+  if(k%2===0&&!front)fxg(C(x,y,4*s,'#fff'),'puff');
+  await t(30)}
+ g.remove();
+}
+// the CLANG: shockwave rings, a puff of steam, a white flash and a shake
+function clang(x,y,k=1){
+ const g=fxg(`<g transform="translate(${x} ${y}) scale(${k})">${[[18,0],[34,.08],[52,.16]].map(([r,d])=>`<circle class="bm" style="animation-delay:${d}s" r="${r}" fill="none" stroke="#ffe27a" stroke-width="8"/>`).join('')}${[[-30,-20],[0,-38],[30,-20],[-20,10],[22,12]].map(([a,b],i)=>`<circle class="steam" style="--x:${a}px;--y:${b}px;animation-delay:${i*.04}s" r="18" fill="#fff"/>`).join('')}${P('M0 -40L9 -16L34 -22L18 -2L36 16L10 14L4 40L-6 16L-32 24L-16 2L-34 -18L-8 -14Z','#ffe27a','stroke="#f08a1c" stroke-width="4" class="bm"')}</g>`);
+ flash();shake();SFX.clang();return g;
+}
+const flash=()=>{const f=$('flash');f.className='';f.getBoundingClientRect();f.className='on'};
+const alarm=on=>{$('alarm').className=on?'on':'';if(on)SFX.alarm()};
+const rewinding=(on,txt='◀◀ ROLLBACK: undoing everything')=>{const r=$('rew');if(on&&!r.className)SFX.rewind();r.querySelector('span').textContent=txt;r.className=on?'on':''};
+const PASS=[323,40];
+// from the whole kitchen: the Head Chef sends a cancel ticket at a chef; that chef's work is undone and they go back to the start
+async function blast(id,t,o={}){
+ const m=M[id];
+ const aim=fxg(`<g transform="translate(${m.x} 160)"><circle r="46" fill="none" stroke="#c8371e" stroke-width="4" stroke-dasharray="10 6" class="spin"/>${L('M-60 0H-36M36 0H60M0 -60V-36M0 36V60','#c8371e',4)}</g>`);
+ alarm(1);await t(900);
+ await fly(t,{p0:PASS,c:[(PASS[0]+m.x)/2,-30],p1:[m.x,150],ms:900});aim.remove();alarm(0);
+ const g=clang(m.x,140);m.mood='shock';links();stamp('CLANG!','y');
+ const tk=fxg(`<g transform="translate(${m.x} 196) rotate(-8)">${TICKET}</g>`);await t(1100);g.remove();
+ if(o.noRewind)return;
+ rewinding(1);SFX.reassemble();tk.remove();m.hold=[];m.wants=null;m.moving=1;m.label=null;links();await t(500);
+ SFX.step();moveChef(id,m.start,1500);await t(1550);rewinding(0);SFX.thud(.3);chefGone(id);
+}
+// through your own eyes: the ticket flies straight at you and lands on your face, then your whole order is rewound
+async function selfBlast(t,steps=[],ms=650){
+ alarm(1);await t(900);
+ await fly(t,{p0:[263,40],c:[220,80],p1:[180,150],ms:700,s0:.4,s1:5.5,front:1});alarm(0);
+ $('fx').insertAdjacentHTML('beforeend',`<g class="slipnow">${slip()}</g>`);const g=clang(180,150,1.5);SFX.slap();stamp('CLANG!','y');await t(1300);g.remove();
+ rewinding(1);SFX.reassemble();$('fx').querySelectorAll('.slipnow').forEach(e=>e.remove());const s=$('slip');if(s)s.remove();backUp(steps.length*ms+400);
+ for(const f of steps){if(typeof f==='function'){f();SFX.tick(1)}await t(ms)}
+ await t(400);rewinding(0);SFX.thud(.3);
+}
+// through your eyes: the ticket hits the chef across the counter; their work is undone and they step out of your way
+async function aheadBlast(t){
+ const a=$('ahead');await t(300);
+ await fly(t,{p0:[263,40],c:[240,20],p1:[180,110],ms:800});
+ const g=clang(180,110);stamp('CLANG!','y');await t(1000);g.remove();
+ rewinding(1);SFX.reassemble();await t(600);away(900);await t(1000);rewinding(0);
+}
+
+// ---------- the scenes of the whole kitchen ----------
+const P4={A:{x:90,items:[]},B:{x:165,items:[]},C:{x:240,items:[]},D:{x:315,items:[]}};
+const KR1={pots:P4,chefs:[{id:70,x:26,wants:'A',start:-80},{id:52,x:90,hold:['A'],wants:'B',start:-80},{id:61,x:165,hold:['B'],wants:'C',start:-80},{id:58,x:240,hold:['C'],wants:'D',start:440},{id:73,x:315,hold:['D'],wants:'A',start:440}]};
+const P2=(a=[],b=[])=>({A:{x:140,items:a},B:{x:220,items:b}});
+const CRATES=`<g transform="translate(40 0)">${[0,1,2].map(i=>R(-26,190-i*24,52,22,'#a8713f',3)+[-14,0,14].map(x=>C(x,196-i*24,6,'#e9d3a8')).join('')).join('')}</g>`;
+const PANS=`<g transform="translate(40 0)">${[0,1,2,3].map(i=>`<ellipse cx="0" cy="${222-i*9}" rx="26" ry="6" fill="#aeb9bd" stroke="#56636b" stroke-width="2"/>`).join('')}</g>`;
+const KS={
+ r1:KR1,
+ bus:{pots:P2(),chefs:[{id:55,x:140,hold:['A'],wants:'B',label:['NORMAL','40,000 onions']},{id:63,x:220,hold:['B'],wants:'A',label:['NORMAL','1 scoop']}],deco:CRATES},
+ busWin:{pots:P2(),chefs:[{id:55,x:140,hold:['A'],wants:'B',label:['NORMAL','40,000 onions']}],deco:CRATES},
+ scrub:{pots:P2(),chefs:[{id:81,x:140,hold:['A'],wants:'B',low:1,label:['LOW','5,000 pans']},{id:63,x:220,hold:['B'],wants:'A',label:['NORMAL','1 scoop']}],deco:PANS},
+ scrubWin:{pots:P2(),chefs:[{id:63,x:220,hold:['B'],wants:'A',label:['NORMAL','1 scoop']}]},
+ tie:{pots:P2(),chefs:[{id:52,x:140,hold:['A'],wants:'B',label:['NORMAL','1 scoop']},{id:61,x:220,hold:['B'],wants:'A',label:['NORMAL','1 scoop']}]},
+ tieWin:{pots:P2(),chefs:[{id:52,x:140,hold:['A'],wants:'B',label:['NORMAL','1 scoop']}]},
+ veg0:{pots:P2(['carrot','carrot','carrot'],['pea','pea','pea']),chefs:[{id:52,x:30,label:['A→B','1 carrot'],start:-80},{id:61,x:330,label:['B→A','1 pea'],start:440}]},
+ veg61:{pots:P2(['carrot','carrot','carrot'],['pea','pea']),chefs:[{id:61,x:220,hold:['B'],wants:'A',carry:'pea',label:['B→A','1 pea'],start:440}]},
+ retry:{pots:P2(['carrot','carrot','carrot'],['pea','pea','pea']),chefs:[{id:52,x:30,label:['refire','ticket 1205'],start:-80},{id:64,x:330,label:['refire','ticket 1205'],start:440}]},
+ fix:{pots:P2(),sign:{x:180,lines:['Kitchen rule:','grab pots left to right','(A before B)']},chefs:[{id:52,x:30,label:['A→B'],start:-80},{id:61,x:330,label:['B→A','A first!'],start:440}]}
+};
+const kScene=(k,hot)=>()=>{kitchen(KS[k]);if(KS[k].deco)$('sign').innerHTML+=KS[k].deco;if(hot)links(hot)};
+
+// ---------- through a chef's eyes ----------
+const RIDE={70:{holds:null,needs:'A',ahead:52},52:{holds:'A',needs:'B',ahead:61},61:{holds:'B',needs:'C',ahead:58},58:{holds:'C',needs:'D',ahead:73},73:{holds:'D',needs:'A',ahead:52}};
+const eyes=(id,o)=>()=>{VLAB=`👀 Through chef ${id}’s eyes`;setView(chefEyes(id,o),VLAB)};
+const rideEyes=(id,o={})=>eyes(id,{...RIDE[id],myPot:RIDE[id].holds,aheadPot:RIDE[id].needs,...o});
+const ride=(id,say,bubble)=>({r:1,say,scene:rideEyes(id,{bubble,tap:1}),jump:1,btn:`Be chef ${RIDE[id].ahead} →`});
+const prio=(id,p,undo)=>[['ORDER · SESSION '+id,G,11.5],['Priority: '+p,W,15],['To undo: '+undo,Y,15],['DEADLOCK_PRIORITY = '+{LOW:-5,NORMAL:0}[p],Rd,11.5,'mono']];
+let VICTIM=58;
+const C52={ahead:61,myPot:'A',myItems:['carrot','carrot'],aheadPot:'B',aheadItems:['pea','pea'],carry:'carrot'};
+
+const STEPS=[
+{r:0,say:`A <b>deadlock</b>: chefs waiting for each other <b>in a circle</b>. Nobody can ever finish their dish.`,scene:kScene('r1',LOOP),btn:'Next'},
+{r:0,say:`The <b>Head Chef</b> up at the pass is SQL Server’s <b>Deadlock Monitor</b>. She spots circles and <b>cancels</b> one chef’s order. Today, that’s <b>you</b>.`,scene:kScene('r1',LOOP),btn:'Next'},
+{r:0,say:`Each chef is a <b>session</b>. Each pot is a <b>row</b>. A hand on a pot is a <b>lock</b> 🔒: nobody else may touch it.`,scene:kScene('r1'),btn:'Be chef 70 →',jump:1},
+
+// ---------- round 1: find the circle ----------
+ride(70,`<b>Round 1: Find the circle.</b> You’re <b>chef 70</b>. Your ticket says who you wait for. Tap the chef across.`,['I need pot A for my order,','but chef 52 has her hand on it.']),
+ride(52,`Now you’re <b>chef 52</b>. Who is <b>she</b> waiting for?`,['I’m holding pot A. Now I need pot B,','but chef 61 has it.']),
+ride(61,`<b>Chef 61.</b> Keep following.`,['I’m holding pot B. I need pot C.','Chef 58 has it.']),
+ride(58,`<b>Chef 58.</b> Keep going.`,['I’m holding pot C. I need pot D.','Chef 73 has it.']),
+{r:1,say:`<b>Chef 73.</b> One more jump. Whose eyes will you end up in?`,scene:rideEyes(73,{bubble:['I’m holding pot D. I need pot A.','Chef 52 has it.'],tap:1}),btn:'Be chef 52 →',
+ async watch(t){await jump(rideEyes(52,{bubble:['I’m holding pot A. Now I need pot B,','but chef 61 has it.']}));await t(900);SFX.bell();stamp('Been here!','y');await t(1500);$('stamp').className='';
+  await jump(kScene('r1'),1);await t(500);
+  for(const [f,to] of [[70,52],[52,61],[61,58],[58,73],[73,52]]){SFX.tick(1);links(f===70?[]:LOOP.slice(0,LOOP.indexOf(f)+1));
+   const a=M[f].x,b=M[to].x;$('fx').insertAdjacentHTML('beforeend',`<path d="M${a} 84Q${(a+b)/2} ${84-Math.min(70,22+Math.abs(b-a)*.18)} ${b} 84" fill="none" stroke="${f===70?'#fff':'#ffe27a'}" stroke-width="12" stroke-linecap="round" opacity=".8" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="transition:stroke-dashoffset ${600*PACE}ms linear"/>`);
+   const p=$('fx').lastChild;p.getBoundingClientRect();p.style.strokeDashoffset='0';await t(750)}
+  links(LOOP);stamp('A circle!','ok');await t(1600)},
+ after:`52 → 61 → 58 → 73 → back to <b>52</b>. A circle of waiting: a <b>deadlock</b>.`},
+{r:1,say:`You started as chef 70. <b>Is chef 70 in the circle?</b>`,scene:kScene('r1',LOOP),
+ ask:[{t:'Yes',stamp:'Not in it',say:`No! The arrows never come back to 70. She’s only stuck <b>behind</b> the circle.`},
+      {t:'No',ok:1,say:`Right! Nobody in the circle waits for 70. She’s only stuck <b>behind</b> the circle.`}]},
+{r:1,say:`You’re the <b>Head Chef</b>. <b>Tap one chef</b> to cancel their order 🎯`,scene:kScene('r1',LOOP),tapCars:true},
+{r:1,say:'',scene:()=>eyes(VICTIM,{...RIDE[VICTIM],myPot:RIDE[VICTIM].holds,aheadPot:RIDE[VICTIM].needs,bubble:['Hmm… what’s flying','out of the pass?!']})(),btn:'Watch',
+ sayFn:()=>`What happened to <b>chef ${VICTIM}</b>? See it through her eyes.`,
+ async watch(t){const v=RIDE[VICTIM];await t(500);
+  await selfBlast(t,[()=>setScreen(VICTIM,[['ORDER · SESSION '+VICTIM,G,11.5],['◀◀ let go of pot '+v.holds,Rd,15],['lock on pot '+v.holds+' freed',W,14],['ROLLBACK',Rd,11.5,'mono']]),
+   ()=>setScreen(VICTIM,[['ORDER · SESSION '+VICTIM,G,11.5],['◀◀ back to the start',Rd,15],['Holding: nothing',W,14],['ROLLBACK complete',Gr,11.5,'mono']])],900);
+  ping(`<b class="e">Error 1205 · Refire!</b><br>Transaction (Process ID ${VICTIM}) was deadlocked … and has been chosen as the <b>deadlock victim</b>. <b>Rerun the transaction.</b>`);await t(2200)},
+ afterFn:()=>`Chef ${VICTIM}’s whole order was <b>undone</b> (rolled back), and she got <b>error 1205</b>: “refire”, make it again. Nobody’s hurt: the ticket only cancels the order.`},
+{r:1,recap:`<h2>Round 1: Find the circle ✓</h2>
+<p>🔁 A <b>deadlock</b> is a circle: every chef waits for the next one, all the way round. It never ends by itself.</p>
+<p>👣 To find it, follow “waits for” until you <b>come back</b> to a chef you’ve already been. Chefs stuck <b>behind</b> the circle (like 70) aren’t in it, so cancelling them does nothing.</p>
+<p>🎟️ The <b>Deadlock Monitor</b> picks one session in the circle, the <b>deadlock victim</b>, and cancels it. Its transaction is <b>rolled back</b> (everything it did is undone) and it gets <b>error 1205</b>.</p>
+<p>🧾 In SQL Server, the chef’s ticket is <code>sys.dm_exec_requests</code>: <code>blocking_session_id</code> says who each session waits for. SQL Server checks for circles every 5 seconds (more often when it keeps finding them).</p>
+<p class="soft">Our words: chef, pot, Head Chef, cancel ticket, refire. Real words: session, row, lock, deadlock, deadlock victim, rollback, error 1205.</p>`,
+ say:`<b>Round 1 done!</b> Next: <b>whose</b> order should be cancelled?`,btn:'Start round 2'},
+
+// ---------- round 2: who gets cancelled? ----------
+{r:2,say:`<b>Round 2: Who gets cancelled?</b> The whole kitchen: chef 55 and chef 63 block each other, a circle of two.`,scene:kScene('bus'),jump:1,btn:'Be chef 63 →'},
+{r:2,say:`You’re <b>chef 63</b>. Read your ticket.`,scene:eyes(63,{ahead:55,myPot:'B',aheadPot:'A',tap:1,bubble:['I’ve only taken 1 scoop.','Chef 55 is in my way!'],screen:prio(63,'NORMAL','1 scoop')}),jump:1,btn:'Be chef 55 →'},
+{r:2,say:`Now you’re <b>chef 55</b>, the big batch cook. Both are NORMAL. <b>Whose order goes?</b>`,scene:eyes(55,{ahead:63,myPot:'A',aheadPot:'B',bubble:['I’ve chopped 40,000 onions tonight!','Chef 63 is in my way.'],screen:prio(55,'NORMAL','40,000 onions')}),
+ ask:[{t:'Chef 63 (1 scoop to undo)',ok:1,stamp:'Quick!',say:`Smart! Chef 63 had only 1 scoop to undo, so it was quick, and chef 55 carried on. SQL Server cancels the one that’s <b>cheapest to undo</b>: it checks how much each wrote to the <b>log</b>.`,
+   async play(t){await aheadBlast(t);await jump(kScene('busWin'),1);await t(500);await drain(t)}},
+  {t:'Chef 55 (40,000 onions to undo)',stamp:'Huge undo',say:`Ouch! Un-chopping 40,000 onions takes <b>ages</b>, and the whole kitchen waits. Then she has to chop them all again.`,
+   async play(t){await selfBlast(t,['40,000','31,000','22,000','13,000','4,000','0'].map(n=>()=>setScreen(55,[['ORDER · SESSION 55 ◀◀',G,11.5],['Undoing…',Rd,15],[n+' onions left',Y,15],['everyone is waiting',Rd,11.5,'mono']])),800);setBubble(['That took','foreeever…'])}}]},
+{r:2,say:`New circle. The <b>night pot-scrubber</b> has a <b>LOW</b> badge. Chef 63 is <b>NORMAL</b>.`,scene:kScene('scrub'),jump:1,btn:'Be the scrubber →'},
+{r:2,say:`You’re <b>81</b>, the night pot-scrubber, cleaning out old rows.`,scene:eyes(81,{ahead:63,myPot:'A',aheadPot:'B',tap:1,bubble:['Someone gave me a LOW badge:','“Pick me first, I’ll retry later.”'],screen:prio(81,'LOW','5,000 pans')}),jump:1,btn:'Be chef 63 →'},
+{r:2,say:`Chef 63: <b>NORMAL</b>, 1 scoop. The scrubber: <b>LOW</b>, 5,000 pans. <b>Whose order goes?</b>`,scene:eyes(63,{ahead:81,aheadLow:1,myPot:'B',aheadPot:'A',bubble:['The scrubber has pot A,','and I need it!'],screen:prio(63,'NORMAL','1 scoop')}),
+ ask:[{t:'Chef 63 (NORMAL, 1 scoop)',stamp:'Priority first',say:`Not this time! SQL Server looks at <b>priority first</b>. The LOWER priority is cancelled, even if it did more work.`},
+  {t:'The scrubber (LOW, 5,000 pans)',ok:1,stamp:'Yes!',say:`Yes! <b>Priority comes first.</b> Its real name is <code>DEADLOCK_PRIORITY</code>: LOW, NORMAL or HIGH (or −10 to 10). Only a tie goes to “cheapest to undo”.`,
+   async play(t){await aheadBlast(t);await jump(kScene('scrubWin'),1);await t(500);await drain(t)}}]},
+{r:2,say:`Chef 52 and chef 61: both <b>NORMAL</b>, both 1 scoop. A circle of two.`,scene:kScene('tie'),jump:1,btn:'Be chef 52 →'},
+{r:2,say:`Same priority, same work. <b>Whose order goes?</b>`,scene:eyes(52,{ahead:61,myPot:'A',aheadPot:'B',bubble:['We’ve both taken 1 scoop,','and we’re both NORMAL…'],screen:prio(52,'NORMAL','1 scoop')}),
+ ask:[{t:'Chef 52',stamp:'It’s a tie',say:`No rule picks chef 52. When priority <b>and</b> work are the same, SQL Server picks <b>at random</b>.`},
+  {t:'Chef 61',stamp:'It’s a tie',say:`No rule picks chef 61. When priority <b>and</b> work are the same, SQL Server picks <b>at random</b>.`},
+  {t:'Flip a coin',ok:1,stamp:'Random!',say:`Right! A full tie is decided <b>at random</b>. (And a session that’s already rolling back is never picked.)`,
+   async play(t){coin('?');await t(1800);coin('61');await t(900);coin();await aheadBlast(t);await jump(kScene('tieWin'),1);await t(400);await drain(t)}}]},
+{r:2,recap:`<h2>Round 2: Who gets cancelled? ✓</h2>
+<p>1️⃣ The <b>lowest priority</b> is picked: <code>DEADLOCK_PRIORITY</code> LOW (−5), NORMAL (0), HIGH (5), or any number from −10 to 10.</p>
+<p>2️⃣ Same priority? The one that is <b>cheapest to undo</b> (it wrote the least to the log).</p>
+<p>3️⃣ Still a tie? <b>Random.</b></p>
+<p>👍 Give jobs that can easily retry (like a night clean-up) a LOW priority, so your customers’ orders win.<br>👎 A LOW priority on a <b>big</b> job throws lots of work away.</p>
+<pre>SET DEADLOCK_PRIORITY LOW;   -- "pick me first"</pre>`,
+ say:`<b>Round 2 done!</b> Next: what happens to the chef whose order got cancelled?`,btn:'Start round 3'},
+
+// ---------- round 3: rewind ----------
+{r:3,say:`<b>Round 3: Rewind.</b> Chef 52 moves <b>a carrot from pot A to pot B</b>. Chef 61 moves <b>a pea from B to A</b>.`,scene:kScene('veg0'),btn:'Watch',
+ async watch(t){await t(500);
+  SFX.step();moveChef(52,140,1000);await t(1050);const a=M[52];a.hold=['A'];POTS.A.items.pop();a.carry='carrot';a.wants='B';POTS.A.note=['not saved'];links();await t(600);
+  SFX.step();moveChef(61,220,1000);await t(1050);const b=M[61];b.hold=['B'];POTS.B.items.pop();b.carry='pea';b.wants='A';POTS.B.note=['not saved'];links();await t(900);
+  links([52,61]);await t(700);await blast(52,t,{noRewind:1});await t(700)},
+ after:`Chef 52’s order was cancelled, but she had already <b>taken a carrot out of pot A</b>! See it through her eyes.`,btn2:'Be chef 52 →',jumpNext:1},
+{r:3,say:`Chef 52, carrot in hand. <b>How far back should the rewind go?</b>`,scene:eyes(52,{...C52,crack:1,bubble:['My order got cancelled?!','But I already took the carrot!'],screen:[['ORDER · SESSION 52 · A→B',G,11.5],['Pot A: 3 → 2 carrots',Rd,15],['Pot B: never got it',Y,14],['DEADLOCK VICTIM',Rd,11.5,'mono']]}),
+ ask:[{t:'Undo just the last step',stamp:'Carrot lost',say:`Uh-oh! The carrot left pot A but never reached pot B. It’s <b>lost</b>: not in your hand, not in any pot. A transaction happens <b>completely, or not at all</b>.`,
+   async play(t){rewinding(1,'◀ undoing one step…');await t(900);rewinding(0);setCarry(0);$('fx').insertAdjacentHTML('beforeend',`<g class="drop" transform="translate(181 218) scale(1.5)">${CARROT}</g>`);SFX.thud(.25);await t(700);
+    eyes(52,{...C52,carry:null,bubble:['Where did','my carrot go?!'],screen:[['ORDER · SESSION 52',G,11.5],['Pot A: 2 carrots',Rd,15],['Pot B: never got it',W,14],['carrot: LOST ✗',Rd,11.5,'mono']]})();shake();await t(900)}},
+  {t:'Undo the whole order',ok:1,stamp:'All undone',say:`Correct! SQL Server rolls back the <b>whole transaction</b>, so the carrot goes back into pot A. Nothing is left half done.`,
+   async play(t){rewinding(1);for(const l of [[['◀◀ B: never got it',W,14],['nothing to undo there',G,13]],[['◀◀ carrot back in pot A',Gr,15],['pot A: 2 → 3 carrots',W,13]],[['◀◀ let go of pot A',W,15],['lock freed',G,13]]]){setScreen(52,[['ORDER · SESSION 52 · ROLLBACK',G,11.5],...l,['undoing…',Rd,11.5,'mono']]);SFX.tick(1);if(l[0][0].includes('carrot')){setCarry(0);const e=$('myarm');if(e){e.style.transition=`transform ${500*PACE}ms`;e.style.transform='translate(-60px,60px)'}}await t(900)}
+    rewinding(0);eyes(52,{...C52,carry:null,myItems:['carrot','carrot','carrot'],myLock:false,bubble:['OK, back to the start.'],screen:[['ORDER · SESSION 52',G,11.5],['Pot A: 3 carrots ✓',Gr,15],['carrot is safe',W,14],['ROLLBACK complete',G,11.5,'mono']]})();await t(900)}}]},
+{r:3,say:`A buzz from the waiter’s tablet: <b>error 1205 · refire</b>. What should the tablet tell the customer?`,scene:()=>{eyes(52,{...C52,carry:null,myItems:['carrot','carrot','carrot'],myLock:false,far:1,bubble:['The waiter’s tablet just buzzed…'],screen:[['ORDER · SESSION 52',G,11.5],['Pot A: 3 carrots',W,15],['soup not made',W,14],['ROLLBACK complete',G,11.5,'mono']]})();setTimeout(()=>ping(`<b class="e">Error 1205 · Refire!</b><br>Transaction (Process ID 52) was deadlocked … chosen as the <b>deadlock victim</b>. <b>Rerun the transaction.</b>`),300)},
+ ask:[{t:'“Your soup is ready! ✓”',stamp:'Wrong news',say:`But nothing was made: the carrot is back in pot A. If an app ignores 1205, the customer is told something <b>untrue</b>.`},
+  {t:'“Not ready yet. Making it again…”',ok:1,stamp:'Right!',say:`Yes! 1205 means: you were the <b>deadlock victim</b>, all your work was undone, <b>run it again</b> (refire).`}]},
+{r:3,up:1,say:`The whole kitchen again: what happens to <b>chef 61</b>, the other chef?`,scene:kScene('veg61'),btn:'Watch',
+ async watch(t){await t(500);const m=M[61];m.hold=['B','A'];m.wants=null;links();await t(600);POTS.A.items.push('pea');m.carry=null;POTS.B.note=null;m.mood='happy';links();SFX.ding();await t(700);SFX.right();stamp('No error!','ok');m.hold=[];links();SFX.step();moveChef(61,400,900);await t(900);chefGone(61);await t(400)},
+ after:`Chef 61 just waited a little, then dropped her pea into pot A and saved (<code>COMMIT</code>). The winner gets <b>no error</b>.`},
+{r:3,recap:`<h2>Round 3: Rewind ✓</h2>
+<p>🧾 The victim’s batch stops, its <b>whole transaction</b> is rolled back, and its locks are freed. Its app gets:</p>
+<pre>Msg 1205, Level 13
+Transaction (Process ID 52) was deadlocked on lock
+resources with another process and has been chosen
+as the deadlock victim. Rerun the transaction.</pre>
+<p>🏁 The winner just waits a moment, then carries on. No error.</p>
+<p>📱 The app <b>must check for 1205</b>, or the customer may think something worked when it didn’t.</p>`,
+ say:`<b>Round 3 done!</b> Next: how should the order be made again?`,btn:'Start round 4'},
+
+// ---------- round 4: try again ----------
+{r:4,say:`<b>Round 4: Try again.</b> Chefs 52 and 64 both got <b>error 1205</b>. Both want to refire their order.`,scene:kScene('retry'),jump:1,btn:'Be chef 52 →'},
+{r:4,say:`You’re <b>chef 52</b> (and her app). <b>How do you retry?</b>`,scene:eyes(52,{ahead:64,myPot:'A',myItems:['carrot','carrot','carrot'],myLock:false,aheadPot:'B',aheadItems:['pea','pea','pea'],bubble:['Chef 64 got a 1205 too.','We both want to try again.'],screen:[['ORDER · SESSION 52 · 1205',G,11.5],['Pot A: 3   Pot B: 3',W,15],['Refire the order?',Y,15],['carrots: 3, peas: 3',G,11.5,'mono']]}),many:1,
+ ask:[{t:'Right away',stamp:'Same jam again',say:`You both retried at the <b>same moment</b>, so you got stuck in the same circle again!`,
+   async play(t){await jump(kScene('retry'),1);await t(300);SFX.step();moveChef(52,140,800);moveChef(64,220,800);await t(850);
+    Object.assign(M[52],{hold:['A'],wants:'B',carry:'carrot',label:null});Object.assign(M[64],{hold:['B'],wants:'A',carry:'pea',label:null});POTS.A.items.pop();POTS.B.items.pop();links([52,64]);SFX.bell();await t(1000)}},
+  {t:'Redo only the missing step (a carrot into B)',stamp:'Extra carrot!',say:`The whole order was undone, so pot A still has all 3 carrots. Putting one into B as well makes a carrot appear <b>from nowhere</b>: now there are 4! Always redo the <b>whole</b> order.`,
+   async play(t){eyes(52,{ahead:64,myPot:'A',myItems:['carrot','carrot','carrot'],myLock:false,aheadPot:'B',aheadItems:['pea','pea','pea','carrot'],bubble:['A copy of','my carrot?!'],screen:[['ORDER · SESSION 52',G,11.5],['Pot A: 3 carrots',W,15],['Pot B: + 1 carrot',Rd,15],['carrots: 4 ✗',Rd,11.5,'mono']]})();shake();await t(900)}},
+  {t:'Say “Sorry, it failed”',stamp:'Annoyed customer',say:`Now the customer has to order again by hand. A deadlock is a <b>short</b> jam: the app could just have retried.`,
+   async play(t){ping('😞 <b>Sorry, your order failed.</b> Please order again.');await t(1200)}},
+  {t:'Wait 1–3 s at random, then redo it all',ok:1,stamp:'It worked!',say:`Perfect! A <b>random</b> wait means you and chef 64 come at different moments. One after the other, no circle, and still 3 carrots and 3 peas.`,
+   async play(t){await jump(kScene('retry'),1);for(const [id,w] of [[52,'waits 2 s'],[64,'waits 1 s']])M[id].label=[w];links();await t(900);M[52].label=['waits 1 s'];M[64].label=null;SFX.tick(1);links();
+    await order(64,t,'B','A','pea');M[52].label=null;SFX.tick(1);await order(52,t,'A','B','carrot');await t(300)}}]},
+{r:4,say:`A customer orders <b>soup Z</b>, which isn’t on the menu. <b>Which errors should you retry?</b>`,scene:eyes(52,{ahead:null,myPot:null,bubble:['Soup Z?','There is no soup Z!'],screen:[['ORDER · SESSION 52 · soup Z',G,11.5],['Error: not on the menu',Rd,14],['(not error 1205)',W,14],['Retry?',Y,11.5,'mono']]}),
+ ask:[{t:'Every error',stamp:'Never ends',say:`“Not on the menu” fails <b>every</b> time, so you’d retry forever. Only retry errors that can go away, like 1205.`,
+   async play(t){for(let n=1;n<=7;n++){setScreen(52,[['ORDER · SESSION 52',G,11.5],['Try '+n+': not on the menu',Rd,14],['Try '+(n+1)+'…',W,14],['forever?',Rd,11.5,'mono']]);tone(150,.18,'square',.06,120);await t(n<3?600:300)}shake()}},
+  {t:'Only 1205, at most 3 tries',ok:1,stamp:'Right!',say:`Right! 1205 can go away, so retrying has a good chance. And <b>stop after a few tries</b> (like 3), then tell the customer.`}]},
+{r:4,recap:`<h2>Round 4: Try again ✓</h2>
+<p>✅ Catch <b>1205</b>, wait a <b>short random</b> time (1–3 s), redo the <b>whole transaction</b>, at most a few times.</p>
+<p>❌ Don’t retry at once, don’t redo only the last step, don’t retry every error, don’t retry forever.</p>
+<pre>DECLARE @try int = 1, @wait char(8);
+WHILE @try &lt;= 3
+BEGIN
+  BEGIN TRY
+    BEGIN TRAN;
+      UPDATE dbo.Pots SET Carrots -= 1 WHERE Pot = 'A';
+      UPDATE dbo.Pots SET Carrots += 1 WHERE Pot = 'B';
+    COMMIT;
+    BREAK;                          -- it worked
+  END TRY
+  BEGIN CATCH
+    IF @@TRANCOUNT &gt; 0 ROLLBACK;
+    IF ERROR_NUMBER() &lt;&gt; 1205 OR @try = 3
+      THROW;                        -- not a deadlock, or 3rd try: give up
+    SET @try += 1;
+    SET @wait = '00:00:0' + CAST(1 + ABS(CHECKSUM(NEWID())) % 3 AS char(1));
+    WAITFOR DELAY @wait;            -- wait 1, 2 or 3 seconds
+  END CATCH
+END</pre>
+<p class="soft">Most apps do the same in their own code (C#, Java, Python…).</p>`,
+ say:`<b>Round 4 done!</b> One last thing: the real fix.`,btn:'See the real fix'},
+
+// ---------- the real fix ----------
+{r:5,say:`<b>The real fix:</b> a kitchen rule, <b>grab pots left to right</b> (A before B). Chef 61 goes B→A, so she must grab <b>A first</b> too.`,scene:kScene('fix'),btn:'Watch',
+ async watch(t){await t(400);
+  SFX.step();moveChef(52,140,900);moveChef(61,66,900);await t(950);M[52].hold=['A'];M[52].wants='B';M[61].wants='A';links();await t(500);
+  SFX.bell();stamp('Just a queue','y');await t(1300);$('stamp').className='';
+  const a=M[52];a.hold=['A','B'];a.wants=null;a.mood='happy';links();SFX.ding();await t(700);a.hold=[];links();SFX.step();moveChef(52,-90,900);await t(600);chefGone(52);
+  const b=M[61];moveChef(61,140,600);await t(650);b.hold=['A'];b.wants='B';b.label=['B→A'];links();await t(500);b.hold=['A','B'];b.wants=null;b.mood='happy';links();SFX.ding();await t(700);
+  b.hold=[];links();SFX.step();moveChef(61,420,900);await t(600);SFX.right();stamp('No circle','ok');await t(1500)},
+ after:`<b>No circle!</b> Chef 61 only waited in a short queue, and a queue clears by itself. Same order for everyone = <b>no deadlock</b>.`,btn2:'See it through her eyes →',jumpNext:1},
+{r:5,say:`The same moment, through <b>chef 61</b>’s eyes.`,scene:eyes(61,{ahead:52,myPot:null,aheadPot:'A',bubble:['Kitchen rule: pot A first.','Just a short queue.'],screen:[['ORDER · SESSION 61 · B→A',G,11.5],['Rule: A, then B',W,15],['Needs: pot A',Y,15],['blocking_session_id = 52',Rd,11.5,'mono']]}),btn:'Watch',
+ async watch(t){await t(900);away(1200);await t(1300);
+  eyes(61,{ahead:null,myPot:'A',bubble:['My turn!'],screen:[['ORDER · SESSION 61 · B→A',G,11.5],['Holding: pot A ✓',W,15],['Holding: pot B ✓',W,15],['COMMIT ✓',Gr,11.5,'mono']]})();SFX.ding();await t(900);SFX.right();stamp('No circle','ok');await t(1500)},
+ after:`From inside it’s just a short wait, then your turn. That’s the whole trick: <b>lock rows in the same order</b> everywhere.`,btn2:'See your score'},
+{r:5,final:1}
+];
+
+// ---------- playing ----------
+let I=0,busy=0,firstWrong={},scored={};
+const ROUND=['Start','Round 1 · Find the circle','Round 2 · Who gets cancelled?','Round 3 · Rewind','Round 4 · Try again','The real fix'];
+const QS=STEPS.filter(s=>s.ask||s.tapCars).length;
+function say(h,c=''){const e=$('say');e.className=c;e.innerHTML=h;e.getBoundingClientRect();e.classList.add('in')}
+function nextBtn(label,fn,tap){const n=$('next');n.textContent=label;n.disabled=!fn;n.className=tap?'tap':'';n.onclick=fn}
+function chips(){const r=STEPS[I].r,done=new Set(STEPS.filter((s,k)=>s.recap&&k<=I).map(s=>s.r));
+ $('pick').innerHTML=['Circle','Who?','Rewind','Retry'].map((n,k)=>`<button data-r="${k+1}" class="${r===k+1?'now':done.has(k+1)?'done':''}">${k+1} ${n}</button>`).join('');
+ $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>go(STEPS.findIndex(s=>s.r==b.dataset.r)))}
+let NAV=0;
+function go(i,viaJump){
+ stop();NAV++;I=Math.max(0,Math.min(STEPS.length-1,i));const s=STEPS[I];busy=0;
+ $('main').className=s.recap||s.final?'end':s.ask||s.tapCars?'asking':'';$('opts').hidden=true;$('again').hidden=true;$('stamp').className='';ping('');coin();alarm(0);rewinding(0);$('back').disabled=I===0;
+ $('sub').textContent=ROUND[s.r];chips();
+ if(s.final){SFX.fanfare();setTimeout(SFX.sparkle,400);const n=Object.keys(scored).length;$('recap').innerHTML=`<h2>Service over, Head Chef!</h2><p class="big">${n} out of ${QS} right on the first try</p>
+<p>🔁 A deadlock is a <b>circle</b> of waiting. Follow “waits for” until you come back.</p>
+<p>🎟️ Victim: lowest <code>DEADLOCK_PRIORITY</code>, then cheapest to undo, then random.</p>
+<p>🧾 <b>Error 1205</b>: the victim’s whole transaction is undone. The winner carries on.</p>
+<p>🔁 Retry only 1205, after a short random wait, the whole transaction, a few times at most.</p>
+<p>⬅️➡️ The real fix: lock rows in the <b>same order</b> everywhere. Also keep transactions short, and use good indexes so queries touch fewer rows.</p>
+<p>🔎 SQL Server writes every deadlock down: the built-in <code>system_health</code> session keeps an <code>xml_deadlock_report</code> (a deadlock graph).</p>
+<p class="soft">Built from Microsoft’s docs, not lab numbers yet. Simplified: one row per pot, made-up chefs, carrots and peas.</p>`;
+  say(`<b>Well done!</b> You found circles, picked victims, undid orders and fixed the kitchen rule.`,'good');nextBtn('Play again',()=>{firstWrong={};scored={};go(0)});return refit()}
+ if(s.recap){$('recap').innerHTML=s.recap;say(s.say,'good');nextBtn(s.btn,()=>go(I+1));return refit()}
+ if(!viaJump)s.scene();
+ say(s.sayFn?s.sayFn():s.say);
+ if(s.watch){nextBtn(s.btn,()=>watch());const a=$('ahead');if(a)a.onclick=()=>{if(!busy)watch()}}
+ else if(s.ask){const o=$('opts');o.hidden=false;o.className=s.many||s.ask.length>2?'many':'';o.innerHTML='';s.ask.forEach(a=>{const b=document.createElement('button');b.textContent=a.t;b.onclick=()=>answer(a);o.append(b)});nextBtn('Pick an answer',null,1)}
+ else if(s.tapCars){LOOP.concat(70).forEach(id=>{const g=$('m'+id);g.classList.add('tapme');g.querySelector('.pick').setAttribute('opacity',1);g.onclick=()=>towPick(id)});nextBtn('Tap a chef',null,1)}
+ else if(s.jump){nextBtn(s.btn,()=>hop());const a=$('ahead');if(a)a.onclick=()=>hop()}
+ else nextBtn(s.btn||'Next',()=>go(I+1));
+ refit();
+}
+async function hop(){if(busy)return;busy=1;const k=NAV,n=STEPS[I+1];await jump(()=>{if(k===NAV)n.scene()},n.up);if(k===NAV)go(I+1,1)}
+// Next: a step marked up pulls back out to the whole kitchen instead of just appearing
+function advance(){const n=STEPS[I+1];if(n&&n.up&&n.scene){hop()}else go(I+1)}
+async function watch(){const s=STEPS[I];busy=1;nextBtn(s.btn,null);$('again').hidden=true;
+ try{await s.watch(mkT())}catch(e){if(e!=='stop')throw e;return}
+ busy=0;say(s.afterFn?s.afterFn():s.after);$('again').hidden=false;$('again').onclick=()=>{if(busy)return;s.scene();$('stamp').className='';ping('');alarm(0);rewinding(0);coin();watch()};nextBtn(s.btn2||'Next',()=>s.jumpNext?hop():advance());refit()}
+// Watch again: set the step's scene back up, replay the animation, then put the text, stamp and buttons back
+function offerAgain(play,end){
+ const b=$('again');b.hidden=false;
+ b.onclick=async()=>{if(busy)return;busy=1;const s=STEPS[I],sv=$('say').innerHTML,sc=$('say').className,n=$('next'),lab=n.textContent,fn=n.onclick,tap=n.className;
+  b.hidden=true;s.scene();$('stamp').className='';ping('');alarm(0);rewinding(0);coin();nextBtn('Watching…',null);
+  try{await play(mkT())}catch(e){if(e!=='stop')throw e;return}
+  busy=0;if(end)stamp(...end);const e=$('say');e.className=sc;e.innerHTML=sv;nextBtn(lab,fn,tap==='tap');b.hidden=false;refit()};
+}
+async function answer(a){
+ if(busy)return;busy=1;$('opts').hidden=true;nextBtn('Watch…',null);refit();
+ try{if(a.play)await a.play(mkT())}catch(e){if(e!=='stop')throw e;return}
+ busy=0;
+ if(a.ok){SFX.right();if(!firstWrong[I])scored[I]=1;stamp(a.stamp||'Right!','ok');say(a.say,'good');nextBtn('Next',advance)}
+ else{SFX.wrong();firstWrong[I]=1;stamp(a.stamp);shake();say(a.say,'bad');nextBtn('Try again',()=>go(I))}
+ if(a.play)offerAgain(a.play,a.ok?[a.stamp||'Right!','ok']:[a.stamp]);
+ refit()}
+const fire70=async t=>{await blast(70,t);await t(400);links(LOOP)};
+async function towPick(id){
+ if(busy)return;busy=1;document.querySelectorAll('.kchef').forEach(g=>{g.classList.remove('tapme');g.querySelector('.pick').setAttribute('opacity',0);g.onclick=null});nextBtn('Watch…',null);
+ const t=mkT();
+ try{
+  SFX.pop();if(id===70){firstWrong[I]=1;await fire70(t);SFX.wrong();stamp('Still stuck');shake();
+   say(`CLANG, and chef 70’s order was undone… but the <b>circle is still there</b>! Pick a chef who’s <b>in</b> the circle.`,'bad');busy=0;nextBtn('Try again',()=>go(I));offerAgain(fire70,['Still stuck']);return refit()}
+  VICTIM=id;const play=async t=>{await blast(id,t);await t(300);await drain(t)};await play(t);if(!firstWrong[I])scored[I]=1;SFX.right();stamp('Cooking!','ok');
+  say(`Got it! Chef ${id}’s order was <b>undone</b>, so the chef waiting for her could cook, then the next one… <b>Everyone</b> finished.`,'good');busy=0;nextBtn('Next',()=>go(I+1));offerAgain(play,['Cooking!','ok']);refit();
+ }catch(e){if(e!=='stop')throw e}
+}
+
+// ---------- fit the phone's screen (inside the arcade: the part below its top bar) ----------
+function screenH(){let h=innerHeight;try{const f=window.frameElement;if(f)h=parent.innerHeight-(f.getBoundingClientRect().top+parent.scrollY)-8}catch(e){}return Math.max(300,Math.round(h))}
+let q=0;function refit(){if(q)return;q=requestAnimationFrame(()=>{q=0;const h=screenH(),r=document.documentElement;r.style.setProperty('--h',h+'px');r.classList.toggle('side',h<=480&&innerWidth>=600);r.classList.toggle('short',h<640);fit()})}
+addEventListener('resize',refit);try{if(window.frameElement)parent.addEventListener('resize',refit)}catch(e){}
+
+$('restart').onclick=()=>go(0);$('back').onclick=()=>go(I-1);
+go(0);
+}
+</script>
+<script>
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+</body>
+</html>

@@ -33,7 +33,8 @@ GAMES = [
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
     ('query-runner', 'Query Runner: you’re the Packet', 'Run a query through SQL Server’s engine room, floor by floor. 4 levels, 15 decisions.'),
-    ('query-runner-v2', 'Query Runner V2: one day in the engine room', 'One day in SQL Server’s engine room: five times of day, a power cut, and your query passport.'),
+    # a 4th item {'wide': True} gives a game a wide page on laptops, without the 80% zoom
+    ('query-runner-v2', 'Query Runner V2: one day in the engine room', 'One day in SQL Server’s engine room: five times of day, a power cut, and your query passport.', {'wide': True}),
 ]
 
 # ---------- the street page ----------
@@ -104,7 +105,10 @@ os.makedirs(DEST, exist_ok=True)
 open(f'{DEST}/index.html', 'w').write(index)
 
 # ---------- each game: game.html (the piece itself) + index.html (a page around it) ----------
-for folder, title, line in GAMES:
+for folder, title, line, *more in GAMES:
+    wide = bool(more and more[0].get('wide'))
+    ZOOM = '' if wide else '@media (min-width:1024px){html{zoom:.8}}'
+    WIDTH = 1500 if wide else 900
     game = os.path.join(OUT, folder, 'game.html')
     if not os.path.exists(game):
         raise SystemExit(f'{folder}/game.html is missing')
@@ -123,11 +127,11 @@ for folder, title, line in GAMES:
 <style>
 :root{{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}}
 /* laptops and bigger: show everything at 80%, like the browser's own zoom */
-@media (min-width:1024px){{html{{zoom:.8}}}}
+{ZOOM}
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif}}
 .bar{{background:#1d2b4d;color:#fff}}
-.in{{max-width:900px;margin:0 auto;padding:0 16px}}
+.in{{max-width:{WIDTH}px;margin:0 auto;padding:0 16px}}
 .bar .in{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:52px}}
 @media (max-width:560px){{.bar span{{display:none}}}}
 .bar a{{color:#ffe27a;font-weight:700;text-decoration:none;padding:12px 0}}
@@ -175,4 +179,4 @@ btns.forEach(function(b){{b.addEventListener('click',function(){{count('/'+b.dat
         shutil.copy(game, f'{DEST}/{folder}/game.html')
     open(f'{DEST}/{folder}/index.html', 'w').write(page)
 
-print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))
+print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{g[0]}/index.html' for g in GAMES))

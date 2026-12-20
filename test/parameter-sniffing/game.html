@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parameter sniffing: you're the Sniffer Dog</title>
-<meta name="claude:search" content="A flat-illustrated browser game about SQL Server parameter sniffing. You play Scout, a search-and-rescue dog at a festival Lost and Found, who sniffs a visitor's item, picks the nose route (index seek and key lookup) or a sweep (scan), and keeps that habit for the next visitor until it wears out. Five rounds end in a training school comparing RECOMPILE, OPTIMIZE FOR, Query Store and PSP.">
+<meta name="claude:search" content="A flat-illustrated browser game about SQL Server parameter sniffing. You play Doggy, a search-and-rescue dog at a festival Lost and Found, who sniffs a visitor's item, picks the nose route (index seek and key lookup) or a sweep (scan), and keeps that habit for the next visitor until it wears out. Five rounds end in a training school comparing RECOMPILE, OPTIMIZE FOR, Query Store and PSP.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -57,6 +57,10 @@ nav button.done::after{content:" ✓"}
 .opt i{font-style:normal;font-size:11px;font-weight:600;color:#1d5bb8}
 :root[data-theme=dark] .opt i{color:#8db4f0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .opt i{color:#8db4f0}}
+.opt .cost{display:block;font-style:normal;width:100%;font-size:12.5px;font-weight:800;color:var(--ink)}
+.opt .bar{display:block;height:8px;border-radius:4px;background:var(--chip);margin:4px 0 2px;overflow:hidden}
+.opt .bar>u{display:block;height:100%;border-radius:4px}
+.opt b svg{vertical-align:-3px;margin-right:4px}
 .opt.tried{border-style:dashed}
 .opt.wrong{border-color:#c8371e;opacity:.6}
 .opt:disabled{cursor:default}
@@ -86,7 +90,7 @@ footer .grow{flex:1}
 <nav id="rounds" aria-label="Rounds"></nav>
 <div id="say" role="status" aria-live="polite"></div>
 <div id="stageWrap">
-<svg id="stage" viewBox="0 0 360 260" role="img" aria-label="Scout the search dog at the festival Lost and Found, with visitors, crates and the handler">
+<svg id="stage" viewBox="0 0 360 260" role="img" aria-label="Doggy the search dog at the festival Lost and Found, with visitors, crates and the handler">
 <defs>
 <g id="crate"><rect x="0" y="0" width="22" height="16" fill="#c99a5b" stroke="#6b4a1f" stroke-width="1.1"/><path d="M0 5.5H22M0 10.5H22" stroke="#6b4a1f" stroke-width=".8"/><path d="M2 1L20 15" stroke="#6b4a1f" stroke-width=".6" opacity=".5"/></g>
 </defs>
@@ -105,6 +109,7 @@ footer .grow{flex:1}
 <use href="#crate" x="198" y="152"/><use href="#crate" x="220" y="152"/><use href="#crate" x="242" y="152"/><use href="#crate" x="264" y="152"/>
 <use href="#crate" x="320" y="150"/><use href="#crate" x="342" y="150"/>
 </g>
+<rect id="glow" x="196" y="102" width="0" height="68" rx="4" fill="#ffe27a" opacity=".55" pointer-events="none"/>
 <g font-size="7.5" font-weight="800" fill="#3b2a10" text-anchor="middle"><text x="226" y="163">1:312</text><text x="248" y="163">1:313</text><text x="270" y="163">1:314</text></g>
 <g transform="translate(276 92)"><path d="M-46 -12H46V4H-46Z" fill="#fff" stroke="#141210" stroke-width="1.2"/><text x="0" y="-0.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#141210">16,950 crates</text></g>
 <path d="M0 10 Q90 34 180 12 T360 14" stroke="#141210" stroke-width="1" fill="none"/>
@@ -119,6 +124,7 @@ footer .grow{flex:1}
 <path d="M30 238V150Q64 126 98 150V238Z" fill="#3a2a1e" opacity=".85"/>
 <rect x="2" y="206" width="124" height="34" rx="3" fill="#8a5200" stroke="#141210" stroke-width="1.4"/><rect x="2" y="206" width="124" height="6" fill="#a86b32"/>
 </g>
+<path id="trail" style="display:none" d="M150 228C196 224 238 208 266 194" stroke="#23724a" stroke-width="3" stroke-dasharray="5 5" fill="none" stroke-linecap="round"/>
 <g id="dust"></g>
 <g id="pile"></g>
 <g id="vis" class="tap" style="display:none"></g>
@@ -162,7 +168,7 @@ footer .grow{flex:1}
 <g id="ringBook" style="display:none" pointer-events="none"><circle class="ring" cx="279" cy="190" r="18" fill="none" stroke="#f2b632" stroke-width="4"/></g>
 <rect id="bookHit" class="tap" x="256" y="168" width="46" height="46" fill="transparent" style="display:none"/>
 <g id="bub" style="display:none"><g id="bubTail"></g><rect id="bubR" rx="13" height="26" fill="#fff" stroke="#141210" stroke-width="1.8"/><text id="bubT" font-size="12.5" font-weight="800" fill="#141210" text-anchor="middle"></text></g>
-<g id="hud" style="display:none"><rect x="6" y="6" width="134" height="44" rx="9" fill="#141210"/><text x="14" y="19" font-size="9" font-weight="600" fill="#ffe27a">Scout's stamina</text><rect x="14" y="23" width="118" height="9" rx="4.5" fill="#3a3530"/><rect id="stamBar" x="14" y="23" width="118" height="9" rx="4.5" fill="#23724a"/><text id="hudN" x="14" y="44" font-size="9.5" font-weight="800" fill="#fff">0 crate checks</text></g>
+<g id="hud" style="display:none"><rect x="6" y="6" width="134" height="44" rx="9" fill="#141210"/><text x="14" y="19" font-size="9" font-weight="600" fill="#ffe27a">Doggy's stamina</text><rect x="14" y="23" width="118" height="9" rx="4.5" fill="#3a3530"/><rect id="stamBar" x="14" y="23" width="118" height="9" rx="4.5" fill="#23724a"/><text id="hudN" x="14" y="44" font-size="9.5" font-weight="800" fill="#fff">0 crate checks</text></g>
 <g id="stamp" style="display:none" transform="rotate(-6 236 34)"><rect id="stR" y="16" height="36" rx="6" fill="#fff" fill-opacity=".85" stroke-width="3.5"/><text id="stT" x="236" y="40" text-anchor="middle" font-size="15" font-weight="800"></text></g>
 </svg>
 <div id="panel" hidden></div>
@@ -233,7 +239,7 @@ function routines(on,hi){ const g=$('routines'); if(!on){g.style.display='none';
 function night(o){$('night').setAttribute('opacity',o)}
 const DEF={v:null,vx:50,pile:0,hud:null,stamp:null,night:0,handler:true,hx:336,routines:false,pose:'stand',bub:null,panel:null,sad:false,book:false};
 function scene(s){ s=Object.assign({},DEF,s);
- Object.assign(D,HOME,{face:1,low:0}); show('dCart',false); show('dCarry',false); show('scent',false); $('dust').innerHTML=''; earTail(0,0); pose='';
+ Object.assign(D,HOME,{face:1,low:0}); show('dCart',false); show('dCarry',false); show('scent',false); $('dust').innerHTML=''; show('trail',false); $('glow').setAttribute('width',0); earTail(0,0); pose='';
  VX=s.vx; visDraw(s.v); visSad(s.sad); pile(s.pile); HX=s.hx; handlerDraw(s.handler);
  dogPose('stand'); hud(s.hud); if(s.pose!=='stand')dogPose(s.pose);
  stamp(s.stamp&&s.stamp[0],s.stamp&&s.stamp[1]); night(s.night); routines(s.routines); bubble(s.bub&&s.bub[0],s.bub&&s.bub[1]);
@@ -265,67 +271,72 @@ function shake(){ const w=$('stageWrap'); w.classList.remove('shake'); void w.of
 async function slam(t,col){ stamp(t,col); if(RM)return; const g=$('stamp'); await tw(260,p=>{const s=lerp(1.6,1,ease(p));g.setAttribute('transform',`rotate(-6 236 34) translate(236 34) scale(${s}) translate(-236 -34)`)}); shake()}
 async function wag(ms=900){ await tw(ms,p=>earTail(0,Math.sin(p*Math.PI*10)*22)); earTail(0,0)}
 async function scribble(ms=900){ const b=document.getElementById('book'); if(!b)return; await tw(ms,p=>b.setAttribute('transform',`translate(0 ${(Math.sin(p*Math.PI*10)*1.5).toFixed(1)})`)); b.removeAttribute('transform')}
+async function demo(){ bubble(null); show('trail',true); bubble('Nose route: one item per trip'); await wait(900); bubble(null); D.face=-1; await dogTo(CRATE,900); D.face=1; show('dCarry',true); await dogTo(HOME,900); show('dCarry',false); await wait(300); show('trail',false);
+ bubble('Sweep: past every crate, one lap'); await wait(900); bubble(null); show('dCart',true); show('cLoad',false); D.face=-1; const g=$('glow'); await Promise.all([dogTo(FAR,1800),tw(1800,p=>g.setAttribute('width',(164*ease(p)).toFixed(1)))]); show('cLoad',true); D.face=1; await dogTo(HOME,1300); show('dCart',false); await tw(500,p=>g.setAttribute('opacity',(.55*(1-p)).toFixed(2))); g.setAttribute('width',0); g.setAttribute('opacity',.55)}
 async function flop(){ await tw(500,p=>{D.low=16*p;dogT()}); dogPose('flop')}
 
 /* ---------- content ---------- */
-const PANEL_R1=`<h3>What just happened: parameter sniffing</h3><p>Scout sniffed the <b>first</b> visitor, picked a routine that suited 12 items, and kept that habit for the next visitor without sniffing again.</p><p>SQL Server does the same: it builds a <b>plan</b> for the first parameter value it sees (it "sniffs" it), saves the plan in the <b>plan cache</b>, and reuses it.</p><p class="good">Good: no sniffing and thinking on every visit, and most of the time the habit fits.</p><p class="bad">Bad: when some visitors have 12 items and others 200,000 (skewed data), one routine can't fit everyone.</p><p class="low">Crate checks stand in for logical reads (pages read). Stamina = how much work the server can do.</p>`;
+const PANEL_R1=`<h3>What just happened: parameter sniffing</h3><p>Doggy sniffed the <b>first</b> visitor, picked a routine that suited 12 items, and kept that habit for the next visitor without sniffing again.</p><p>SQL Server does the same: it builds a <b>plan</b> for the first parameter value it sees (it "sniffs" it), saves the plan in the <b>plan cache</b>, and reuses it.</p><p class="good">Good: no sniffing and thinking on every visit, and most of the time the habit fits.</p><p class="bad">Bad: when some visitors have 12 items and others 200,000 (skewed data), one routine can't fit everyone.</p><p class="low">Crate checks stand in for logical reads (pages read). Stamina = how much work the server can do.</p>`;
 const PANEL_R2=`<h3>The two mistakes aren't equal</h3><table><tr><th>Wrong habit</th><th class="n">Crate checks</th></tr><tr><td>Sweep for 1 sock</td><td class="n">16,950 (never more)</td></tr><tr><td>Nose route for 200,000 balloons</td><td class="n">600,000 (grows with every item)</td></tr></table><p style="margin-top:6px">Same job, same dog. Only <b>who came first</b> changed, and that decided the habit for everyone after.</p>`;
 const PANEL_R3=`<h3>Why a habit gets forgotten</h3><p>SQL Server throws a saved plan away (or recompiles it) when, for example:</p><p>• the table's statistics are updated<br>• the server restarts<br>• memory runs short<br>• an index is rebuilt or changed<br>• someone runs <code>sp_recompile</code></p><p>Then the next visitor is sniffed and decides the habit again. People call this "the query randomly got slow".</p>`;
-const BOOK=`<h3>Maya's logbook: Scout</h3><p><b>Job:</b> find a visitor's lost items</p><p><b>Habit:</b> nose route</p><p><b>Learned on:</b> Tiny Tom's sock · smell #3 · 1 item</p><p><b>Today:</b> Balloon Bob's balloon · smell #42 · 200,000 items</p><p class="low" style="margin-top:8px">In SQL Server: open the actual execution plan, select the SELECT operator, then Properties › Parameter List:</p><code>&lt;ColumnReference Column="@OwnerID" ParameterCompiledValue="(3)" ParameterRuntimeValue="(42)" /&gt;</code>`;
+const BOOK=`<h3>Maya's logbook: Doggy</h3><p><b>Job:</b> find a visitor's lost items</p><p><b>Habit:</b> nose route</p><p><b>Learned on:</b> Tiny Tom's sock · smell #3 · 1 item</p><p><b>Today:</b> Balloon Bob's balloon · smell #42 · 200,000 items</p><p class="low" style="margin-top:8px">In SQL Server: open the actual execution plan, select the SELECT operator, then Properties › Parameter List:</p><code>&lt;ColumnReference Column="@OwnerID" ParameterCompiledValue="(3)" ParameterRuntimeValue="(42)" /&gt;</code>`;
 const PANEL_R4=BOOK+`<p style="margin-top:8px"><b>Compiled value</b> = what was sniffed when the habit was learned. <b>Runtime value</b> = this visit. Far apart in item counts? You've found parameter sniffing.</p>`;
 
 const L={
  none:{t:'No training',real:'Default',plan:()=>{let p=null;return v=>{if(!p){p=best(v.b);return[p,1]}return[p,0]}},good:'Sniffs once, then it\'s quick.',bad:'Asha came first, so Balloon Bob and T-shirt Mo got the nose route.'},
- rec:{t:'Sniff every visitor',real:'OPTION (RECOMPILE)',plan:()=>v=>[best(v.b),1],good:'The right routine for every visitor; legs stay fresh.',bad:'Sniffing (compiling) costs CPU every time. Today it\'s 6 visitors; at 1,000 visitors a minute, Scout\'s nose gives out instead of the legs.'},
+ rec:{t:'Sniff every visitor',real:'OPTION (RECOMPILE)',plan:()=>v=>[best(v.b),1],good:'The right routine for every visitor; legs stay fresh.',bad:'Sniffing (compiling) costs CPU every time. Today it\'s 6 visitors; at 1,000 visitors a minute, Doggy\'s nose gives out instead of the legs.'},
  opt:{t:'Practise one smell',real:'OPTIMIZE FOR (@OwnerID = 42)',plan:()=>v=>['Sweep',0],good:'Predictable: never worse than one sweep.',bad:'Small visitors always wait for a whole sweep. If Bob\'s balloons are collected, the habit is stale.'},
  avg:{t:'Blocked nose',real:'Local variable / OPTIMIZE FOR UNKNOWN',plan:()=>v=>['Nose route',0],good:'Same routine every time, no luck involved.',bad:'The average visitor has 500 items (1,000,000 items ÷ 2,000 visitors), so: nose route for everyone. The average fits nobody here.'},
  qs:{t:'Handler\'s orders',real:'Query Store forced plan',plan:()=>v=>['Sweep',0],good:'Survives naps: restarts and statistics updates don\'t change it.',bad:'One routine for everyone, and Maya has to keep an eye on it when the data changes.'},
  psp:{t:'Three routines',real:'PSP optimization (SQL Server 2022)',plan:()=>{const r=[null,null,null];return v=>{const i=v.b<100?0:v.b<10000?1:2; routines(true,i); if(!r[i]){r[i]=best(v.b);return[r[i],1]}return[r[i],0]}},good:'Automatic: up to 3 routines, picked by how strong the visitor\'s smell is.',bad:'Only for "=" filters, needs compatibility level 160, at most 3 routines, and inside each one the first visitor is still sniffed.'}
 };
+const NOSE_IC='<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M2 13C8 12 14 8 18 4" stroke="#23724a" stroke-width="2" stroke-dasharray="3 3" fill="none"/><path d="M15 2l5 1-1 5" stroke="#23724a" stroke-width="2" fill="none"/></svg>';
+const CART_IC='<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M2 3H20L18 11H5Z" fill="#1d5bb8" stroke="#141210" stroke-width="1.4"/><circle cx="7" cy="13.5" r="2" fill="#141210"/><circle cx="16" cy="13.5" r="2" fill="#141210"/></svg>';
 const DAY=['asha','bob','kiran','mo','tom','raj'];
 const tried=new Set();
 
 const R=[
 {name:'First sniff',steps:[
- {type:'next',say:'You\'re <b>Scout</b>, the search dog at the festival\'s <b>Lost &amp; Found</b>. Everything lost ends up in crates here: 1,000,000 items in 16,950 crates. Visitors bring something that smells like what they lost, and you fetch every item with that smell.<br><small>Depot = table · crate = page · item = row · the visitor\'s smell = parameter</small>',s:{},btn:'Let the first visitor in',anim:()=>walkIn('asha')},
- {type:'tap',tap:'vis',say:'Asha lost her family\'s things and brought her scarf. <b>Tap the scarf to sniff it.</b> One sniff tells you her smell and how strong it is in the depot, so you know how many items are hers. (SQL Server uses statistics for this.)',s:{v:'asha'},anim:()=>sniff('Smell #7: about 12 items'),after:'Sniff sniff… smell #7, about <b>12 items</b>. Now pick how to fetch them.',afterTone:'y'},
- {type:'choice',say:'<b>12 items.</b> How will you fetch them?',s:{v:'asha',bub:['Smell #7: about 12 items']},opts:[
-  {b:'Nose route',sp:'Follow the trail to each item, one at a time. About 3 crate checks per item.',i:'Index seek + key lookup',ok:1,msg:'Good dog! 12 items × 3 = <b>36 crate checks</b>. A sweep checks all 16,950 crates.'},
-  {b:'Sweep',sp:'Push the cart past every crate. 16,950 crate checks, always.',i:'Clustered index scan',stamp:'16,950 CRATES FOR 12 ITEMS',msg:'A whole sweep (16,950 crate checks) for 12 items? The nose route needs 36. Try again.'}],
-  go:'Fetch Asha\'s items',anim:async()=>{hud(0);await noseTrips(3,0,36,2600);pile(12);await wag();bubble('Habit learned: nose route','habit');await scribble()},after:'Done: 36 crate checks, and Scout\'s stamina barely moved. Scout also <b>learned a habit</b>: for this job, nose route. Dogs are creatures of habit, and so is SQL Server: it saves the <b>plan</b> in the <b>plan cache</b> and reuses it next time without sniffing. Maya, the handler, writes it in her logbook.',next:'Next visitor'},
- {type:'watch',say:'Here comes <b>Balloon Bob</b>: 200,000 of his balloons drifted into the depot. Same job, so Scout doesn\'t sniff. Habit says nose route. <b>Watch Scout\'s stamina.</b>',s:{hud:36},btn:'▶ Watch Balloon Bob\'s search',anim:async()=>{await walkIn('bob',700);bubble('Nose route, like always!','habit');await wait(1300);await noseTrips(8,36,600036,8200);await flop();visSad(true);bubble('Smell #42: 200,000 items');await slam('PARAMETER SNIFFING!','#c8371e')},after:'<b>Parameter sniffing!</b> Scout sniffed only the first visitor (12 items) and kept that habit for <b>200,000 items</b>: 600,000 crate checks, a whole day\'s stamina gone on one visitor. A sweep needed 16,950.',afterTone:'r',next:'What just happened?'},
+ {type:'next',say:'You\'re <b>Doggy</b>, the search dog at the festival\'s <b>Lost &amp; Found</b>. Everything lost ends up in crates here: 1,000,000 items in 16,950 crates. Visitors bring something that smells like what they lost, and you fetch every item with that smell.<br><small>Depot = table · crate = page · item = row · opening a crate = a <b>crate check</b> (reading a page) · the visitor\'s smell = parameter</small>',s:{},btn:'Let the first visitor in',anim:()=>walkIn('asha')},
+ {type:'tap',tap:'vis',say:'Asha lost her family\'s things and brought her scarf. <b>Tap the scarf to sniff it.</b> One sniff tells you her smell and how strong it is in the depot, so you know how many items are hers. (SQL Server uses statistics for this.)',s:{v:'asha'},anim:()=>sniff('Smell #7: about 12 items'),after:'Sniff sniff… smell #7, about <b>12 items</b>.',afterTone:'y'},
+ {type:'watch',say:'Before you choose: Doggy knows <b>two ways to fetch</b>. Watch both.',s:{v:'asha'},btn:'▶ Show me both ways',anim:demo,after:'<b>Nose route:</b> run to one item, bring it back, repeat. Every item is its own trip, so it\'s cheap for a few items and costly for many.<br><b>Sweep:</b> push the cart past every crate once and take everything with the smell. Always 16,950 crate checks, for 1 item or 200,000.',afterTone:'y',next:'Choose for Asha'},
+ {type:'choice',say:'<b>Asha has 12 items.</b> Which way should Doggy fetch them? The cost for Asha is on each option.',s:{v:'asha',bub:['Smell #7: about 12 items']},opts:[
+  {b:'Nose route',sp:'Run to each item and bring it back, one at a time.',cost:'For Asha: 12 trips = 36 crate checks',bar:36/16950,i:'In SQL Server: index seek + key lookup',ok:1,msg:'Good dog! 12 items × 3 = <b>36 crate checks</b>. A sweep checks all 16,950 crates.'},
+  {b:'Sweep',sp:'Push the cart past every crate once.',cost:'For Asha: 1 lap = 16,950 crate checks',bar:1,i:'In SQL Server: clustered index scan',stamp:'16,950 CRATES FOR 12 ITEMS',msg:'A whole sweep (16,950 crate checks) for 12 items? The nose route needs 36. Try again.'}],
+  go:'Fetch Asha\'s items',anim:async()=>{hud(0);await noseTrips(3,0,36,2600);pile(12);await wag();bubble('Habit learned: nose route','habit');await scribble()},after:'Done: 36 crate checks, and Doggy\'s stamina barely moved. Doggy also <b>learned a habit</b>: for this job, nose route. Dogs are creatures of habit, and so is SQL Server: it saves the <b>plan</b> in the <b>plan cache</b> and reuses it next time without sniffing. Maya, the handler, writes it in her logbook.',next:'Next visitor'},
+ {type:'watch',say:'Here comes <b>Balloon Bob</b>: 200,000 of his balloons drifted into the depot. Same job, so Doggy doesn\'t sniff. Habit says nose route. <b>Watch Doggy\'s stamina.</b>',s:{hud:36},btn:'▶ Watch Balloon Bob\'s search',anim:async()=>{await walkIn('bob',700);bubble('Nose route, like always!','habit');await wait(1300);await noseTrips(8,36,600036,8200);await flop();visSad(true);bubble('Smell #42: 200,000 items');await slam('PARAMETER SNIFFING!','#c8371e')},after:'<b>Parameter sniffing!</b> Doggy sniffed only the first visitor (12 items) and kept that habit for <b>200,000 items</b>: 600,000 crate checks, a whole day\'s stamina gone on one visitor. A sweep needed 16,950.',afterTone:'r',next:'What just happened?'},
  {type:'recap',say:'The habit was right for Asha. It was reused for Balloon Bob. Nobody made a mistake, and it still went wrong.',tone:'g',s:{v:'bob',hud:600036,pose:'flop',sad:true,panel:PANEL_R1},next:'Start round 2'}
 ]},
 {name:'Big first',steps:[
- {type:'next',say:'Next morning. The server restarted overnight, so Scout starts fresh, with <b>no habit</b>. This time <b>Balloon Bob comes first</b>.',s:{},btn:'Let Balloon Bob in',anim:()=>walkIn('bob')},
- {type:'tap',tap:'vis',say:'No habit yet, so Scout sniffs. <b>Tap Bob\'s balloon.</b>',s:{v:'bob'},anim:()=>sniff('Smell #42: about 200,000 items'),after:'Sniff sniff… smell #42, about <b>200,000 items!</b>',afterTone:'y'},
- {type:'choice',say:'<b>200,000 items.</b> How will you fetch them?',s:{v:'bob',bub:['Smell #42: about 200,000 items']},opts:[
-  {b:'Nose route',sp:'About 3 crate checks per item.',i:'Index seek + key lookup',stamp:'600,000 CRATE CHECKS',msg:'200,000 × 3 = 600,000 crate checks. You saw Scout flop in round 1! Try again.'},
-  {b:'Sweep',sp:'Push the cart past every crate. 16,950 crate checks, always.',i:'Clustered index scan',ok:1,msg:'Good dog! One sweep: <b>16,950 crate checks</b> instead of 600,000.'}],
+ {type:'next',say:'Next morning. The server restarted overnight, so Doggy starts fresh, with <b>no habit</b>. This time <b>Balloon Bob comes first</b>.',s:{},btn:'Let Balloon Bob in',anim:()=>walkIn('bob')},
+ {type:'tap',tap:'vis',say:'No habit yet, so Doggy sniffs. <b>Tap Bob\'s balloon.</b>',s:{v:'bob'},anim:()=>sniff('Smell #42: about 200,000 items'),after:'Sniff sniff… smell #42, about <b>200,000 items!</b>',afterTone:'y'},
+ {type:'choice',say:'<b>Balloon Bob has 200,000 items.</b> Which way should Doggy fetch them?',s:{v:'bob',bub:['Smell #42: about 200,000 items']},opts:[
+  {b:'Nose route',sp:'Run to each item and bring it back, one at a time.',cost:'For Bob: 200,000 trips = 600,000 crate checks',bar:1,i:'In SQL Server: index seek + key lookup',stamp:'600,000 CRATE CHECKS',msg:'200,000 × 3 = 600,000 crate checks. You saw Doggy flop in round 1! Try again.'},
+  {b:'Sweep',sp:'Push the cart past every crate once.',cost:'For Bob: 1 lap = 16,950 crate checks',bar:16950/600000,i:'In SQL Server: clustered index scan',ok:1,msg:'Good dog! One sweep: <b>16,950 crate checks</b> instead of 600,000.'}],
   go:'Fetch Bob\'s balloons',anim:async()=>{hud(0);await sweep(0,3400);pile(200000);await wag();bubble('Habit learned: sweep','habit');await scribble()},after:'One sweep, 16,950 crate checks. New habit: <b>sweep</b>.',next:'Next visitor'},
  {type:'watch',say:'<b>Tiny Tom</b> lost one sock and brought the other. Habit says sweep, so no sniffing.',s:{hud:16950},btn:'▶ Watch Tiny Tom\'s search',anim:async()=>{await walkIn('tom',700);bubble('Sweep, like always!','habit');await wait(1100);await sweep(16950,3800);bubble('Smell #3: 1 item');await slam('A WHOLE SWEEP FOR 1 SOCK','#b86a00')},after:'16,950 crate checks for 1 sock, where the nose route needed 3. <b>Slower than needed, but never worse than one sweep.</b>',afterTone:'o',next:'Compare the two rounds'},
  {type:'recap',say:'Big visitor first: small visitors pay for a whole sweep. Small visitor first: big visitors pay without limit.',tone:'g',s:{v:'tom',hud:33900,panel:PANEL_R2},next:'Start round 3'}
 ]},
 {name:'Nap time',steps:[
- {type:'next',say:'Yesterday Balloon Bob came first, Scout\'s habit was <b>sweep</b>, and the whole day felt fine. Now it\'s night…',s:{},btn:'Let the night pass',anim:async()=>{await tw(1200,p=>night(.55*p));dogPose('sleep');await wait(500);bubble('Statistics updated');await wait(1400);bubble('zzz… what habit?','habit');await wait(1200)}},
- {type:'next',say:'Scout slept, and after a long sleep a dog forgets yesterday\'s habit. In SQL Server, the plan was thrown out of the cache (here, because the statistics were updated). In the morning, <b>Tiny Tom</b> comes first.',s:{night:.55,pose:'sleep',bub:['zzz… what habit?','habit']},btn:'Open the depot for Tiny Tom',anim:async()=>{bubble(null);await tw(900,p=>night(.55*(1-p)));dogPose('stand');await walkIn('tom',700);await sniff('Smell #3: 1 item');await wait(400);hud(0);await noseTrips(1,0,3,1300);bubble('Habit learned: nose route','habit');await scribble(700);await walkOut(500)}},
- {type:'watch',say:'Tiny Tom got his sock (3 crate checks). Scout\'s new habit: <b>nose route</b>. 9:05: Balloon Bob arrives, like every morning.',s:{hud:3,bub:['Habit learned: nose route','habit']},btn:'▶ Watch 9:05',anim:async()=>{bubble(null);await walkIn('bob',700);bubble('Nose route, like always!','habit');await wait(1100);await noseTrips(8,3,600003,7800);await flop();visSad(true);await slam('IT WAS FAST YESTERDAY','#c8371e')},after:'600,000 crate checks, and Scout is worn out. Yesterday Bob got a sweep (16,950).',afterTone:'r',next:'Find out why'},
+ {type:'next',say:'Yesterday Balloon Bob came first, Doggy\'s habit was <b>sweep</b>, and the whole day felt fine. Now it\'s night…',s:{},btn:'Let the night pass',anim:async()=>{await tw(1200,p=>night(.55*p));dogPose('sleep');await wait(500);bubble('Statistics updated');await wait(1400);bubble('zzz… what habit?','habit');await wait(1200)}},
+ {type:'next',say:'Doggy slept, and after a long sleep a dog forgets yesterday\'s habit. In SQL Server, the plan was thrown out of the cache (here, because the statistics were updated). In the morning, <b>Tiny Tom</b> comes first.',s:{night:.55,pose:'sleep',bub:['zzz… what habit?','habit']},btn:'Open the depot for Tiny Tom',anim:async()=>{bubble(null);await tw(900,p=>night(.55*(1-p)));dogPose('stand');await walkIn('tom',700);await sniff('Smell #3: 1 item');await wait(400);hud(0);await noseTrips(1,0,3,1300);bubble('Habit learned: nose route','habit');await scribble(700);await walkOut(500)}},
+ {type:'watch',say:'Tiny Tom got his sock (3 crate checks). Doggy\'s new habit: <b>nose route</b>. 9:05: Balloon Bob arrives, like every morning.',s:{hud:3,bub:['Habit learned: nose route','habit']},btn:'▶ Watch 9:05',anim:async()=>{bubble(null);await walkIn('bob',700);bubble('Nose route, like always!','habit');await wait(1100);await noseTrips(8,3,600003,7800);await flop();visSad(true);await slam('IT WAS FAST YESTERDAY','#c8371e')},after:'600,000 crate checks, and Doggy is worn out. Yesterday Bob got a sweep (16,950).',afterTone:'r',next:'Find out why'},
  {type:'choice',say:'Bob\'s boss: <b>"Nothing changed! Why is it slow today?"</b> What happened?',s:{v:'bob',hud:600003,pose:'flop',sad:true},opts:[
   {b:'Bob lost more balloons',sp:'The data changed overnight',stamp:'SAME DATA',msg:'Bob has the same 200,000 balloons as yesterday. Try again.'},
-  {b:'Scout got slow',sp:'The dog is getting old',stamp:'SAME DOG',msg:'Same dog, fresh after a night\'s sleep. Try again.'},
-  {b:'The habit was forgotten',sp:'…and a small visitor came first',ok:1,msg:'Right! Scout forgot the habit overnight, Tiny Tom came first, and his routine (nose route) became the habit for everyone.'}],one:1,next:'Why habits get forgotten'},
+  {b:'Doggy got slow',sp:'The dog is getting old',stamp:'SAME DOG',msg:'Same dog, fresh after a night\'s sleep. Try again.'},
+  {b:'The habit was forgotten',sp:'…and a small visitor came first',ok:1,msg:'Right! Doggy forgot the habit overnight, Tiny Tom came first, and his routine (nose route) became the habit for everyone.'}],one:1,next:'Why habits get forgotten'},
  {type:'recap',say:'Whoever comes first after a plan is thrown away decides for everyone, until the next time.',tone:'g',s:{v:'bob',panel:PANEL_R3},next:'Start round 4'}
 ]},
 {name:'Logbook',steps:[
- {type:'next',say:'Maya, the handler, has seen enough: <b>"Why did that take all morning?"</b> From now on <b>you\'re the handler</b>. First job: check what Scout learned.',s:{v:'bob',sad:true,hud:600003,pose:'flop'},btn:'Become the handler',anim:async()=>{await tw(800,p=>{HX=lerp(336,302,ease(p));hT()})}},
+ {type:'next',say:'Maya, the handler, has seen enough: <b>"Why did that take all morning?"</b> From now on <b>you\'re the handler</b>. First job: check what Doggy learned.',s:{v:'bob',sad:true,hud:600003,pose:'flop'},btn:'Become the handler',anim:async()=>{await tw(800,p=>{HX=lerp(336,302,ease(p));hT()})}},
  {type:'tap',tap:'book',say:'Handlers write down every habit a dog learns. <b>Tap Maya\'s logbook.</b>',s:{v:'bob',sad:true,hud:600003,pose:'flop',hx:302},anim:async()=>{panel(BOOK,true,true)},after:'The logbook shows what the habit was learned on, and what came today.',afterTone:'y'},
  {type:'choice',say:'Read the logbook. What went wrong for Balloon Bob?',s:{v:'bob',sad:true,pose:'flop',hx:302,panel:BOOK,book:true},opts:[
   {b:'Habit learned on 1 item, used for 200,000',sp:'Compiled for smell #3, running for #42',ok:1,msg:'Right! The habit was learned on Tiny Tom (1 sock) and reused for Balloon Bob (200,000 balloons).'},
-  {b:'Scout sniffed Bob badly',sp:'It picked the nose route for 200,000',stamp:'IT NEVER SNIFFED BOB',msg:'The logbook says Scout learned on smell #3 (1 sock). It never sniffed Bob. Try again.'}],one:1,next:'Where this lives in SQL Server'},
+  {b:'Doggy sniffed Bob badly',sp:'It picked the nose route for 200,000',stamp:'IT NEVER SNIFFED BOB',msg:'The logbook says Doggy learned on smell #3 (1 sock). It never sniffed Bob. Try again.'}],one:1,next:'Where this lives in SQL Server'},
  {type:'recap',say:'When a query is slow for some values, compare the compiled value with the runtime value.',tone:'g',s:{v:'bob',pose:'flop',hx:302,panel:PANEL_R4,book:true},next:'Start round 5'}
 ]},
 {name:'Training',steps:[
- {type:'lessons',say:'<b>Training school.</b> Pick a training, then watch a whole day of 6 visitors. Fewer crate checks keep Scout fresh, but watch how often Scout has to sniff too.',s:{}}
+ {type:'lessons',say:'<b>Training school.</b> Pick a training, then watch a whole day of 6 visitors. Fewer crate checks keep Doggy fresh, but watch how often Doggy has to sniff too.',s:{}}
 ]}
 ];
 
@@ -352,7 +363,7 @@ function doTap(st){ rings(st.tap); const target=st.tap==='vis'?$('vis'):$('bookH
  target.onclick=act; target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}};
 }
 function doChoice(st){ const a=$('answers'); if(st.one)a.className='one';
- st.opts.forEach(o=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML=`<b>${o.b}</b><span>${o.sp}</span>${o.i?`<i>${o.i}</i>`:''}`; a.appendChild(b);
+ st.opts.forEach(o=>{ const b=document.createElement('button'); b.className='opt'; const ic=o.b==='Nose route'?NOSE_IC:o.b==='Sweep'?CART_IC:''; b.innerHTML=`<b>${ic}${o.b}</b><span>${o.sp}</span>${o.cost?`<em class="cost"><span class="bar"><u style="width:${Math.max(3,o.bar*100).toFixed(0)}%;background:${o.bar<.5?'#23724a':'#c8371e'}"></u></span>${o.cost}</em>`:''}${o.i?`<i>${o.i}</i>`:''}`; a.appendChild(b);
   b.onclick=async()=>{ if(o.ok){ a.querySelectorAll('button').forEach(x=>{x.disabled=true;x.dataset.lock=1}); stamp(null); say(o.msg,'g');
     if(st.go){ setNext(st.go,async()=>{ $('next').hidden=true; if(await run(st.anim)){ say(st.after,'g'); setNext(st.next,forward)} }) } else setNext(st.next,forward) }
    else { say(o.msg,'r'); b.classList.add('wrong'); await run(()=>slam(o.stamp,'#c8371e')) } } })
@@ -361,7 +372,7 @@ function doWatch(st){ const play=async()=>{ scene(st.s); say(st.say,st.tone||'y'
  $('again').onclick=play; setNext(st.btn,play)}
 function doRecap(st){ setNext(st.next,forward)}
 function doLessons(st){ const a=$('answers');
- const list=`<h3>Today's visitors</h3><table><tr><th>Visitor</th><th class="n">Items</th><th>Best routine</th><th class="n">Checks</th></tr>${DAY.map(k=>{const v=V[k],p=best(v.b);return`<tr><td>${v.n}</td><td class="n">${fmt(v.b)}</td><td><span class="chip${p[0]}">${p}</span></td><td class="n">${fmt(checks(p,v.b))}</td></tr>`}).join('')}<tr><th>Best possible</th><th></th><th></th><th class="n">43,059</th></tr></table><p class="low" style="margin-top:6px">Nose route = 3 crate checks per item. Sweep = 16,950, always. Scout can do about 600,000 crate checks a day.</p>`;
+ const list=`<h3>Today's visitors</h3><table><tr><th>Visitor</th><th class="n">Items</th><th>Best routine</th><th class="n">Checks</th></tr>${DAY.map(k=>{const v=V[k],p=best(v.b);return`<tr><td>${v.n}</td><td class="n">${fmt(v.b)}</td><td><span class="chip${p[0]}">${p}</span></td><td class="n">${fmt(checks(p,v.b))}</td></tr>`}).join('')}<tr><th>Best possible</th><th></th><th></th><th class="n">43,059</th></tr></table><p class="low" style="margin-top:6px">Nose route = 3 crate checks per item. Sweep = 16,950, always. Doggy can do about 600,000 crate checks a day.</p>`;
  panel(list,false);
  Object.entries(L).forEach(([k,l])=>{ const b=document.createElement('button'); b.className='opt'+(tried.has(k)?' tried':''); b.innerHTML=`<b>${l.t}${tried.has(k)?' ✓':''}</b><i>${l.real}</i>`; a.appendChild(b); b.onclick=()=>playDay(k)});
  if(tried.size>=3) setNext('See the recap',finale);
@@ -376,15 +387,15 @@ async function playDay(k){ const l=L[k]; tried.add(k); clearUI(); panel(null); s
  routines(false); bubble(null);
  const grade=total<=43059?'g':total<=CAP?'o':'r';
  const stam=Math.max(0,Math.round(100*(1-total/CAP)));
- say(`<b>${l.t}:</b> ${fmt(total)} crate checks, ${sniffs} sniff${sniffs===1?'':'s'}. ${wornAt?`Scout was worn out by ${wornAt}.`:`Stamina left: ${stam}%.`} <small>(best possible: 43,059)</small>`,grade);
+ say(`<b>${l.t}:</b> ${fmt(total)} crate checks, ${sniffs} sniff${sniffs===1?'':'s'}. ${wornAt?`Doggy was worn out by ${wornAt}.`:`Stamina left: ${stam}%.`} <small>(best possible: 43,059)</small>`,grade);
  panel(`<h3>${l.t} <span class="low">· ${l.real}</span></h3><table><tr><th>Visitor</th><th class="n">Items</th><th>Routine</th><th class="n">Checks</th></tr>${rows.map(([v,p,n])=>`<tr><td>${v.n}</td><td class="n">${fmt(v.b)}</td><td><span class="chip${p[0]}">${p}</span></td><td class="n">${fmt(n)}</td></tr>`).join('')}<tr><th>Total</th><th></th><th>${sniffs} sniff${sniffs===1?'':'s'}</th><th class="n">${fmt(total)}</th></tr></table><p class="good" style="margin-top:6px">Good: ${l.good}</p><p class="bad">Bad: ${l.bad}</p>`);
  const all=tried.size>=Object.keys(L).length;
  setNext(all?'See the recap':'Pick another training',all?finale:()=>{render()});
  if(tried.size>=3 && !all){ const b=$('again'); b.hidden=false; b.disabled=false; b.textContent='See the recap'; b.onclick=finale }
 }
 function finale(){ done.add(4); hist.push([ri,si]); clearUI(); chips(); scene({routines:true});
- say('<b>Recap: parameter sniffing.</b> Scout sniffs the first visitor, learns a habit and repeats it. Great when visitors are alike; exhausting when item counts vary a lot.','g');
- panel(`<h3>Parameter sniffing in one screen</h3><p>SQL Server compiles a plan for the <b>first parameter value</b> it sees, saves it in the <b>plan cache</b>, and reuses it for every value after, until the plan is thrown away.</p><p class="good">Good: saves compiling on every run; most of the time the plan fits.</p><p class="bad">Bad: with skewed data one plan can't fit everyone, and the plan can flip after a restart, a statistics update or memory pressure.</p><p><b>Spot it:</b> ParameterCompiledValue vs ParameterRuntimeValue in the actual plan.</p><table><tr><th>Training</th><th>Catch</th></tr><tr><td>OPTION (RECOMPILE)</td><td>CPU on every run</td></tr><tr><td>OPTIMIZE FOR a value</td><td>wrong for the others</td></tr><tr><td>Local variable / UNKNOWN</td><td>average guess</td></tr><tr><td>Query Store forcing</td><td>one plan, needs watching</td></tr><tr><td>PSP (SQL Server 2022)</td><td>"=" only, 3 plans max</td></tr></table><p class="low" style="margin-top:8px">Simplified: Scout plays both the optimizer and the plan cache. Crate checks stand in for logical reads; 16,950 crates and ~3 reads per item come from a 1,000,000-row lab table, where SQL Server itself switched from seek to scan at 4,913 rows (by cost, not by crate checks). Visitors, item counts, Scout's 600,000-check stamina and the routine sizes are made up.<br>Our words: depot, crate, nose route, sweep, habit, logbook, stamina. Real words: parameter sniffing, plan cache, statistics, index seek, key lookup, scan, PSP, ParameterCompiledValue.</p>`);
+ say('<b>Recap: parameter sniffing.</b> Doggy sniffs the first visitor, learns a habit and repeats it. Great when visitors are alike; exhausting when item counts vary a lot.','g');
+ panel(`<h3>Parameter sniffing in one screen</h3><p>SQL Server compiles a plan for the <b>first parameter value</b> it sees, saves it in the <b>plan cache</b>, and reuses it for every value after, until the plan is thrown away.</p><p class="good">Good: saves compiling on every run; most of the time the plan fits.</p><p class="bad">Bad: with skewed data one plan can't fit everyone, and the plan can flip after a restart, a statistics update or memory pressure.</p><p><b>Spot it:</b> ParameterCompiledValue vs ParameterRuntimeValue in the actual plan.</p><table><tr><th>Training</th><th>Catch</th></tr><tr><td>OPTION (RECOMPILE)</td><td>CPU on every run</td></tr><tr><td>OPTIMIZE FOR a value</td><td>wrong for the others</td></tr><tr><td>Local variable / UNKNOWN</td><td>average guess</td></tr><tr><td>Query Store forcing</td><td>one plan, needs watching</td></tr><tr><td>PSP (SQL Server 2022)</td><td>"=" only, 3 plans max</td></tr></table><p class="low" style="margin-top:8px">Simplified: Doggy plays both the optimizer and the plan cache. Crate checks stand in for logical reads; 16,950 crates and ~3 reads per item come from a 1,000,000-row lab table, where SQL Server itself switched from seek to scan at 4,913 rows (by cost, not by crate checks). Visitors, item counts, Doggy's 600,000-check stamina and the routine sizes are made up.<br>Our words: depot, crate, nose route, sweep, habit, logbook, stamina. Real words: parameter sniffing, plan cache, statistics, index seek, key lookup, scan, PSP, ParameterCompiledValue.</p>`);
  setNext('Play again',()=>{hist=[];ri=0;si=0;tried.clear();done.clear();render()});
 }
 const h=null;

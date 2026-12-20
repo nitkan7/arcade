@@ -2,13 +2,14 @@
 
 Run from anywhere:  python3 tools/build_site.py
 Each game's own game.html is written by hand and never touched here.
-To add a game: add its folder with game.html, add it to GAMES below, add its card in street.py, run this.
+To add a game: add its folder with game.html, add it to GAMES below, add its card in street.py,
+add its art to ART in make_share_images.py and a line to SHARE_ALT below, run make_share_images.py, then run this.
 
 Testing live without anyone knowing:  python3 tools/build_site.py --test
 writes a full copy into test/ (games included), marked TEST, hidden from search engines, and not counted.
 Commit only test/ to main to try it at https://nitkan7.github.io/arcade/test/
 """
-import json, os, re, shutil, sys
+import html, json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)  # the repo root
@@ -20,6 +21,8 @@ BADGE = '<div style="position:fixed;right:10px;bottom:10px;z-index:99;background
 LIVE = "false" if TEST else "location.hostname==='nitkan7.github.io'"
 if TEST:
     shutil.rmtree(DEST, ignore_errors=True)
+# share cards (what LinkedIn, WhatsApp, Slack and X show for a link) need full addresses
+SITE = 'https://nitkan7.github.io/arcade/' + ('test/' if TEST else '')
 
 ns = {}
 exec(open(os.path.join(HERE, 'street.py')).read(), ns)
@@ -33,6 +36,36 @@ GAMES = [
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
 ]
+
+# what each share picture shows, for people who can't see it (pictures come from tools/make_share_images.py)
+SHARE_ALT = {
+    '': 'A street at night. The shops are parts of SQL Server; the Kitchen and the Detective’s office are open.',
+    'lock-manager': 'A kitchen with two pots, one marked Shared and one Exclusive, and the question “Grant or wait?”',
+    'lock-escalation': 'Thirty small red row locks turning into one big table lock.',
+    'purge': 'One big red lock, a clock, and four blue sessions queued behind the lock.',
+    'blocking': 'A cork board with sessions 52, 55 and 61 joined by red yarn, a magnifying glass, and the question “Who started it?”',
+    'isolation-levels': 'A wedding arch seen through a camera viewfinder, three guests, a printed family photo, and the question “What’s in your photo?”',
+}
+
+def share_tags(folder, title, line):
+    """Open Graph and X tags for one page; the picture tags only if its share.png exists."""
+    path = f'{folder}/' if folder else ''
+    a = lambda v: html.escape(v, quote=True)
+    tags = [f'<meta property="og:type" content="website">',
+            f'<meta property="og:site_name" content="SQL Dex Arcade">',
+            f'<meta property="og:title" content="{a(title)}">',
+            f'<meta property="og:description" content="{a(line)}">',
+            f'<meta property="og:url" content="{SITE}{path}">']
+    if os.path.exists(os.path.join(OUT, path, 'share.png')):
+        tags += [f'<meta property="og:image" content="{SITE}{path}share.png">',
+                 '<meta property="og:image:width" content="1200">',
+                 '<meta property="og:image:height" content="630">',
+                 f'<meta property="og:image:alt" content="{a(SHARE_ALT.get(folder, title))}">',
+                 '<meta name="twitter:card" content="summary_large_image">']
+    else:
+        print(f'warning: {path or "the street"} has no share.png: run tools/make_share_images.py')
+        tags.append('<meta name="twitter:card" content="summary">')
+    return '\n'.join(tags) + '\n'
 
 # ---------- the street page ----------
 body = main[main.index('<x-dc>') + 6: main.index('</x-dc>')]
@@ -69,7 +102,7 @@ index = f'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SQL Dex Arcade: games and simulations for SQL Server</title>
 <meta name="description" content="Games and simulations about how SQL Server works inside. Be the Lock Manager, watch lock escalation happen, and more.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+{share_tags('', 'SQL Dex Arcade: play SQL Server from the inside', 'Games and simulations for SQL Server. Become one part of SQL Server and make its decisions.')}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <script>
 // pick the street's look from the reader's clock before the page paints
 (function(){{var h=new Date().getHours();document.documentElement.dataset.time=h>=5&&h<10?'morning':h>=10&&h<17?'day':h>=17&&h<20?'evening':'night'}})();
@@ -100,6 +133,8 @@ if({LIVE}){{var i=new Image();i.src='https://hits.sh/nitkan7.github.io/arcade.sv
 index = index.replace('<head>\n', '<head>\n' + HIDE, 1).replace('<body>\n', '<body>\n' + BADGE, 1)
 os.makedirs(DEST, exist_ok=True)
 open(f'{DEST}/index.html', 'w').write(index)
+if TEST and os.path.exists(os.path.join(OUT, 'share.png')):
+    shutil.copy(os.path.join(OUT, 'share.png'), f'{DEST}/share.png')
 
 # ---------- each game: game.html (the piece itself) + index.html (a page around it) ----------
 for folder, title, line in GAMES:
@@ -117,7 +152,7 @@ for folder, title, line in GAMES:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · SQL Dex Arcade</title>
 <meta name="description" content="{line}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+{share_tags(folder, title, line)}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
 :root{{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}}
 /* laptops and bigger: show everything at 80%, like the browser's own zoom */
@@ -171,6 +206,8 @@ btns.forEach(function(b){{b.addEventListener('click',function(){{count('/'+b.dat
     if TEST:
         os.makedirs(f'{DEST}/{folder}', exist_ok=True)
         shutil.copy(game, f'{DEST}/{folder}/game.html')
+        if os.path.exists(os.path.join(OUT, folder, 'share.png')):
+            shutil.copy(os.path.join(OUT, folder, 'share.png'), f'{DEST}/{folder}/share.png')
     open(f'{DEST}/{folder}/index.html', 'w').write(page)
 
 print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))

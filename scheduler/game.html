@@ -158,7 +158,7 @@ const gUI=el('g',{},svg);
 let TS=1, run=0, timers=[], tweens=[];
 const X='cancel';
 function wait(ms){const id=run;return new Promise((res,rej)=>timers.push({t:ms/1000,res,rej,id}))}
-function tween(o,k,to,ms,ease=io,cb=null){const id=run;return new Promise((res,rej)=>{tweens=tweens.filter(w=>!(w.o===o&&w.k===k));tweens.push({o,k,f:o[k],to,t:0,d:Math.max(.001,ms/1000),ease,res,rej,id,cb})})}
+function tween(o,k,to,ms,ease=io,cb=null){const id=run;return new Promise((res,rej)=>{tweens=tweens.filter(w=>{if(w.o===o&&w.k===k){w.res();return false}return true});tweens.push({o,k,f:o[k],to,t:0,d:Math.max(.001,ms/1000),ease,res,rej,id,cb})})}
 function io(t){return t<.5?2*t*t:1-(-2*t+2)**2/2}
 function lin(t){return t}
 function outb(t){const c=1.70158;return 1+(c+1)*(t-1)**3+c*(t-1)**2}
@@ -183,11 +183,11 @@ function fit(r){let [x,y,w,h]=r;const sw=svg.clientWidth||W,sh=svg.clientHeight|
 let camKey='all', spotOn=false;
 let follow=null,subj=null;let VH=520;
 function aspect(){return (svg.clientWidth||W)/(svg.clientHeight||H)}
-function look(key,ms=900,dimIt=true,force=false){
+function look(key,ms=650,dimIt=true,force=false){if(ms>1)ms=Math.min(ms,650);
  tweens=tweens.filter(w=>{if(w.o===cam){w.res();return false}return true});
  if(key&&typeof key==='object'&&!Array.isArray(key)){follow=key;spotOn=false;if(!ms)snapFollow();return tween(spot,'a',0,ms||1)}
  camKey=key;const r=Array.isArray(key)?key:F[key];let f=fit(r);
- VH=Math.max(420,Math.min(600,(svg.clientHeight||500)*.8));if(!force&&f.h>VH+100&&subj&&VH*aspect()<W){follow=subj;spotOn=false;if(!ms)snapFollow();return ms?tween(spot,'a',0,ms):(spot.a=0)}
+ if(!force&&f.h>VH+100&&subj&&VH*aspect()<W){follow=subj;spotOn=false;if(!ms)snapFollow();return ms?tween(spot,'a',0,ms):(spot.a=0)}
  follow=null;
  spotOn=dimIt&&key!=='all';const p=[];
  for(const k of['x','y','w','h']){p.push(ms?tween(cam,k,f[k],ms):(camT[k]=f[k],cam[k]=f[k]))}
@@ -196,10 +196,11 @@ function look(key,ms=900,dimIt=true,force=false){
  p.push(ms?tween(spot,'a',spotOn?.42:0,ms):(spot.a=spotOn?.42:0));
  if(ms&&Math.abs(f.w-cam.w)>60)sfx('whoosh');
  return all(p)}
-function followRect(){const a=aspect();VH=Math.max(420,Math.min(600,(svg.clientHeight||500)*.8));let vh=VH,vw=vh*a;if(vw>W){vw=W;vh=vw/a}const fx=follow.x+(follow.lead||0);let x=fx-vw/2,y=(follow.cy||470)-vh*.62;x=Math.max(0,Math.min(W-vw,x));y=Math.max(-40,Math.min(H-vh+20,y));return {x,y,w:vw,h:vh}}
+function calcVH(){VH=Math.max(420,Math.min(600,(svg.clientHeight||500)*.8))}
+function followRect(){const a=aspect();let vh=VH,vw=vh*a;if(vw>W){vw=W;vh=vw/a}const fx=follow.x+(follow.lead||0);let x=fx-vw/2,y=(follow.cy||470)-vh*.62;x=Math.max(0,Math.min(W-vw,x));y=Math.max(-40,Math.min(H-vh+20,y));return {x,y,w:vw,h:vh}}
 function snapFollow(){const f=followRect();Object.assign(camT,f);Object.assign(cam,f)}
 function refit(){if(follow){snapFollow();return}const r=Array.isArray(camKey)?camKey:F[camKey];const f=fit(r);Object.assign(camT,f);Object.assign(cam,f)}
-new ResizeObserver(()=>{refit();layoutGuard()}).observe(svg);
+let lastSz='';new ResizeObserver(()=>{const sz=svg.clientWidth+'x'+svg.clientHeight;if(sz===lastSz)return;const first=!lastSz.includes('x0')&&lastSz==='';lastSz=sz;calcVH();if(first){refit();return}if(follow)return;const r=Array.isArray(camKey)?camKey:F[camKey];const f=fit(r);for(const k of['x','y','w','h'])tween(cam,k,f[k],220).catch(()=>{})}).observe(svg);
 
 /* ---------- background (static) ---------- */
 (function bg(){
@@ -475,14 +476,15 @@ function update(dt){
  C.mh.setAttribute('transform',`rotate(${(gst.clock%60)*6})`);C.hh.setAttribute('transform',`rotate(${(gst.clock/60)*30})`);
  for(const o of sortables)if(o.p)o.y=o.p.y+(o.p.pose==='sit'?-2:0);
 }
-function camFollow(dt){if(!follow)return;const f=followRect(),k=1-Math.exp(-dt*3.2);for(const q of['x','y','w','h'])cam[q]+=(f[q]-cam[q])*k}
+function camFollow(dt){if(!follow)return;const f=followRect();const dx=f.x-cam.x;if(Math.abs(dx)<cam.w*.08&&Math.abs(f.w-cam.w)<2&&Math.abs(f.y-cam.y)<2)return;const k=1-Math.exp(-dt*7);for(const q of['x','y','w','h']){const d=f[q]-cam[q];cam[q]=Math.abs(d)<.5?f[q]:cam[q]+d*k}}
+let lastVB='',lastHole='';
 function render(){
  for(const p of Object.values(people))drawP(p);
  const vis=sortables.filter(o=>o.p?o.p.vis:o.vis);const ord=vis.slice().sort((a,b)=>a.y-b.y);
  const key=ord.map(o=>sortables.indexOf(o)).join(',');if(key!==orderKey){orderKey=key;ord.forEach(o=>gA.appendChild(o.g))}
  for(const o of sortables)if(!o.p)o.g.style.display=o.vis?'':'none';
- svg.setAttribute('viewBox',`${cam.x.toFixed(1)} ${cam.y.toFixed(1)} ${cam.w.toFixed(1)} ${cam.h.toFixed(1)}`);
- hole.setAttribute('x',spot.x);hole.setAttribute('y',spot.y);hole.setAttribute('width',spot.w);hole.setAttribute('height',spot.h);dim.setAttribute('opacity',spot.a.toFixed(3));
+ const vb=`${cam.x.toFixed(1)} ${cam.y.toFixed(1)} ${cam.w.toFixed(1)} ${cam.h.toFixed(1)}`;if(vb!==lastVB){lastVB=vb;svg.setAttribute('viewBox',vb)}
+ const on=spot.a>.01;dim.style.display=on?'':'none';if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;hole.setAttribute('x',spot.x);hole.setAttribute('y',spot.y);hole.setAttribute('width',spot.w);hole.setAttribute('height',spot.h);dim.setAttribute('opacity',spot.a.toFixed(3))}}
 }
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;update(dt*TS);camFollow(dt);render();motorLevel();requestAnimationFrame(frame)}
 
@@ -816,9 +818,10 @@ h?.ready?h.ready(start):start(h?.data??{});
 }
 </script>
 <script>
-// inside the arcade page: never taller than the part of the screen below the frame's top, so the buttons stay on screen
-(function(){function fitFrame(){try{const f=window.frameElement;if(!f)return;const h=parent.innerHeight-f.getBoundingClientRect().top-6;document.documentElement.style.setProperty('--fit',Math.max(320,Math.round(h))+'px')}catch(e){}}
-fitFrame();addEventListener('resize',fitFrame);try{if(window.frameElement){parent.addEventListener('resize',fitFrame);parent.addEventListener('scroll',fitFrame,{passive:true})}}catch(e){}})();
+// inside the arcade page: as tall as the screen below the frame's top, so the buttons stay on screen.
+// Only re-measured when the phone really changes size (rotation), not when the address bar slides while scrolling.
+(function(){let lastW=0,lastH=0;function fitFrame(){try{const f=window.frameElement;if(!f)return;const W=parent.innerWidth,H=parent.innerHeight;if(W===lastW&&Math.abs(H-lastH)<120)return;lastW=W;lastH=H;const h=H-f.getBoundingClientRect().top-6;document.documentElement.style.setProperty('--fit',Math.max(320,Math.round(h))+'px')}catch(e){}}
+fitFrame();try{if(window.frameElement)parent.addEventListener('resize',fitFrame)}catch(e){}})();
 </script>
 <!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->
 <script>

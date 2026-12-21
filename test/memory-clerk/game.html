@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Clerk: how much memory does this sort get?</title>
+<meta name="claude:search" content="A SQL Dex Arcade game about SQL Server memory grants. You are a stick-figure runner fetching library books in year order: the clerk hands you a sorting rack sized from the catalogue card before you start, the rack fills up and you spill piles down a chute to the cellar (tempdb), or you wait at the gate while someone hogs a giant rack (RESOURCE_SEMAPHORE). Flat illustrated library, beginner questions, sound, recap.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#1f1d1b);--ink:light-dark(#141210,#f1ede6);--card:light-dark(#fff,#2b2825);--mut:light-dark(#5a544c,#b9b2a7);--y:#ffe27a;--g:#bfe5c9;--r:#f6b3a6;--line:#141210}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 'Schibsted Grotesk',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #1d5bb8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:var(--fit,100dvh);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(180px,1fr) auto;grid-template-areas:"top" "chips" "say" "stage" "panel";max-width:1600px;margin:0 auto;position:relative}
+#top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
+.pill{min-height:44px;border:2.5px solid var(--line);border-radius:22px;padding:0 12px;background:#fff;color:#141210;font-weight:800;font-size:13.5px;box-shadow:2px 2px 0 var(--line);flex:none}
+#ttl{flex:1;font-weight:800;font-size:15px;line-height:1.1}#ttl small{display:block;font-weight:500;font-size:11.5px;color:var(--mut)}
+#snd{width:44px;height:44px;border-radius:50%;background:#f2b632;border:2.5px solid var(--line);font-size:19px;flex:none;box-shadow:2px 2px 0 var(--line);color:#141210}
+#snd.off{background:#cfc8bd}
+#tip{position:absolute;right:10px;top:56px;background:#141210;color:#fff;font-size:12px;padding:4px 8px;border-radius:8px;z-index:9;display:none}
+#chips{grid-area:chips;display:flex;gap:6px;padding:4px 10px 6px;overflow-x:auto;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:800;background:#fff;color:#141210;line-height:1.15;text-align:left}
+.chip small{display:block;font-weight:500;font-size:10px;opacity:.75}.chip.on{background:#141210;color:#fff}.chip.done{background:#cfe6d8}
+#say{grid-area:say;margin:0 10px;border:2.5px solid var(--line);border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.4;box-shadow:3px 3px 0 var(--line);background:var(--y);color:#141210;max-height:42dvh;overflow:auto}
+#say.g{background:var(--g)}#say.r{background:var(--r)}#say.pop{animation:pop .35s}#say.shake{animation:shake .45s}
+#say .k{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;opacity:.8;margin-bottom:2px}
+#say b{font-weight:800}
+.real{display:inline-block;background:#141210;color:#fff;border-radius:6px;padding:0 6px;font-size:.88em;font-weight:700;white-space:nowrap}
+.own{display:inline-block;border:1.5px dashed #141210;border-radius:6px;padding:0 5px;font-size:.88em;font-weight:700;white-space:nowrap}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:none}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+#stage{grid-area:stage;position:relative;margin:8px 10px 0;border:2.5px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(#efe6d6 0 55%,#3b3631 55%)}
+#stage.shake{animation:shake .45s}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hc{background:#141210;color:#fff;border:2px solid #141210;border-radius:14px;padding:2px 10px;font-weight:800;font-size:13px}
+.hc.red{background:#c8371e}.hc.green{background:#23724a}.hc.w{background:#fff;color:#141210}
+#stamp{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;display:none;border:4px solid #c8371e;color:#c8371e;background:rgba(255,255,255,.9);font-weight:800;font-size:clamp(18px,4.2vw,30px);letter-spacing:.04em;padding:6px 16px;border-radius:8px;white-space:nowrap;box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),inset 0 0 0 5px #c8371e}
+#stamp.on{display:block;animation:stampin .35s ease-out}
+#stamp.green{border-color:#23724a;color:#23724a;box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),inset 0 0 0 5px #23724a}
+@keyframes stampin{0%{transform:translate(-50%,-50%) rotate(-7deg) scale(2.2);opacity:0}100%{transform:translate(-50%,-50%) rotate(-7deg) scale(1);opacity:1}}
+#slow{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);color:#fff;font-weight:800;font-size:11px;letter-spacing:.2em;display:none;text-shadow:0 1px 2px #000}
+#panel{grid-area:panel;padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px}
+#answers{display:flex;flex-direction:column;gap:7px}
+.a{min-height:46px;border:2.5px solid var(--line);border-radius:12px;background:#fff;color:#141210;font-weight:700;font-size:14.5px;text-align:left;padding:6px 12px;box-shadow:3px 3px 0 var(--line);display:flex;align-items:center;gap:10px}
+.a i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;border:2px solid #141210;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.a.ok{background:#23724a;color:#fff}.a.ok i{border-color:#fff}.a.bad{background:#c8371e;color:#fff}.a.bad i{border-color:#fff}.a:disabled{cursor:default}
+#nav{display:flex;gap:8px}
+.b{min-height:46px;border:2.5px solid var(--line);border-radius:12px;background:#fff;color:#141210;font-weight:800;font-size:14px;padding:0 12px;box-shadow:3px 3px 0 var(--line)}
+.b.go{flex:1;background:#141210;color:#fff}.b.glow{animation:glow 1.2s infinite}
+@keyframes glow{0%,100%{box-shadow:3px 3px 0 var(--line)}50%{box-shadow:0 0 0 5px #ffe27a,3px 3px 0 var(--line)}}
+#tour{display:none;border:2.5px solid var(--line);border-radius:14px;background:#fff;color:#141210;padding:10px 12px;box-shadow:3px 3px 0 var(--line)}
+#tour .n{font-size:11px;font-weight:800;opacity:.7}#tour h3{margin:2px 0 4px;font-size:17px}#tour p{margin:0 0 8px;font-size:14.5px}
+#tour .row{display:flex;gap:8px}
+#recap{display:none;margin:0 10px;border:2.5px solid var(--line);border-radius:14px;background:#fff;color:#141210;padding:12px 14px;box-shadow:3px 3px 0 var(--line);overflow:auto;grid-area:say}
+#recap h2{margin:0 0 6px;font-size:20px;line-height:1.1}#recap h3{margin:12px 0 4px;font-size:15px}#recap p,#recap li{font-size:14px;margin:3px 0}#recap ul{padding-left:18px;margin:4px 0}
+#recap a{color:#1d5bb8;font-weight:700}
+.gb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gb div{border:2px solid #141210;border-radius:10px;padding:6px 8px;font-size:13.5px}.gb .gd{background:#d7efdf}.gb .bd{background:#fbd9d1}
+body.recap #say{display:none}body.recap #recap{display:block;max-height:calc(var(--fit,100dvh) - 120px)}
+@media (max-width:899px) and (orientation:portrait){body.recap #stage{display:none}body.recap #app{grid-template-rows:auto auto minmax(0,1fr) 0 auto}body.recap #recap{max-height:none;margin-bottom:10px}}
+body.tour #say,body.tour #answers{display:none}body.tour #tour{display:block}body.tour #nav{display:none}
+/* two columns: wide screens and sideways phones */
+@media (min-width:900px),(orientation:landscape) and (max-height:560px){
+ #app{grid-template-columns:minmax(300px,400px) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "chips stage" "say stage" "panel stage" ". stage"}
+ #stage{margin:4px 12px 12px 6px}
+ #say{max-height:none}#recap{grid-row:3/6;grid-column:1;margin-bottom:12px}
+ body.tour #tour{position:absolute;right:26px;bottom:26px;width:min(360px,40%);z-index:5}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #app{grid-template-columns:minmax(260px,330px) minmax(0,1fr)}
+ #top{padding:4px 8px 2px}#top .pill{min-height:40px}#snd{width:40px;height:40px}
+ #say{font-size:13.5px;padding:6px 10px}.a{min-height:44px;font-size:13.5px;padding:4px 10px}.b{min-height:44px}
+ #chips{padding:2px 8px 4px}.chip small{display:none}.chip{min-height:40px}
+ #ttl small{display:none}
+ body.tour #tour{width:min(300px,45%);right:18px;bottom:18px}#tour p{font-size:13px}
+}
+@media (max-width:380px){#say{font-size:14px}.a{font-size:13.5px}#ttl{font-size:13.5px}}
+</style>
+<div id="app">
+ <header id="top"><button class="pill" id="restart">↺ Start over</button><div id="ttl">Memory Clerk<small>How much memory does this sort get?</small></div><button id="snd" aria-label="Sound on">🔊</button></header>
+ <div id="tip">No sound? Tap the speaker off and on.</div>
+ <nav id="chips" aria-label="Rounds"></nav>
+ <div id="say" role="status" aria-live="polite"></div>
+ <div id="recap"></div>
+ <div id="stage"><svg id="world" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A library seen in cross-section: entrance and gate, reading room with the rack wall and the clerk, the book stacks, and the scratch cellar below"></svg>
+  <div id="hud"></div><div id="stamp"></div><div id="slow">SLOW MOTION</div></div>
+ <div id="panel"><div id="tour"><div class="n" id="tn"></div><h3 id="th"></h3><p id="tp"></p><div class="row"><button class="b" id="tb">‹ Back</button><button class="b go" id="tnx">Next stop ›</button></div></div>
+  <div id="answers"></div><div id="nav"></div></div>
+</div>
+<script>
+{
+// ================= SOUND (Web Audio, no files) =================
+let ctx=null,master=null,bedG=null,crowdG=null,on=true,started=false;
+try{on=localStorage.getItem('mc-sound')!=='off'}catch(e){}
+function mk(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();master.gain.value=on?0.9:0;master.connect(ctx.destination)}
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ mk();if(!ctx)return;if(ctx.state!=='running')ctx.resume();
+ try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
+ if(!started){started=true;bed();if(on)setTimeout(()=>{Snd.bell()},60);setTimeout(()=>{if(on&&ctx.state!=='running'){const t=document.getElementById('tip');t.style.display='block';setTimeout(()=>t.style.display='none',5000)}},1500)}}
+['touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true}));
+function tone(f,d,o={}){if(!ctx||!on||ctx.state!=='running')return;const t=ctx.currentTime+(o.at||0),os=ctx.createOscillator(),g=ctx.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.v||0.2,t+(o.a||0.008));g.gain.exponentialRampToValueAtTime(0.0001,t+d);os.connect(g);g.connect(o.dest||master);os.start(t);os.stop(t+d+0.05)}
+let nbuf=null;function noise(d,o={}){if(!ctx||!on||ctx.state!=='running')return;if(!nbuf){nbuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
+ const t=ctx.currentTime+(o.at||0),s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=nbuf;f.type=o.ft||'lowpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.fto)f.frequency.exponentialRampToValueAtTime(o.fto,t+d);f.Q.value=o.q||1;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.v||0.2,t+(o.a||0.005));g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(o.dest||master);s.start(t,Math.random());s.stop(t+d+0.05)}
+function bed(){if(!ctx)return;bedG=ctx.createGain();bedG.gain.value=0.05;bedG.connect(master);
+ // warm pad
+ [[110,0],[164.8,-4],[220,3]].forEach(([f,dt])=>{const o=ctx.createOscillator(),lp=ctx.createBiquadFilter();o.type='triangle';o.frequency.value=f;o.detune.value=dt;lp.type='lowpass';lp.frequency.value=500;o.connect(lp);lp.connect(bedG);o.start()});
+ const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=0.08;lg.gain.value=0.02;lfo.connect(lg);lg.connect(bedG.gain);lfo.start();
+ // crowd murmur (louder when the line is long)
+ crowdG=ctx.createGain();crowdG.gain.value=0;crowdG.connect(master);const s=ctx.createBufferSource();const b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;s.buffer=b;s.loop=true;
+ const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=0.8;s.connect(bp);bp.connect(crowdG);s.start();
+ // library clock tick + the odd page turn
+ let n=0;setInterval(()=>{if(!on||!ctx||ctx.state!=='running')return;n++;tone(n%2?2400:2000,0.03,{type:'square',v:0.012});if(n%9===0)noise(0.25,{ft:'bandpass',f:2500,fto:900,v:0.025,a:0.05})},1000)}
+const Snd={
+ step(m){noise(0.05,{f:m==='run'?700:500,v:m==='run'?0.16:0.09});tone(m==='run'?95:80,0.06,{v:0.07})},
+ book(){tone(210,0.07,{to:130,v:0.12});noise(0.04,{ft:'bandpass',f:1600,v:0.06})},
+ whoosh(){noise(0.4,{ft:'bandpass',f:400,fto:2200,q:1.4,v:0.05,a:0.12})},
+ chute(){noise(0.7,{ft:'bandpass',f:1800,fto:300,q:1.2,v:0.18,a:0.05});tone(70,0.3,{at:0.62,to:45,v:0.25});noise(0.15,{at:0.62,f:400,v:0.2})},
+ thud(){tone(85,0.22,{to:50,v:0.25});noise(0.12,{f:500,v:0.15})},
+ clank(){tone(320,0.08,{type:'square',v:0.07});tone(640,0.12,{type:'square',v:0.04,at:0.03});noise(0.08,{ft:'highpass',f:2500,v:0.06})},
+ gateUp(){tone(300,0.25,{type:'sawtooth',to:520,v:0.04});Snd.clank()},
+ bell(){tone(1320,0.9,{v:0.08});tone(1760,0.7,{v:0.05,at:0.01})},
+ chime(){[660,880,1320].forEach((f,i)=>tone(f,0.35,{type:'triangle',v:0.13,at:i*0.08}))},
+ buzz(){tone(140,0.45,{type:'sawtooth',v:0.09});tone(147,0.45,{type:'sawtooth',v:0.07})},
+ stamp(){noise(0.1,{f:350,v:0.5});tone(70,0.15,{v:0.3})},
+ tie(){noise(0.18,{ft:'bandpass',f:3000,v:0.06});noise(0.1,{ft:'bandpass',f:4200,v:0.05,at:0.2})},
+ scribble(){for(let i=0;i<6;i++)noise(0.06,{ft:'bandpass',f:3500+Math.random()*1500,v:0.04,at:i*0.08})},
+ rack(){tone(240,0.1,{type:'triangle',v:0.12});noise(0.06,{ft:'bandpass',f:900,v:0.08})},
+ ding(){tone(1046,0.25,{type:'triangle',v:0.12})},
+ crowd(n){if(crowdG&&ctx)crowdG.gain.setTargetAtTime(on?Math.min(0.06,n*0.009):0,ctx.currentTime,0.4)},
+ toggle(){on=!on;try{localStorage.setItem('mc-sound',on?'on':'off')}catch(e){}mk();if(master)master.gain.value=on?0.9:0;if(on)unlock();return on},
+ get on(){return on}};
+window.Snd=Snd;
+}
+{
+// ================= ENGINE =================
+const WW=1600,WH=760,FLOOR=448,CFLOOR=738;
+const K={ink:'#141210',red:'#c8371e',blue:'#1d5bb8',green:'#23724a',yellow:'#f2b632',purple:'#7b3fa0',brown:'#8a5200',hi:'#ffe27a',
+ wood:'#b07443',woodD:'#7d4f2a',woodL:'#d39a62',wall:'#efe6d6',carpet:'#8e2f2b',cellar:'#3b3631',lamp:'#2f7d55'};
+const SPINE=['#c8371e','#1d5bb8','#23724a','#f2b632','#7b3fa0','#8a5200','#2b6f8f','#d9643a','#4a5d2a','#9c2f5c'];
+const $=id=>document.getElementById(id);
+const svg=$('world');
+const FAST=()=>1;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const L=(x1,y1,x2,y2,w,c,extra='')=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||16}" font-weight="${o.w||800}" fill="${o.c||K.ink}" text-anchor="${o.a||'middle'}" font-family="Schibsted Grotesk,sans-serif"${o.ls?` letter-spacing="${o.ls}"`:''}>${t}</text>`;
+function tag(x,y,t,bg,fg='#fff',fs=15){const w=t.length*fs*0.6+18;return `<g><rect x="${x-w/2}" y="${y-fs-1}" width="${w}" height="${fs*1.75}" rx="${fs*0.87}" fill="${bg}" stroke="${K.ink}" stroke-width="2.5"/>${T(x,y+fs*0.32,t,{s:fs,c:fg})}</g>`}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+
+// ---------- static scenery ----------
+const CASES=[740,900,1060,1220,1380];// bookcase left x, width 140
+const CHUTE=1500,TABLE=380,COUNTER=540,GATE=300;
+function bookcase(x,y,w,h,rows){let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${K.woodD}"/>`;const rh=(h-10)/rows;
+ for(let r=0;r<rows;r++){const sy=y+5+r*rh;g+=`<rect x="${x+5}" y="${sy}" width="${w-10}" height="${rh-5}" fill="#5c3a1f"/>`;let bx=x+7;
+  while(bx<x+w-12){const bw=5+rnd()*6,bh=rh-11-rnd()*10;g+=`<rect x="${bx.toFixed(1)}" y="${(sy+rh-5-bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${SPINE[Math.floor(rnd()*10)]}"/>`;bx+=bw+1.2}
+  g+=`<rect x="${x+3}" y="${sy+rh-5}" width="${w-6}" height="5" fill="${K.wood}"/>`}return g}
+function scenery(){seed=7;let g='';
+ // ground floor walls
+ g+=`<rect width="${WW}" height="470" fill="${K.wall}"/>`;
+ g+=`<rect x="0" y="0" width="${GATE}" height="470" fill="#e2d6c1"/>`;
+ g+=`<rect x="20" y="230" width="80" height="210" fill="#9fc3df" stroke="${K.woodD}" stroke-width="8"/><rect x="58" y="230" width="4" height="210" fill="${K.woodD}"/>`+T(60,214,'ENTRANCE',{s:15});
+ g+=`<rect x="710" y="0" width="${WW-710}" height="470" fill="#3a2d23"/>`;
+ for(const x of CASES) g+=bookcase(x,92,140,340,7);
+ // lamps
+ for(const x of [380,560,820,1140,1460]){g+=L(x,0,x,46,3,K.ink)+`<path d="M${x-26} ${70} q26 -34 52 0z" fill="${K.lamp}"/><ellipse cx="${x}" cy="72" rx="12" ry="5" fill="${K.hi}"/>`}
+ // zone signs
+ g+=`<rect x="330" y="10" width="360" height="30" rx="5" fill="${K.ink}"/>`+T(510,31,'READING ROOM · memory',{s:17,c:K.hi});
+ g+=`<rect x="1000" y="10" width="300" height="30" rx="5" fill="${K.ink}"/>`+T(1150,31,'CLOSED STACKS · disk',{s:17,c:K.hi});
+ // floors
+ g+=`<rect x="0" y="430" width="${GATE}" height="34" fill="#cbbfa9"/><rect x="${GATE}" y="430" width="410" height="34" fill="${K.carpet}"/><rect x="710" y="430" width="${WW-710}" height="34" fill="#6d5a48"/>`;
+ // cellar
+ g+=`<rect x="0" y="476" width="${WW}" height="${WH-476}" fill="${K.cellar}"/>`;
+ for(let j=0;j<7;j++)for(let i=0;i<28;i++)g+=`<rect x="${(j%2)*30+i*60-30}" y="${478+j*42}" width="58" height="40" fill="none" stroke="#2c2824" stroke-width="2.5"/>`;
+ g+=`<rect x="0" y="${CFLOOR-6}" width="${WW}" height="30" fill="#2c2824"/>`;
+ g+=`<rect x="800" y="500" width="330" height="56" rx="6" fill="${K.ink}"/>`+T(965,524,'SCRATCH CELLAR · tempdb',{s:18,c:K.hi})+T(965,546,'shared by everyone · emptied every night',{s:13,w:500,c:'#e7ddd0'});
+ // stairs (from reading room floor at x 640..700 down-left to the cellar)
+ for(let i=0;i<9;i++)g+=`<rect x="${560+i*16}" y="${738-(i+1)*30}" width="${700-560-i*16}" height="30" fill="#5a524a" stroke="#2c2824" stroke-width="1.5"/>`;
+ // slab with stair hole
+ g+=`<rect x="0" y="462" width="560" height="16" fill="${K.woodD}"/><rect x="706" y="462" width="${WW-706}" height="16" fill="${K.woodD}"/>`;
+ // chute: hopper on the stacks floor, tube to the cellar
+ g+=`<path d="M${CHUTE-34} 372 h68 l-16 40 v52 h-36 v-52z" fill="#9aa1a8" stroke="${K.ink}" stroke-width="3"/><rect x="${CHUTE-18}" y="462" width="36" height="160" fill="#8a9198" stroke="${K.ink}" stroke-width="3"/>`+T(CHUTE,364,'CHUTE',{s:14,c:'#fff'});
+ // pile shelf in cellar
+ g+=`<rect x="${CHUTE-90}" y="${CFLOOR-8}" width="180" height="8" fill="#1d1a17"/>`;
+ return g}
+function midground(){let g='';
+ // clerk counter (clerk stands behind it)
+ g+=`<rect x="470" y="356" width="150" height="76" fill="${K.wood}" stroke="${K.woodD}" stroke-width="4"/><rect x="462" y="346" width="166" height="13" fill="${K.woodL}" stroke="${K.woodD}" stroke-width="3"/>`+T(545,400,'RACKS',{s:14,c:'#fff'});
+ // results / merge table
+ g+=`<rect x="${TABLE-60}" y="374" width="120" height="10" fill="${K.woodL}" stroke="${K.woodD}" stroke-width="3"/><rect x="${TABLE-52}" y="384" width="8" height="48" fill="${K.woodD}"/><rect x="${TABLE+44}" y="384" width="8" height="48" fill="${K.woodD}"/>`+T(TABLE,418,'RESULTS',{s:12});
+ // gate post
+ g+=`<rect x="${GATE-6}" y="300" width="14" height="140" fill="${K.ink}"/>`;
+ return g}
+// book slots in the stacks: 13 per case, top-left to bottom-right
+const SLOTS=[];CASES.forEach(x=>{for(let i=0;i<13;i++){SLOTS.push({x:x+16+(i%4)*32,y:120+Math.floor(i/4)*76})}});
+
+// ---------- world state ----------
+const W={actors:{},order:[],wall:0,gate:false,card:null,note:null,piles:[0,0,0],glow:0,results:0,fly:[],puffs:[],labels:[],extra:''};
+window.W=W;
+function actor(id,o){const a=Object.assign({id,x:0,y:FLOOR,face:1,mode:'stand',ph:0,num:'',shirt:K.blue,rack:null,carry:0,label:'',mouth:'',vis:true,cap:null,glasses:false,sweat:false,lean:0},o);W.actors[id]=a;if(!W.order.includes(id))W.order.push(id);return a}
+function resetWorld(){W.actors={};W.order=[];W.wall=0;W.gate=false;W.card=null;W.note=null;W.piles=[0,0,0];W.glow=0;W.results=0;W.fly=[];W.puffs=[];W.extra='';W.resultTxt='';
+ actor('clerk',{x:COUNTER,y:430,face:-1,shirt:K.purple,num:'',glasses:true,cap:'#9b9b9b',label:''})}
+
+// ---------- stick figure ----------
+const rad=d=>d*Math.PI/180;
+function limb(px,py,a1,a2,l1,l2,f){const kx=px+f*Math.sin(rad(a1))*l1,ky=py+Math.cos(rad(a1))*l1;return {kx,ky,fx:kx+f*Math.sin(rad(a2))*l2,fy:ky+Math.cos(rad(a2))*l2}}
+function rackSVG(r,shX,shY,f){const n=r.n,cols=Math.max(2,Math.round(Math.sqrt(n/1.6))),rows=Math.ceil(n/cols),cs=n>90?5.2:6;
+ const w=cols*cs+8,h=rows*cs+8,X=shX-f*(w/2+9)-w/2,Y=shY-10;let g=`<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="3" fill="${K.woodL}" stroke="${K.woodD}" stroke-width="2.5"/>`;
+ for(let i=0;i<n;i++){const c=i%cols,ro=rows-1-Math.floor(i/cols);g+=`<rect x="${X+4+c*cs+0.6}" y="${Y+4+ro*cs+0.6}" width="${cs-1.2}" height="${cs-1.2}" fill="${i<r.f?SPINE[(i*7)%10]:'#ecd3ad'}"/>`}
+ g+=L(X+(f>0?w:0),Y+6,shX,shY+4,3,K.woodD);return g}
+function pileSVG(x,y,n,tied=true){let g='';for(let i=0;i<n;i++)g+=`<rect x="${x-17+(i%2)*3}" y="${y-(i+1)*7}" width="34" height="7" fill="${SPINE[(i*3+n)%10]}" stroke="${K.ink}" stroke-width="1"/>`;
+ if(tied)g+=L(x,y,x,y-n*7-3,2,'#efe3c6')+L(x-18,y-n*3.5,x+18,y-n*3.5,2,'#efe3c6');return g}
+function stick(a){if(!a.vis)return '';const f=a.face,q=a.ph,m=a.mode;let A=0,F=0,bob=0,lean=a.lean||0,arm=0,bend=10,fl=0;
+ if(m==='run'){A=42;fl=85;bob=Math.abs(Math.sin(q))*6;lean=11;arm=50;bend=80}
+ else if(m==='walk'){A=24;fl=32;bob=Math.abs(Math.sin(q))*2.5;lean=3;arm=24;bend=18}
+ else if(m==='jog'){A=16;fl=55;bob=Math.abs(Math.sin(q))*4;lean=2;arm=30;bend=75}
+ else if(m==='stairs'){A=20;fl=45;bob=Math.abs(Math.sin(q))*3;lean=6;arm=22;bend=30}
+ const breathe=(m==='stand'||m==='sad'||m==='cheer'||m==='write')?Math.sin(q*0.5)*1.5:0;
+ const hipX=a.x,hipY=a.y-50+bob*-1+breathe*0.3,shX=hipX+f*Math.sin(rad(lean))*38,shY=hipY-38+breathe;
+ const legs=[0,1].map(i=>{const qi=q+i*Math.PI;let th=A*Math.sin(qi),sh=th-(fl?(8+fl*Math.max(0,Math.cos(qi))):0);if(m==='stand'||m==='write'||m==='cheer'||m==='reach'||m==='carry'||m==='sad'){th=i?-5:5;sh=th}return limb(hipX,hipY,th,sh,26,26,f)});
+ const arms=[0,1].map(i=>{const qi=q+i*Math.PI;let up=-arm*Math.sin(qi),fo=up+bend;
+  if(m==='stand'){up=i?-8:10;fo=up+12}else if(m==='sad'){up=i?-3:3;fo=up}else if(m==='carry'){up=55;fo=115}
+  else if(m==='reach'){up=i?150:30;fo=i?165:60}else if(m==='cheer'){up=160+Math.sin(q*3)*8;fo=up+10}else if(m==='write'){up=i?-10:40;fo=i?0:120}
+  else if(m==='wag'){up=i?-8:145;fo=i?0:165+Math.sin(q*4)*20}
+  if(a.carry&&m!=='reach'){up=55;fo=115}
+  return limb(shX,shY+4,up,fo,21,19,f)});
+ const ink=K.ink,back='#6b645b';let g='';
+ const leg=(l,c)=>L(hipX,hipY,l.kx,l.ky,6.5,c)+L(l.kx,l.ky,l.fx,l.fy,6.5,c)+L(l.fx,l.fy,l.fx+f*9,l.fy+1,6,c);
+ const armS=(l,c)=>L(shX,shY+4,l.kx,l.ky,5.5,c)+L(l.kx,l.ky,l.fx,l.fy,5.5,c);
+ g+=leg(legs[1],back)+armS(arms[1],back);
+ if(a.rack)g+=rackSVG(a.rack,shX,shY,f);
+ g+=L(hipX,hipY,shX,shY,7,ink);
+ // bib
+ if(a.num!==undefined){const mx=(hipX+shX)/2,my=(hipY+shY)/2,ang=f*lean;g+=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang})"><rect x="-13" y="-14" width="26" height="26" rx="5" fill="${a.shirt}" stroke="${ink}" stroke-width="2.5"/>${a.num?T(0,5,a.num,{s:13,c:'#fff'}):''}</g>`}
+ g+=leg(legs[0],ink);
+ // head
+ const hx=shX+f*Math.sin(rad(lean))*14+f*1,hy=shY-19;
+ g+=`<circle cx="${hx}" cy="${hy}" r="13" fill="#fffaf2" stroke="${ink}" stroke-width="4.5"/>`;
+ if(a.cap)g+=`<path d="M${hx-13} ${hy-2} a13 13 0 0 1 26 0z" fill="${a.cap}" stroke="${ink}" stroke-width="3"/>`;
+ if(a.pony)g+=`<path d="M${hx-f*12} ${hy-6} q${-f*14} ${2+Math.sin(q*2)*4} ${-f*14} ${16}" stroke="${a.pony}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+ g+=`<circle cx="${hx+f*5}" cy="${hy+1}" r="2.2" fill="${ink}"/>`;
+ if(a.glasses)g+=`<circle cx="${hx+f*5.5}" cy="${hy+1}" r="4.6" fill="none" stroke="${ink}" stroke-width="1.8"/>`;
+ if(a.mouth==='o')g+=`<circle cx="${hx+f*7}" cy="${hy+7}" r="2.2" fill="${ink}"/>`;
+ else if(a.mouth==='sad')g+=`<path d="M${hx+f*2} ${hy+9} q${f*4} -4 ${f*8} 0" stroke="${ink}" stroke-width="1.8" fill="none"/>`;
+ else g+=`<path d="M${hx+f*2} ${hy+6} q${f*4} 3.5 ${f*8} 0" stroke="${ink}" stroke-width="1.8" fill="none"/>`;
+ if(a.sweat)g+=`<path d="M${hx-f*16} ${hy-8} q${-f*4} 7 0 9 q${f*4} -2 0 -9z" fill="#7fc3ea"/>`;
+ g+=armS(arms[0],ink);
+ if(a.carry)g+=pileSVG(arms[0].fx+f*6,arms[0].fy+6,a.carry);
+ if(a.book)g+=`<rect x="${arms[0].fx-6}" y="${arms[0].fy-12}" width="12" height="16" fill="${a.book}" stroke="${ink}" stroke-width="1.5"/>`;
+ if(a.label)g+=tag(hx,hy-34,a.label,a.labelBg||a.shirt,'#fff',15);
+ return g}
+
+// ---------- dynamic layers ----------
+function rackWall(){const x=330,y=56;let g=`<rect x="${x}" y="${y}" width="360" height="74" rx="5" fill="${K.woodD}"/>`+T(x+180,y+92,`RACK WALL · ${12-W.wall} of 12 left`,{s:14});
+ for(let i=0;i<12;i++){const hx=x+8+i*29.5;g+=`<circle cx="${hx+12}" cy="${y+10}" r="3" fill="#e9d9b8"/>`;
+  g+=i>=W.wall?`<rect x="${hx+1}" y="${y+16}" width="23" height="50" rx="3" fill="${K.woodL}" stroke="#5c3a1f" stroke-width="2"/>${L(hx+8.5,y+19,hx+8.5,y+63,1.2,'#5c3a1f')}${L(hx+16,y+19,hx+16,y+63,1.2,'#5c3a1f')}`:`<rect x="${hx+1}" y="${y+16}" width="23" height="50" rx="3" fill="none" stroke="#c9a77d" stroke-width="1.6" stroke-dasharray="4 3"/>`}return g}
+function cardSVG(){if(!W.card||W.note)return '';const x=470,y=232,w=150;return `<g><rect x="${x+4}" y="${y+4}" width="${w}" height="70" rx="5" fill="${K.ink}"/><rect x="${x}" y="${y}" width="${w}" height="70" rx="5" fill="#fffaf0" stroke="${K.ink}" stroke-width="3"/>${L(x+8,y+22,x+w-8,y+22,1.5,K.red)}${T(x+10,y+17,'CATALOGUE CARD',{s:11,a:'start'})}${T(x+10,y+42,W.card[0],{s:14,a:'start',w:700})}${T(x+10,y+61,W.card[1],{s:16,a:'start',c:W.card[2]||K.ink})}</g>`}
+function noteSVG(){if(!W.note)return '';const x=420,y=164,w=210;let g=`<g><rect x="${x+4}" y="${y+4}" width="${w}" height="${26+W.note.length*20}" rx="5" fill="${K.ink}"/><rect x="${x}" y="${y}" width="${w}" height="${26+W.note.length*20}" rx="5" fill="#fffaf0" stroke="${K.ink}" stroke-width="3"/>${T(x+10,y+18,"CLERK'S NOTEBOOK",{s:11,a:'start',c:K.purple})}`;
+ W.note.forEach((l,i)=>g+=T(x+10,y+40+i*20,l[0],{s:14,a:'start',w:l[2]||700,c:l[1]||K.ink}));return g+'</g>'}
+function gateSVG(){const ang=W.gateAng??(W.gate?-80:0);return `<g transform="rotate(${ang} ${GATE} 330)"><rect x="${GATE-150}" y="324" width="150" height="13" fill="${K.red}" stroke="${K.ink}" stroke-width="2.5"/>${[0,1,2,3,4].map(i=>`<rect x="${GATE-140+i*30}" y="326" width="14" height="9" fill="#fff"/>`).join('')}</g>`}
+function glowSVG(){let g='';for(let i=SLOTS.length-W.glow;i<SLOTS.length;i++){if(i<0)continue;const s=SLOTS[i];g+=`<rect x="${s.x}" y="${s.y}" width="26" height="44" rx="3" fill="rgba(255,226,122,.22)" stroke="${K.hi}" stroke-width="3.5"/>`}return g}
+function pilesSVG(){let g='';W.piles.forEach((n,i)=>{if(n)g+=pileSVG(CHUTE-55+i*55,CFLOOR-8,n)});
+ if(W.results)g+=pileSVG(TABLE,374,Math.min(W.results,7),false)+(W.resultTxt?tag(TABLE,330,W.resultTxt,K.green,'#fff',13):'');return g}
+function flySVG(){return W.fly.map(b=>{const t=ease(Math.min(1,b.t/b.d)),x=b.x+(b.tx-b.x)*t,y=b.y+(b.ty-b.y)*t-Math.sin(t*Math.PI)*b.arc;
+ return b.pile?pileSVG(x,y,b.pile):`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(t*360*b.spin).toFixed(0)})"><rect x="-7" y="-10" width="14" height="20" fill="${b.c}" stroke="${K.ink}" stroke-width="1.5"/>${b.txt?T(0,-16,b.txt,{s:15,c:'#fff'}):''}</g>`}).join('')+
+ W.puffs.map(p=>`<circle cx="${p.x}" cy="${p.y-p.t*30}" r="${6+p.t*16}" fill="rgba(240,230,210,${(0.6*(1-p.t)).toFixed(2)})"/>`).join('')}
+function render(){
+ $('L_back').innerHTML=rackWall()+cardSVG()+glowSVG()+stick(W.actors.clerk)+noteSVG();
+ const ids=W.order.filter(i=>i!=='clerk').sort((a,b)=>(W.actors[a].z||0)-(W.actors[b].z||0));
+ $('L_dyn').innerHTML=pilesSVG()+gateSVG()+ids.map(i=>stick(W.actors[i])).join('')+flySVG()+W.extra;
+}
+
+// ---------- camera ----------
+const cam={x:0,y:0,w:WW,h:WH,tx:0,ty:0,tw:WW,th:WH,follow:null,fvh:460,dim:null,dimA:0};
+function stageAspect(){const r=$('stage').getBoundingClientRect();return Math.max(0.3,r.width/Math.max(1,r.height))}
+function fit(r){const A=stageAspect();let [x,y,w,h]=r;const cx=x+w/2,cy=y+h/2;if(w/h>A)h=w/A;else w=h*A;
+ if(w>WW){w=WW;h=w/A}if(h>WH+200){h=WH+200;w=h*A}
+ x=cx-w/2;y=cy-h/2;if(w<=WW)x=Math.max(0,Math.min(WW-w,x));if(h<=WH)y=Math.max(0,Math.min(WH-h,y));return [x,y,w,h]}
+function focus(o){cam.follow=null;if(!o)o={rect:[0,0,WW,WH]};
+ if(o.follow){cam.follow=o.follow;cam.fvh=o.vh||460}else{const [x,y,w,h]=fit(o.rect);cam.tx=x;cam.ty=y;cam.tw=w;cam.th=h}
+ cam.dim=o.dim||null;if(o.snap)snapCam()}
+function snapCam(){updFollow();cam.x=cam.tx;cam.y=cam.ty;cam.w=cam.tw;cam.h=cam.th;applyCam()}
+function updFollow(){if(!cam.follow)return;const a=W.actors[cam.follow];if(!a)return;const A=stageAspect();let h=cam.fvh*($('stage').clientWidth>700?1.3:1),w=h*A;
+ if(w<380){w=380;h=w/A}const [x,y,ww,hh]=fit([a.x-w/2+a.face*w*0.08,a.y-h*0.62,w,h]);cam.tx=x;cam.ty=y;cam.tw=ww;cam.th=hh}
+function applyCam(){svg.setAttribute('viewBox',`${cam.x.toFixed(1)} ${cam.y.toFixed(1)} ${cam.w.toFixed(1)} ${cam.h.toFixed(1)}`);
+ const d=$('L_dimr');if(cam.dim){const [x,y,w,h]=cam.dim;d.setAttribute('x',x);d.setAttribute('y',y);d.setAttribute('width',w);d.setAttribute('height',h)}
+ $('L_dim').setAttribute('opacity',cam.dimA.toFixed(2))}
+function camStep(dt){updFollow();const k=1-Math.exp(-dt*(reduce?50:4.5)*FAST());const moved=Math.abs(cam.tx-cam.x)+Math.abs(cam.tw-cam.w)>40;
+ cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;cam.w+=(cam.tw-cam.w)*k;cam.h+=(cam.th-cam.h)*k;cam.dimA+=((cam.dim?0.55:0)-cam.dimA)*k;
+ if(moved&&!cam.whooshed&&!cam.follow){Snd.whoosh();cam.whooshed=true}if(!moved)cam.whooshed=false;applyCam()}
+
+// ---------- tasks (tweens and waits) ----------
+let RUN=0,tasks=[],timeScale=1,clock=null;
+class Cancel extends Error{}
+function newRun(){RUN++;tasks=[];timeScale=1;$('slow').style.display='none';return RUN}
+function chk(r){if(r!==RUN)throw new Cancel()}
+function task(fn,r){return new Promise((res)=>{tasks.push({fn,res,r})})}
+function wait(ms,r){let left=ms/1000;return task(dt=>(left-=dt)<=0,r).then(()=>chk(r))}
+function moveTo(a,x,r,o={}){const sp=o.speed||(a.mode==='run'||o.mode==='run'?330:a.mode==='walk'||o.mode==='walk'?150:200);if(o.mode)a.mode=o.mode;a.face=x>=a.x?1:-1;
+ return task(dt=>{const d=x-a.x,st=sp*dt;if(Math.abs(d)<=st){a.x=x;return true}a.x+=Math.sign(d)*st;return false},r).then(()=>{chk(r);if(!o.keep)a.mode='stand'})}
+function path(a,pts,r,o={}){return pts.reduce((p,[x,y,m])=>p.then(()=>{a.mode=m||o.mode||'walk';const sx=a.x,sy=a.y,dist=Math.hypot(x-sx,y-sy),sp=o.speed||(a.mode==='run'?330:160);let t=0;a.face=x>=sx?1:-1;
+ return task(dt=>{t+=dt*sp/Math.max(1,dist);if(t>=1){a.x=x;a.y=y;return true}a.x=sx+(x-sx)*t;a.y=sy+(y-sy)*t;return false},r).then(()=>chk(r))}),Promise.resolve()).then(()=>{if(!o.keep)a.mode='stand'})}
+function fly(o,r){return new Promise(res=>{const b=Object.assign({t:0,d:0.5,arc:60,spin:0,c:SPINE[Math.floor(Math.random()*10)]},o);W.fly.push(b);tasks.push({fn:dt=>{b.t+=dt;if(b.t>=b.d){W.fly.splice(W.fly.indexOf(b),1);return true}return false},res,r})}).then(()=>chk(r))}
+function puff(x,y){const p={x,y,t:0};W.puffs.push(p);tasks.push({fn:dt=>{p.t+=dt*2;if(p.t>=1){W.puffs.splice(W.puffs.indexOf(p),1);return true}},res:()=>{},r:RUN})}
+let last=performance.now(),stepAcc={};
+function frame(now){const raw=Math.min(0.05,(now-last)/1000);last=now;const dt=raw*timeScale*FAST();
+ for(const a of Object.values(W.actors)){const rate={run:11,walk:7,jog:10,stairs:7,cheer:5,wag:5}[a.mode]||2.2;const before=a.ph;a.ph+=dt*rate;
+  if((a.mode==='run'||a.mode==='walk'||a.mode==='jog'||a.mode==='stairs')&&Math.floor(before/Math.PI)!==Math.floor(a.ph/Math.PI)&&(a.id===cam.follow||a.loud))Snd.step(a.mode)}
+ for(const t of tasks.slice()){if(t.r!==RUN){tasks.splice(tasks.indexOf(t),1);continue}if(t.fn(dt)){tasks.splice(tasks.indexOf(t),1);t.res()}}
+ if(clock&&clock.on){clock.t+=dt*clock.rate;hudClock()}
+ camStep(raw);render();requestAnimationFrame(frame)}
+
+// ---------- HUD ----------
+function hud(items){$('hud').innerHTML=(items||[]).map(([t,c])=>`<span class="hc ${c||''}">${t}</span>`).join('')}
+function fmt(t){t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function hudClock(){const el=document.querySelector('#hud .clk');if(el)el.textContent='⏱ '+fmt(clock.t)+(clock.extra?'  +extra lap':'');if(el&&clock.extra)el.classList.add('red')}
+function startClock(t0=0,rate=6){clock={t:t0,on:true,rate,extra:false};hud([['⏱ '+fmt(t0),'clk']].concat(window.__rackHud?[]:[]));}
+function stopClock(){if(clock)clock.on=false}
+function rackHud(a){const el=document.querySelector('#hud .rk');const txt=a&&a.rack?`Rack ${a.rack.f} / ${a.rack.n}`+(a.rack.f>=a.rack.n?' FULL':''):'';
+ if(!el&&txt){$('hud').insertAdjacentHTML('beforeend',`<span class="hc w rk">${txt}</span>`)}else if(el){el.textContent=txt;el.classList.toggle('red',a.rack.f>=a.rack.n)}}
+
+// ---------- stamp ----------
+function stamp(t,green){const s=$('stamp');s.textContent=t;s.className='';void s.offsetWidth;s.className='on'+(green?' green':'');if(!green){Snd.stamp();$('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake')}}
+function unstamp(){$('stamp').className=''}
+
+window.ENG={WW,WH,FLOOR,CFLOOR,K,CASES,CHUTE,TABLE,COUNTER,GATE,SLOTS,W,actor,resetWorld,render,focus,snapCam,newRun,chk,wait,moveTo,path,fly,puff,hud,startClock,stopClock,rackHud,stamp,unstamp,Cancel,
+ get RUN(){return RUN},get clock(){return clock},setTS:v=>{timeScale=v;$('slow').style.display=v<1?'block':'none'},scenery,midground,tag,T,L,pileSVG,frame,cam};
+}
+{
+// ================= STORY =================
+const E=window.ENG,{K,W,FLOOR,CFLOOR,CASES,CHUTE,TABLE,COUNTER,GATE,SLOTS,actor,wait,moveTo,path,fly}=E;
+const $=id=>document.getElementById(id);
+const R=(t)=>`<span class="real">${t}</span>`,O=(t)=>`<span class="own">${t}</span>`;
+const QX=[262,218,174,130,86,42];
+const DESK=440;// where a reader stands at the counter
+const hookX=i=>330+8+i*29.5+12;
+// ---------- world setups ----------
+function base(o={}){E.resetWorld();Object.assign(W,{wall:o.wall||0,gate:o.gate??true,gateAng:undefined,card:o.card||null,glow:o.glow||0,note:o.note||null,piles:o.piles||[0,0,0],results:o.results||0,resultTxt:o.rt||''});}
+function you(o={}){return actor('you',Object.assign({num:'52',shirt:K.blue,pony:'#6b3a1c',label:'YOU · 52',labelBg:K.blue,loud:true,x:QX[0],z:5},o))}
+function rd(id,num,shirt,o={}){return actor(id,Object.assign({num,shirt},o))}
+const C55='#23724a',C58='#9c2f5c',C61='#2b6f8f',C63='#d9643a',C70='#8a5200',C72='#4a5d2a',C66='#7b3fa0';
+// ---------- action helpers ----------
+async function giveRack(a,n,r,hooks=1){const c=W.actors.clerk;c.mode='reach';c.face=-1;const i=W.wall;W.wall+=hooks;Snd.rack();
+ await fly({x:hookX(i),y:96,tx:a.x-a.face*18,ty:a.y-92,d:0.6,arc:50,c:K.woodL},r);a.rack={n,f:0};c.mode='stand';E.rackHud(a)}
+async function enterToDesk(a,r,mode='walk'){if(!W.gate){W.gate=true;Snd.gateUp()}await moveTo(a,DESK,r,{mode});a.face=1}
+async function grab(a,n,r,o={}){for(let k=0;k<n;k++){if(W.glow<=0)return 'done';if(a.rack&&a.rack.f>=a.rack.n){a.mode='stand';return 'full'}const idx=SLOTS.length-W.glow,s=SLOTS[idx],cx=CASES[Math.floor(idx/13)]+70;
+  if(Math.abs(a.x-cx)>4)await moveTo(a,cx,r,{mode:'run'});a.mode='reach';a.face=1;W.glow--;Snd.book();
+  if(o.toResults){fly({x:s.x+13,y:s.y+22,tx:TABLE,ty:366,d:1.0,arc:200,c:'#d9643a',spin:1},r).then(()=>{W.results++;Snd.thud()}).catch(()=>{});await wait(330,r)}
+  else{await fly({x:s.x+13,y:s.y+22,tx:a.x-a.face*20,ty:a.y-100,d:o.slow?0.45:0.13,arc:16},r);a.rack.f++;E.rackHud(a)}
+  if(a.rack&&a.rack.f>=a.rack.n&&W.glow>0){a.mode='stand';return 'full'}}
+ a.mode='stand';return W.glow<=0?'done':'more'}
+async function spill(a,r,k){await moveTo(a,CHUTE-72,r,{mode:'run'});a.face=1;Snd.tie();await wait(450,r);a.rack.f=0;a.carry=6;E.rackHud(a);await wait(250,r);
+ a.carry=0;a.mode='reach';Snd.chute();await fly({x:a.x+24,y:a.y-90,tx:CHUTE,ty:376,d:0.35,arc:40,pile:6},r);await fly({x:CHUTE,y:470,tx:CHUTE-55+k*55,ty:CFLOOR-8,d:0.45,arc:0,pile:6},r);W.piles[k]=6;a.mode='stand';E.puff(CHUTE-55+k*55,CFLOOR-20)}
+async function fetchAll(a,r,o={}){let piles=0;for(;;){const res=await grab(a,99,r,o);if(res==='full'){if(o.stopWhenFull)return 'full';await spill(a,r,piles++);continue}break}
+ if(piles){if(E.clock){E.clock.extra=true}await moveTo(a,700,r,{mode:'run'});await path(a,[[568,CFLOOR,'stairs']],r);await moveTo(a,CHUTE-80,r,{mode:'run'});
+  a.mode='reach';await wait(350,r);a.carry=Math.min(8,W.piles.reduce((x,y)=>x+y,0));W.piles=[0,0,0];Snd.tie();a.mode='stand';
+  await moveTo(a,568,r,{mode:'run'});await path(a,[[700,FLOOR,'stairs']],r);await moveTo(a,TABLE+70,r,{mode:'run'});a.face=-1;a.carry=0;W.results=7;Snd.thud();
+  a.mode='reach';await wait(600,r);W.resultTxt='merged';}
+ else{await moveTo(a,TABLE+70,r,{mode:'run'});a.face=-1;a.mode='reach';Snd.thud();W.results=7;a.rack.f=0;E.rackHud(a);await wait(400,r)}
+ a.mode='cheer';return piles}
+const follow=(id,vh=470)=>({follow:id,vh});
+const RECT={all:[0,0,1600,760],entrance:[0,200,420,290],room:[290,40,440,440],wall:[300,40,420,140],desk:[300,190,420,290],stacks:[710,60,890,420],
+ cellar:[480,340,1120,420],case1:[700,90,300,370],gateLine:[0,200,720,300],line:[0,190,1400,320],note:[300,140,420,320],chute:[1300,300,300,460]};
+// ---------- steps ----------
+const S=[];
+const add=(o)=>S.push(o);
+// Welcome
+add({ch:0,id:'welcome',say:{k:'MEMORY CLERK · A SQL DEX ARCADE GAME',t:`You are reader <b>#52</b>: a query. Your job: fetch every book by <b>Author X</b>, in <b>year order</b>. On the way you'll find out how much memory a sort gets, and what happens when the guess is wrong.<br>New here? Take the short tour of the library first.`},
+ focus:{rect:[0,40,1100,460]},setup(){base({wall:2,glow:63});you({x:QX[0]});rd('r55','55',C55,{x:QX[1]})},buttons:[['Take the tour ›','tour'],['Skip to round 1','r1']]});
+// Tour
+const TOUR=[
+ ['Entrance and gate',RECT.entrance,'Readers come in here. Each reader is one <b>query</b>. The red gate lets readers into the reading room only when a rack is free.'],
+ ['Reading room = memory',RECT.room,'The fast space close at hand, where work happens. (Query Runner shows the shelves of cached pages, the buffer pool. This game is about the <b>work space</b> for sorting.)'],
+ ['The rack wall',RECT.wall,`12 ${O('sorting racks')}. A rack is scratch space a reader borrows to put books in order: in SQL Server, a ${R('memory grant')}. Empty wall = nobody else can start.`],
+ ['The Memory Clerk',RECT.desk,`Hands out racks, sized from the ${O('catalogue card')} before the reader sees a single book. (Real names: the part that hands out grants is the ${R('Resource Semaphore')}; a memory clerk keeps count.)`],
+ ['Closed stacks = disk',RECT.stacks,'Every book lives here for good. Running to the shelves takes time. Yellow boxes = the books you need.'],
+ ['Chute and cellar = tempdb',RECT.cellar,`The ${O('scratch cellar')} is ${R('tempdb')}: shared overflow space on disk, emptied every night (tempdb is rebuilt when SQL Server restarts). The chute drops piles in; stairs bring them back. Slow!`]];
+TOUR.forEach((t,i)=>add({ch:0,id:'tour'+i,tour:[i+1,TOUR.length,t[0],t[2]],focus:{rect:t[1],dim:t[1]},setup(){base({wall:2,glow:63});you({x:QX[0]})}}));
+// Round 1: why a rack
+add({ch:1,id:'r1',say:{k:'ROUND 1 · WHY DOES A QUERY NEED MEMORY?',t:'First, reader <b>#55</b> asks for Author Z\'s books in <b>any order</b>. Watch where each book goes.'},focus:{rect:RECT.gateLine},
+ setup(){base({wall:2,glow:4});rd('r55','55',C55,{x:QX[0],label:'#55 · any order',z:4});you({x:QX[2]})},
+ watch:['▶ Watch #55',async r=>{const a=W.actors.r55;E.focus({rect:[200,60,820,420]});await enterToDesk(a,r,'run');await wait(200,r);await grab(a,4,r,{toResults:true});await wait(900,r);E.focus({rect:[300,200,800,280]});a.mode='cheer';await wait(500,r)}],
+ after:{k:'ANY ORDER = NO RACK',t:'#55 hands each book over <b>the moment it\'s found</b>: straight to the RESULTS table. No waiting, no extra space.',c:'g'},next:'Your turn ›'});
+add({ch:1,id:'r1q',say:{k:'QUESTION',t:'You want Author X\'s books in <b>year order</b>. You just found one from <b>1987</b>. Can you hand it over right now?'},focus:{rect:RECT.case1},
+ setup(){base({wall:2,glow:62});const a=you({x:CASES[0]+70,mode:'stand',book:'#d9643a'});a.face=1;W.extra=''},
+ q:[{t:'Yes, hand it over right away',stamp:'WRONG ORDER',why:'The very next book is from <b>1962</b>: older than 1987, so it should have come first. Until you\'ve seen <b>every</b> book you can\'t know which one is first.',
+   play:async r=>{const a=W.actors.you;a.book=null;await fly({x:a.x+20,y:a.y-90,tx:TABLE,ty:366,d:0.9,arc:200,c:'#d9643a',txt:'1987'},r);W.results=1;Snd.thud();await wait(300,r);a.mode='reach';await fly({x:SLOTS[1].x+13,y:SLOTS[1].y+20,tx:a.x+10,ty:a.y-110,d:0.5,arc:30,c:'#1d5bb8',txt:'1962'},r);a.mode='sad';a.mouth='sad';a.book='#1d5bb8'}},
+  {t:'No: an older book might still be on a shelf',ok:true,term:'MEMORY GRANT',why:`Right! To sort, you must see every book before handing over the first. So you need space to lay them out: a ${O('sorting rack')}. In SQL Server that space is a ${R('memory grant')} (also called workspace memory). Sorts (ORDER BY) and hashes need one.`}]});
+add({ch:1,id:'r1c',say:{k:'WHEN IS NO RACK NEEDED?',t:`When the reader wants <b>any order</b> (like #55), or when the books already sit on the shelf <b>in year order</b>. In SQL Server: an ${R('index')} that stores rows in the order you asked for. No sort, no memory grant.`,c:'g'},focus:{rect:RECT.stacks},
+ setup(){base({wall:2,glow:63});you({x:CASES[0]+70})},next:'Start round 2 ›'});
+// Round 2: the gate
+add({ch:2,id:'r2',say:{k:'ROUND 2 · THE GATE',t:'Your turn at the counter. The books are still in the stacks: nobody has counted them.'},focus:{rect:RECT.desk},
+ setup(){base({wall:2,glow:63,gate:false});you({x:QX[0]})},
+ watch:['▶ Walk to the counter',async r=>{const a=W.actors.you;await enterToDesk(a,r);await wait(300,r);Snd.bell();W.card=['Author X','40 books'];await wait(500,r)}],
+ qs(){base({wall:2,glow:63,card:['Author X','40 books']});you({x:DESK,face:1})},
+ after:{k:'QUESTION',t:'What does the clerk use to choose the size of your rack?'},
+ q:[{t:'Count the books in the stacks first',stamp:'THAT IS THE WHOLE JOB',why:'Counting means running through the stacks: that\'s the work itself. SQL Server picks the grant <b>before</b> the query runs, from a guess.',play:async r=>{W.actors.clerk.mode='wag';await wait(1200,r)}},
+  {t:'The biggest rack, just in case',stamp:'RACK HOG',why:'Then one reader carries 3 racks while others wait at the gate. Too big is a problem too (you\'ll see it in round 4).',play:async r=>{W.actors.clerk.mode='wag';await wait(1200,r)}},
+  {t:'The catalogue card: 40 books',ok:true,term:'ESTIMATE → GRANT',why:`Right! The rack is sized from a guess, before you start. In SQL Server the ${R('estimated number of rows')}, from ${R('statistics')}, decides the ${R('memory grant')}.`,
+   play:async r=>{await giveRack(W.actors.you,40,r)}}]});
+add({ch:2,id:'r2b',say:{k:'TWO RULES AT THE COUNTER',t:`1) The rack is yours for the <b>whole run</b>: no swaps. 2) Nobody gets more than <b>3 of the 12</b> racks (a quarter). In SQL Server one query can get at most ${R('25%')} of grant memory by default.`,c:'g'},focus:{rect:RECT.wall},
+ setup(){base({wall:3,glow:63,card:['Author X','40 books']});you({x:DESK,face:1,rack:{n:40,f:0}})},next:'Start round 3 ›'});
+// Round 3: rack full
+add({ch:3,id:'r3',say:{k:'ROUND 3 · RACK FULL',t:'You have a 40-slot rack. Run into the stacks and grab every Author X book (the yellow boxes).'},focus:{rect:RECT.desk},
+ setup(){base({wall:3,glow:63,card:['Author X','40 books']});you({x:DESK,face:1,rack:{n:40,f:0}})},
+ watch:['▶ Run into the stacks',async r=>{const a=W.actors.you;E.startClock(0);E.rackHud(a);E.focus(follow('you',470));a.mouth='';
+  await grab(a,36,r);E.setTS(0.35);a.mouth='o';a.sweat=true;await grab(a,4,r,{slow:true});E.setTS(1);E.stopClock();E.focus({rect:[a.x-260,90,600,400]})}],
+ qs(){base({wall:3,glow:23,card:['Author X','40 books']});const a=you({x:CASES[3]+70,face:1,rack:{n:40,f:40},mouth:'o',sweat:true});E.hud([['⏱ 0:41','clk'],['Rack 40 / 40 FULL','w rk red']])},
+ after:{k:'QUESTION · RACK FULL',t:'Your 40-slot rack is <b>full</b>, and there are still 23 books on the shelves. More than the card said! What now?'},
+ q:[{t:'Run back and swap it for a bigger rack',stamp:'NO SWAPS MID-RUN',why:'The rack was handed out before the run, and the others are in use. A running sort <b>can\'t make its memory grant bigger</b>.',
+   play:async r=>{const a=W.actors.you;E.focus(follow('you',520));await moveTo(a,DESK,r,{mode:'run'});W.actors.clerk.mode='wag';a.mode='sad';a.mouth='sad';await wait(1300,r)}},
+  {t:'Leave the rest behind',stamp:'MISSING BOOKS',why:'A query never skips rows: the answer would be wrong. Every book has to be dealt with.',play:async r=>{const a=W.actors.you;a.mode='sad';a.mouth='sad';await wait(900,r)}},
+  {t:'Tie a pile and drop it down the chute',ok:true,term:'SPILL',why:'Right! Sort what you have, tie it into a pile and drop it to the cellar, then keep going. Next: see what it costs.'}],next:'▶ Next: watch the spill'});
+add({ch:3,id:'r3b',say:{k:'THE SPILL',t:'Watch the whole trip: chute, the rest of the books, then down to the cellar and back.'},focus:{rect:[CASES[3],60,860,700]},
+ setup(){base({wall:3,glow:23,card:['Author X','40 books']});you({x:CASES[3]+70,face:1,rack:{n:40,f:40},mouth:'o',sweat:true});E.hud([['⏱ 0:41','clk'],['Rack 40 / 40 FULL','w rk red']])},
+ watch:['▶ Watch the spill',async r=>{const a=W.actors.you;E.startClock(41);E.rackHud(a);E.focus(follow('you',520));await fetchAll(a,r);E.stopClock();E.focus({rect:[280,150,900,560]})}],
+ after:{k:'✓ THAT\'S A SPILL TO TEMPDB',t:`The sorted pile went down to the cellar, then came back up to be <b>merged</b>: an extra lap. In SQL Server: a ${R('spill')} to ${R('tempdb')}. The actual plan shows a yellow ⚠ ${R('spill warning')} on the Sort.`,c:'g'},next:'Why was the card wrong? ›'});
+add({ch:3,id:'r3c',say:{k:'QUESTION',t:'The card said <b>40</b> books. You found <b>63</b>. Why was the card wrong?'},focus:{rect:RECT.desk},
+ setup(){base({wall:3,glow:0,card:['Author X','40 books · found 63',K.red],results:7,rt:'merged'});you({x:DESK,face:1,rack:{n:40,f:0}})},
+ q:[{t:'The clerk can\'t count',stamp:'NOT THE CLERK',why:'The clerk did the right thing with what the card said. The card itself was out of date.',play:async r=>{W.actors.clerk.mode='sad';W.actors.clerk.mouth='sad';await wait(1000,r)}},
+  {t:'23 new books arrived; the card wasn\'t updated yet',ok:true,term:'STALE STATISTICS',why:`Right: ${R('stale statistics')}. SQL Server only updates statistics after enough rows change, so new rows can make the guess too low.`}],next:'Start round 4 ›'});
+// Round 4: the line
+function r4world(){base({wall:12,gate:false,glow:5,card:['Author W','300 books']});
+ rd('r58','58',C58,{x:CASES[1]+70,face:1,rack:{n:120,f:5},label:'#58',z:2});
+ rd('r61','61',C61,{x:QX[0],face:1,mode:'jog'});rd('r63','63',C63,{x:QX[1],face:1,mode:'jog'});rd('r70','70',C70,{x:QX[2],face:1,mode:'jog'})}
+add({ch:4,id:'r4',say:{k:'ROUND 4 · THE LINE',t:'Next morning you come back with a new request. It\'s busy. Watch what happens at the gate.'},focus:{rect:RECT.gateLine},
+ setup(){r4world();you({x:-60,face:1});Snd.crowd(3)},
+ watch:['▶ Walk to the gate',async r=>{const a=W.actors.you;E.focus(follow('you',430));await moveTo(a,QX[3],r,{mode:'walk'});a.mode='jog';a.mouth='sad';Snd.clank();E.focus({rect:[0,40,720,430]});await wait(1200,r);E.focus({rect:[700,80,520,400]});await wait(1500,r)}],
+ qs(){r4world();you({x:QX[3],face:1,mode:'jog',mouth:'sad'});Snd.crowd(4)},
+ after:{k:'QUESTION',t:`The gate stays shut: all 12 racks are out. You jog in line. This wait is called ${R('RESOURCE_SEMAPHORE')}. Who is holding things up?`},
+ q:[{t:'The clerk, for working too slowly',stamp:'NOT THE CLERK',why:'The clerk can only hand out racks that are on the wall. Look at who is using theirs.',play:async r=>{E.focus({rect:[700,80,520,400]});await wait(1400,r)}},
+  {t:'#58: three racks\' worth for 5 books',ok:true,term:'TOO BIG = WASTE',why:`Right! #58's card said 300 books; #58 found 5. The giant rack sits almost empty while you wait. Too big is bad too: memory nobody uses while others queue. The plan shows an ${R('Excessive Grant')} warning.`,play:async r=>{E.focus({rect:[700,80,520,400]});await wait(300,r)}}],next:'Next: a rack comes back ›'});
+add({ch:4,id:'r4b',say:{k:'A RACK COMES BACK',t:'#58 is done and brings the giant rack back.'},focus:{rect:[0,40,1100,440]},
+ setup(){r4world();you({x:QX[3],face:1,mode:'jog',mouth:'sad'});Snd.crowd(4)},
+ watch:['▶ Watch #58 return it',async r=>{const a=W.actors.r58;a.rack.f=5;await moveTo(a,DESK+10,r,{mode:'walk'});a.face=1;a.mode='reach';Snd.rack();a.rack=null;W.wall=9;await wait(500,r);a.mode='walk';W.gate=true;Snd.gateUp();
+  await moveTo(a,-80,r,{mode:'walk'});a.vis=false;E.focus({rect:RECT.gateLine})}],
+ qs(){r4world();W.wall=9;W.gate=true;W.actors.r58.vis=false;you({x:QX[3],face:1,mode:'jog'})},
+ after:{k:'QUESTION',t:'Three racks are back on the wall. Who goes in first?'},
+ q:[{t:'#52, you: you\'ve waited long enough',stamp:'PUSHED IN',why:'You arrived last. The line is first come, first served.',play:async r=>{const a=W.actors.you;a.mode='run';await moveTo(a,QX[0]+30,r,{mode:'run'});a.mode='sad';a.mouth='sad';await wait(600,r)}},
+  {t:'#61, at the front of the line',ok:true,term:'FIRST COME, FIRST SERVED',why:`Right! Waiting readers go in arrival order. The time in line is a wait <b>before the query even starts</b>. (Wait long enough, about 20+ minutes, and SQL Server gives up with error 8645.)`,
+   play:async r=>{const a=W.actors.r61;a.mode='walk';await moveTo(a,DESK,r,{mode:'walk'});a.face=1;await giveRack(a,40,r)}}],next:'Start round 5 ›'});
+// Round 5: notebook
+add({ch:5,id:'r5',say:{k:'ROUND 5 · THE CLERK\'S NOTEBOOK',t:'That evening, the clerk thinks back on the day.'},focus:{rect:RECT.note},
+ setup(){base({wall:0,glow:63,card:['Author X','40 books']})},
+ watch:['▶ Watch the clerk write',async r=>{const c=W.actors.clerk;c.mode='write';W.note=[];for(const l of [['Author X: card 40',K.ink],['  found 63: SPILLED',K.red],['Author W: card 300',K.ink],['  used 5: WASTED',K.red]]){Snd.scribble();await wait(650,r);W.note=W.note.concat([l])}c.mode='stand'}],
+ qs(){base({wall:0,glow:63,card:['Author X','40 books'],note:[['Author X: card 40'],['  found 63: SPILLED',K.red],['Author W: card 300'],['  used 5: WASTED',K.red]]});you({x:QX[0]-60})},
+ after:{k:'QUESTION',t:'Next morning you ask for Author X again. Which rack should the clerk give you now?'},
+ q:[{t:'40 slots again, from the old card',stamp:'SAME SPILL AGAIN',why:'Same guess, same spill. The notebook exists to fix that.'},
+  {t:'About 64 slots, from the notebook',ok:true,term:'MEMORY GRANT FEEDBACK',why:`Right! After a spill the next run gets more; after a big waste it gets less. In SQL Server: ${R('memory grant feedback')}.`}],next:'▶ Next: run 2'});
+add({ch:5,id:'r5b',say:{k:'RUN 2',t:'Same request, but this time the rack has 64 slots.'},focus:{rect:RECT.desk},
+ setup(){base({wall:1,glow:63,card:['Author X','40 · notebook: 64',K.green],note:[['Author X: next time 64',K.green]]});you({x:DESK,face:1,rack:{n:64,f:0}})},
+ watch:['▶ Run again',async r=>{const a=W.actors.you;E.startClock(0);E.rackHud(a);E.focus(follow('you',480));await fetchAll(a,r);E.stopClock();E.focus({rect:[280,150,600,330]})}],
+ after:{k:'✓ NO SPILL THIS TIME',t:`No chute, no extra lap. SQL Server versions: batch mode feedback came in SQL Server 2017, row mode in 2019, and in 2022 the "notebook" is kept in ${R('Query Store')}, so it survives a restart.`,c:'g'},next:'Start round 6 ›'});
+// Round 6: sniffed rack + rush hour
+add({ch:6,id:'r6',say:{k:'ROUND 6 · THE SAVED RACK SIZE',t:'A new standing order: "Author Y\'s books, from year <b>@Y</b> onward". Readers fill in their own year. Reader <b>#70</b> comes first.'},focus:{rect:RECT.desk},
+ setup(){base({wall:0,glow:0,card:['Order: Author Y','from @Y']});rd('r70','70',C70,{x:QX[0],face:1,label:'#70 · from 2024'});rd('r72','72',C72,{x:QX[2],face:1,label:'#72 · from 1900'})},
+ watch:['▶ Watch #70, then #72',async r=>{const a=W.actors.r70,b=W.actors.r72;await enterToDesk(a,r);W.card=['Order: Author Y','2024 → 1 book'];Snd.bell();await giveRack(a,4,r);
+  W.card=['Order: Author Y','saved rack: 4 slots',K.red];Snd.ding();await wait(700,r);await moveTo(a,-80,r,{mode:'walk'});a.vis=false;
+  await moveTo(b,DESK,r,{mode:'walk'});b.face=1;W.card=['1900 → 60 books','saved rack: 4 slots',K.red];await wait(600,r);await giveRack(b,4,r);E.focus(follow('r72',500));W.glow=10;
+  for(let k=0;k<2;k++){await grab(b,4,r);await spill(b,r,k)}b.mode='sad';b.mouth='sad';b.sweat=true;E.focus({rect:[1150,250,450,500]});await wait(700,r)}],
+ qs(){base({wall:2,glow:2,card:['1900 → 60 books','saved rack: 4 slots',K.red],piles:[6,6,0]});rd('r72','72',C72,{x:CHUTE-72,face:1,rack:{n:4,f:0},mode:'sad',mouth:'sad',sweat:true,label:'#72 · from 1900'})},
+ after:{k:'QUESTION',t:'#72 has 60 books and a 4-slot rack: chute, chute, chute. Why such a tiny rack?'},
+ q:[{t:'The catalogue was out of date',stamp:'NOT THIS TIME',why:'The card was fine. The rack size came from an earlier reader\'s request and was reused.'},
+  {t:'The first reader\'s size was saved for everyone',ok:true,term:'PARAMETER SNIFFING',why:`Right! The plan, rack size included, was made for the first request (#70, 1 book) and reused. That's ${R('parameter sniffing')}, and the memory grant gets sniffed too. The <a href="../parameter-sniffing/" target="_top">Sniffer Dog game</a> covers sniffing in depth.`}],next:'Next: rush hour ›'});
+function rushWorld(){base({wall:12,gate:false,glow:63,card:['Author X','64 (notebook)',K.green]});
+ [['r61','61',C61],['r63','63',C63],['r66','66',C66],['r70','70',C70],['r72','72',C72]].forEach(([id,n,c],i)=>rd(id,n,c,{x:QX[i],face:1,mode:'jog',ph:i}));}
+add({ch:6,id:'r6b',say:{k:'RUSH HOUR',t:'Exam week. Everyone arrives at once.'},focus:{rect:RECT.gateLine},
+ setup(){rushWorld();you({x:-60,face:1});Snd.crowd(6)},
+ watch:['▶ Watch rush hour',async r=>{const a=W.actors.you;await moveTo(a,QX[5],r,{mode:'walk'});a.mode='jog';a.mouth='sad';Snd.crowd(8);E.focus({rect:[0,40,760,440]});await wait(1200,r)}],
+ qs(){rushWorld();you({x:QX[5],face:1,mode:'jog',mouth:'sad'});Snd.crowd(8)},
+ after:{k:'QUESTION',t:'The wall is empty and the line is long. What helps the line most?'},
+ q:[{t:'Give everyone the biggest rack',stamp:'LONGER LINE',why:'Bigger racks mean fewer readers inside at once. The line gets longer, not shorter.'},
+  {t:'Better guesses, so each rack fits',ok:true,term:'RIGHT-SIZED GRANTS',why:`Right! Racks that fit mean more readers inside at once and fewer spills. In SQL Server: keep ${R('statistics')} up to date, add an ${R('index')} that's already in order (no sort at all), and as a last resort cap grants with ${R('MAX_GRANT_PERCENT')} or Resource Governor.`}],next:'See the recap ›'});
+add({ch:7,id:'recap',recap:true,focus:{rect:RECT.room},setup(){base({wall:0,glow:0,results:7,rt:'in year order'});you({x:TABLE+90,face:-1,mode:'cheer'});rd('r55','55',C55,{x:TABLE+170,mode:'cheer',face:-1,ph:1});W.actors.clerk.mode='cheer'}});
+window.STEPS=S;window.STORY={base,you,rd,giveRack,grab,spill,fetchAll};
+}
+{
+// ================= UI / FLOW =================
+const E=window.ENG,S=window.STEPS,$=id=>document.getElementById(id);
+const CH=[['Tour','the library'],['1 Why a rack?','sorting needs space'],['2 The gate','rack size'],['3 Rack full','spill'],['4 The line','waiting'],['5 Notebook','feedback'],['6 Rush hour','sniffing + crowds'],['Recap','what you learned']];
+let si=0,glowT=null,maxCh=0;
+// build the svg layers once
+$('world').innerHTML=`<g id="L_bg">${E.scenery()}</g><g id="L_back"></g><g id="L_mid">${E.midground()}</g><g id="L_dyn"></g>
+<defs><mask id="dm"><rect x="-2000" y="-2000" width="6000" height="5000" fill="#fff"/><rect id="L_dimr" rx="24" fill="#000"/></mask></defs>
+<rect id="L_dim" x="-2000" y="-2000" width="6000" height="5000" fill="#141210" mask="url(#dm)" opacity="0" pointer-events="none"/>`;
+function chips(){const cur=S[si].ch;$('chips').innerHTML=CH.map((c,i)=>`<button class="chip ${i===cur?'on':i<cur||i<=maxCh&&i!==cur?'done':''}" data-c="${i}">${c[0]}<small>${c[1]}</small></button>`).join('');
+ const on=$('chips').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=+b.dataset.c;go(S.findIndex(s=>s.ch===c&&!(c===0&&s.id==='welcome')))};
+function say(o){const s=$('say');s.className=(o.c||'');s.innerHTML=(o.k?`<span class="k">${o.k}</span>`:'')+o.t;void s.offsetWidth;s.classList.add('pop');if(o.c==='r'){s.classList.add('shake')}}
+function btn(label,cls,fn){const b=document.createElement('button');b.className='b '+(cls||'');b.innerHTML=label;b.onclick=fn;return b}
+function nav(items){const n=$('nav');n.innerHTML='';items.forEach(x=>x&&n.appendChild(x));clearTimeout(glowT);const go=n.querySelector('.go');if(go)glowT=setTimeout(()=>go.classList.add('glow'),4000)}
+const back=()=>si>0?btn('‹ Back','',()=>go(si-1)):null;
+function go(i){if(i<0)i=0;if(i>=S.length)i=S.length-1;si=i;maxCh=Math.max(maxCh,S[i].ch);enter();try{window.claude?.hot?.snapshot&&0}catch(e){}}
+function enter(){const st=S[si];E.newRun();E.unstamp();E.hud([]);Snd.crowd(0);$('answers').innerHTML='';
+ document.body.classList.toggle('tour',!!st.tour);document.body.classList.toggle('recap',!!st.recap);
+ st.setup();E.focus(st.focus);chips();
+ if(st.tour){const [n,tot,h,p]=st.tour;$('tn').textContent=`Stop ${n} of ${tot}`;$('th').textContent=h;$('tp').innerHTML=p;$('tb').onclick=()=>go(si-1);
+  const nx=$('tnx');nx.textContent=n===tot?'Start round 1 ›':'Next stop ›';nx.classList.remove('glow');nx.onclick=()=>go(si+1);clearTimeout(glowT);glowT=setTimeout(()=>nx.classList.add('glow'),4000);return}
+ if(st.recap){recap();nav([]);return}
+ say(st.say);
+ if(st.buttons){nav(st.buttons.map(([l,t],k)=>btn(l,k===0?'go':'',()=>go(t==='tour'?si+1:S.findIndex(s=>s.id===t)))));return}
+ if(st.watch){nav([back(),btn(st.watch[0],'go',()=>runWatch())]);return}
+ if(st.q){showQ();return}
+ nav([back(),btn(st.next||'Next ›','go',()=>go(si+1))])}
+async function runWatch(again){const st=S[si];if(again){E.newRun();E.unstamp();E.hud([]);$('answers').innerHTML='';st.setup();E.focus(st.focus,);say(st.say)}
+ const r=E.newRun();nav([back()]);$('answers').innerHTML='';
+ try{await st.watch[1](r)}catch(e){if(e instanceof E.Cancel)return;console.error(e);return}
+ if(r!==E.RUN)return;
+ if(st.after)say(st.after);
+ if(st.q){showQ(true)}else nav([back(),btn('↻ Watch again','',()=>runWatch(true)),btn(st.next||'Next ›','go',()=>go(si+1))])}
+function showQ(watched){const st=S[si],A=$('answers');A.innerHTML='';
+ st.q.forEach((o,k)=>{const b=document.createElement('button');b.className='a';b.innerHTML=`<i>${'ABC'[k]}</i><span>${o.t}</span>`;b.onclick=()=>answer(o,b);A.appendChild(b)});
+ nav([back(),st.watch?btn('↻ Watch again','',()=>runWatch(true)):null])}
+async function answer(o,b){const st=S[si];const A=$('answers');
+ if(!o.ok){b.classList.add('bad');b.disabled=true;b.querySelector('i').textContent='✗';Snd.buzz();E.stamp(o.stamp);say({k:'✗ '+o.stamp,t:o.why+' <b>Try again.</b>',c:'r'});
+  if(o.play){const r=E.newRun();try{await o.play(r)}catch(e){if(e instanceof E.Cancel)return}if(r!==E.RUN)return;await new Promise(res=>setTimeout(res,900));if(r!==E.RUN)return;E.unstamp();if(st.qs)st.qs();}
+  return}
+ A.querySelectorAll('.a').forEach(x=>{x.disabled=true;if(x!==b&&!x.classList.contains('bad'))x.style.opacity=.45});b.classList.add('ok');b.querySelector('i').textContent='✓';
+ Snd.chime();E.unstamp();if(st.qs&&!st.watch?0:0);say({k:'✓ '+(o.term||'RIGHT'),t:o.why,c:'g'});E.stamp(o.term||'RIGHT',true);
+ nav([back(),btn(st.next||'Next ›','go',()=>go(si+1))]);
+ if(o.play){if(st.qs)st.qs();const r=E.newRun();try{await o.play(r)}catch(e){}}
+ setTimeout(()=>E.unstamp(),1600)}
+function recap(){const R=t=>`<span class="real">${t}</span>`,O=t=>`<span class="own">${t}</span>`;
+ $('recap').innerHTML=`<h2>Recap: how much memory does this sort get?</h2>
+<p><b>A query asks for its sorting space once, before it starts, from a guess.</b> Too small: the sort spills to tempdb (an extra lap). Too big: the memory sits unused while others wait (RESOURCE_SEMAPHORE).</p>
+<div class="gb"><div class="gd"><b>Good</b><br>Sorting in memory is fast. Racks are shared fairly: first come, first served. The notebook (feedback) learns from mistakes.</div><div class="bd"><b>Bad</b><br>Grants are fixed for the whole run. A wrong guess costs either a spill or a line at the gate. One reader's guess can be saved for everyone (sniffing).</div></div>
+<h3>The library vs SQL Server</h3><ul>
+<li>${O('reader')} = a query (session number on the bib)</li><li>${O('sorting rack')} = ${R('memory grant')} (workspace memory)</li>
+<li>${O('rack wall')}, 12 racks = memory available for grants; no more than 3 for one reader = ${R('25%')} cap</li>
+<li>${O('Memory Clerk')} = the ${R('Resource Semaphore')}, which hands out grants (SQL Server's real memory clerk for this, MEMORYCLERK_SQLQERESERVATIONS, keeps count)</li>
+<li>${O('catalogue card')} = ${R('statistics')} → ${R('estimated rows')}</li><li>${O('closed stacks')} = data files on disk</li>
+<li>${O('chute + scratch cellar')} = ${R('spill')} to ${R('tempdb')}; the plan shows a ⚠ spill warning</li>
+<li>${O('waiting at the gate')} = ${R('RESOURCE_SEMAPHORE')} wait (very long waits end in error 8645)</li>
+<li>${O('giant rack, 5 books')} = an ${R('Excessive Grant')}</li><li>${O("clerk's notebook")} = ${R('memory grant feedback')} (2017 batch mode, 2019 row mode, 2022 kept in Query Store)</li>
+<li>${O('saved rack size')} = ${R('parameter sniffing')} of the grant</li></ul>
+<h3>Not the buffer pool</h3><p>The buffer pool (cached pages, PAGEIOLATCH) is the Query Runner's topic. Grants are carved out of the same server memory, but they're scratch space for sorts and hashes, not cached pages.</p>
+<h3>What the game simplifies</h3><ul><li>Required, requested and ideal memory are folded into one "rack size".</li><li>One line at one gate; real SQL Server has more than one queue (and a separate one for small queries).</li>
+<li>Only sorts are shown; hash joins and hash aggregates need grants and spill too.</li><li>tempdb data can sometimes stay in memory; a spill usually means writing to disk.</li>
+<li>Parallel plans, batch mode and Resource Governor pools are skipped. The numbers (12 racks, 40 and 63 books) are made up.</li></ul>
+<h3>Read more</h3><ul><li><a href="https://learn.microsoft.com/troubleshoot/sql/database-engine/performance/troubleshoot-memory-grant-issues" target="_blank" rel="noopener">Microsoft Learn: troubleshoot memory grant issues</a></li>
+<li><a href="https://learn.microsoft.com/sql/relational-databases/performance/intelligent-query-processing-feedback" target="_blank" rel="noopener">Microsoft Learn: memory grant feedback</a></li>
+<li><a href="https://learn.microsoft.com/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-memory-grants-transact-sql" target="_blank" rel="noopener">sys.dm_exec_query_memory_grants</a></li>
+<li><a href="https://www.brentozar.com/archive/2017/08/what-are-poison-waits/" target="_blank" rel="noopener">Brent Ozar: poison waits (RESOURCE_SEMAPHORE)</a></li>
+<li><a href="https://erikdarling.com/category/memory-grants/" target="_blank" rel="noopener">Erik Darling: memory grants</a></li></ul>
+<p style="font-size:12px;opacity:.75">Built from Microsoft docs and expert posts; not yet checked in the SQL Dex lab.</p>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="b" id="rcb">‹ Back</button><button class="b go" id="rca">↺ Play again</button></div>`;
+ $('rcb').onclick=()=>go(si-1);$('rca').onclick=()=>{maxCh=0;go(0)};Snd.chime()}
+$('restart').onclick=()=>{maxCh=0;go(0)};
+const sb=$('snd');const sndUI=()=>{sb.textContent=Snd.on?'🔊':'🔇';sb.classList.toggle('off',!Snd.on);sb.setAttribute('aria-label',Snd.on?'Sound on':'Sound off')};sndUI();
+sb.onclick=()=>{Snd.toggle();sndUI()};
+addEventListener('resize',()=>{E.focus(S[si].focus);E.snapCam()});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){const g=document.querySelector('#nav .go,#tnx');if(g&&g.offsetParent)g.click()}});
+// boot
+const h=null;
+function start(d){si=Math.min(S.length-1,Math.max(0,(d&&d.si)|0));maxCh=S[si].ch;enter();E.snapCam();requestAnimationFrame(E.frame);try{h?.snapshot?.(()=>({si}))}catch(e){}}
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+<script>
+// inside the arcade page: never taller than the part of the screen below the frame's top, so the buttons stay on screen
+(function(){function fitFrame(){try{const f=window.frameElement;if(!f)return;const h=parent.innerHeight-f.getBoundingClientRect().top-6;document.documentElement.style.setProperty('--fit',Math.max(320,Math.round(h))+'px')}catch(e){}}
+fitFrame();addEventListener('resize',fitFrame);try{if(window.frameElement){parent.addEventListener('resize',fitFrame);parent.addEventListener('scroll',fitFrame,{passive:true})}}catch(e){}})();
+</script>
+<!-- Paste this just before </body> in a new game.html, so the game follows the blog's light/dark switch and its frame grows to fit. -->
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

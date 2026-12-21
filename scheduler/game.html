@@ -39,6 +39,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #stage{grid-area:stage;position:relative;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#efe5d6}
 #stage.shake{animation:shake .45s}
+#bgimg{position:absolute;left:0;top:0;width:2960px;height:1520px;max-width:none;transform-origin:0 0;will-change:transform;display:none;pointer-events:none}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:'Schibsted Grotesk',system-ui,sans-serif;touch-action:manipulation}
 #stage .vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.55);opacity:0;transition:opacity .5s}
 #stage.slow .vig{opacity:1}
@@ -129,6 +130,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
  <nav id="chips" aria-label="Chapters"></nav>
  <div id="say" role="status" aria-live="polite"></div>
  <div id="stage">
+  <img id="bgimg" alt="" aria-hidden="true">
   <svg id="scene" role="img" aria-label="The gym"></svg>
   <div class="vig"></div><div id="slowtag">Slow motion</div><div id="watches"><div class="sw" id="wR" style="display:none"><i style="background:#1d5bb8"></i><span>Bench<br><small>resource wait</small></span><b>0:00</b></div><div class="sw" id="wS" style="display:none"><i style="background:#a8740a"></i><span>Queue<br><small>signal wait</small></span><b>0:00</b></div></div>
   <div id="tcap" hidden><div id="tcapT"></div><div id="tcapB"><span id="tcapN"></span><button id="tcapP">‹ Back</button><button id="tcapX">Next stop ›</button></div></div><div id="stamp"></div><div id="card"></div><div id="over"></div>
@@ -260,8 +262,7 @@ let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)re
 (function bake(){try{const k=2,x0=-100,y0=-80,w=1480,h=760;
  const src=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="${x0} ${y0} ${w} ${h}" font-family="Schibsted Grotesk, Helvetica, Arial, sans-serif">${gBG.innerHTML}</svg>`;
  const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(img,0,0);const url=c.toDataURL('image/png');
-  const im=document.createElementNS(NS,'image');im.setAttribute('x',x0);im.setAttribute('y',y0);im.setAttribute('width',w);im.setAttribute('height',h);im.setAttribute('href',url);im.setAttribute('preserveAspectRatio','none');
-  const fresh=el('g',{},null);fresh.appendChild(im);gCam.replaceChild(fresh,gBG)}catch(e){}};
+  const bi=document.getElementById('bgimg');bi.onload=()=>{bi.style.display='block';gBG.style.display='none';window.__bgReady=true};bi.src=url}catch(e){}};
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)}catch(e){}})();
 
 /* ---------- sortable props ---------- */
@@ -390,6 +391,7 @@ const parts=[];
 function puff(x,y,c,n=4,sp=60,up=-30,r=4,life=.6){for(let i=0;i<n;i++){const e=el('circle',{r,fill:c},gFX);parts.push({e,x,y,vx:(Math.random()-.5)*sp,vy:up*(.5+Math.random()),g:120,life,t:0})}}
 
 function layoutGuard(){}
+const BGI=document.getElementById('bgimg');
 const WR=document.getElementById('wR'),WS=document.getElementById('wS');
 
 /* ---------- world state ---------- */
@@ -495,7 +497,7 @@ function render(){
  const vis=sortables.filter(o=>o.p?o.p.vis:o.vis);const ord=vis.slice().sort((a,b)=>a.y-b.y);
  const key=ord.map(o=>sortables.indexOf(o)).join(',');if(key!==orderKey){orderKey=key;ord.forEach(o=>gA.appendChild(o.g))}
  for(const o of sortables)if(!o.p)o.g.style.display=o.vis?'':'none';
- const sc=stW()/cam.w;const vb=`matrix(${sc.toFixed(4)},0,0,${sc.toFixed(4)},${(-cam.x*sc).toFixed(1)},${(-cam.y*sc).toFixed(1)})`;if(vb!==lastVB){lastVB=vb;gCam.setAttribute('transform',vb)}
+ const sc=stW()/cam.w;const vb=`matrix(${sc.toFixed(4)},0,0,${sc.toFixed(4)},${(-cam.x*sc).toFixed(1)},${(-cam.y*sc).toFixed(1)})`;if(vb!==lastVB){lastVB=vb;gCam.setAttribute('transform',vb);BGI.style.transform=`translate3d(${((-100-cam.x)*sc).toFixed(1)}px,${((-80-cam.y)*sc).toFixed(1)}px,0) scale(${(sc/2).toFixed(4)})`}
  const on=spot.a>.01;dim.style.display=on?'':'none';if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;const x=spot.x|0,y=spot.y|0,w=spot.w|0,h=spot.h|0,r=Math.min(40,w/4,h/4)|0;dim.setAttribute('d',`M -600 -600 H 1900 V 1200 H -600 Z M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r} V ${y+h-r} Q ${x+w} ${y+h} ${x+w-r} ${y+h} H ${x+r} Q ${x} ${y+h} ${x} ${y+h-r} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`);dim.setAttribute('opacity',spot.a.toFixed(3))}}
 }
 const COARSE=matchMedia('(pointer:coarse)').matches;let fpsN=0,fpsT=0,fpsWork=0;const FPS=location.hash==='#fps'?document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;right:6px;bottom:6px;z-index:9;background:#141210;color:#ffe27a;font:700 12px ui-monospace,monospace;padding:3px 7px;border-radius:6px'})):null;

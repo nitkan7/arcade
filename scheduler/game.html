@@ -152,7 +152,7 @@ const mask=el('mask',{id:'spot',maskUnits:'userSpaceOnUse',x:-2000,y:-2000,width
 el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#fff'},mask);
 const hole=el('rect',{x:0,y:0,width:W,height:H,rx:40,fill:'#000'},mask);
 const gCam=el('g',{},svg);const gBG=el('g',{},gCam), gBG2=el('g',{},gCam), gA=el('g',{},gCam), gFX=el('g',{},gCam);
-const dim=el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#141210',opacity:0,mask:'url(#spot)','pointer-events':'none'},gCam);
+const dim=el('path',{fill:'#141210','fill-rule':'evenodd',opacity:0,'pointer-events':'none'},gCam);
 const gUI=el('g',{},gCam);
 
 /* ---------- time, tweens, cancellation ---------- */
@@ -496,7 +496,7 @@ function render(){
  const key=ord.map(o=>sortables.indexOf(o)).join(',');if(key!==orderKey){orderKey=key;ord.forEach(o=>gA.appendChild(o.g))}
  for(const o of sortables)if(!o.p)o.g.style.display=o.vis?'':'none';
  const sc=stW()/cam.w;const vb=`matrix(${sc.toFixed(4)},0,0,${sc.toFixed(4)},${(-cam.x*sc).toFixed(1)},${(-cam.y*sc).toFixed(1)})`;if(vb!==lastVB){lastVB=vb;gCam.setAttribute('transform',vb)}
- const on=spot.a>.01;dim.style.display=on?'':'none';if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;hole.setAttribute('x',spot.x);hole.setAttribute('y',spot.y);hole.setAttribute('width',spot.w);hole.setAttribute('height',spot.h);dim.setAttribute('opacity',spot.a.toFixed(3))}}
+ const on=spot.a>.01;dim.style.display=on?'':'none';if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;const x=spot.x|0,y=spot.y|0,w=spot.w|0,h=spot.h|0,r=Math.min(40,w/4,h/4)|0;dim.setAttribute('d',`M -600 -600 H 1900 V 1200 H -600 Z M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r} V ${y+h-r} Q ${x+w} ${y+h} ${x+w-r} ${y+h} H ${x+r} Q ${x} ${y+h} ${x} ${y+h-r} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`);dim.setAttribute('opacity',spot.a.toFixed(3))}}
 }
 const COARSE=matchMedia('(pointer:coarse)').matches;let fpsN=0,fpsT=0,fpsWork=0;const FPS=location.hash==='#fps'?document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;right:6px;bottom:6px;z-index:9;background:#141210;color:#ffe27a;font:700 12px ui-monospace,monospace;padding:3px 7px;border-radius:6px'})):null;
 function frame(now){const t0=performance.now();const dt=Math.min(.1,(now-lastT)/1000);lastT=now;update(dt*TS);camFollow(dt);render();motorLevel();if(FPS){fpsN++;fpsWork+=performance.now()-t0;if(now-fpsT>1000){FPS.textContent=`${Math.round(fpsN*1000/(now-fpsT))} fps · ${(fpsWork/fpsN).toFixed(1)} ms script`;fpsN=0;fpsWork=0;fpsT=now}}requestAnimationFrame(frame)}

@@ -136,7 +136,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
   <div id="tcap" hidden><div id="tcapT"></div><div id="tcapB"><span id="tcapN"></span><button id="tcapP">‹ Back</button><button id="tcapX">Next stop ›</button></div></div><div id="stamp"></div><div id="card"></div><div id="over"></div>
  </div>
  <div id="ctl"><div id="ans"></div><div id="nav"><button id="bk">← Back</button><button id="ag">↻ Watch again</button><button id="nx">Next →</button></div></div>
- <p id="foot">Own words: gym, treadmill, queue, bench, store room, towel, trainer, wristband. Real words: RUNNING, RUNNABLE, SUSPENDED, scheduler, worker, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, signal wait, resource wait, THREADPOOL. Built from Microsoft’s docs; a turn in SQL Server is up to 4 ms, not 10 minutes.</p>
+ <p id="foot">Own words: gym, treadmill, queue, bench, lounge, store room, towel, trainer, wristband. Real words: RUNNING, RUNNABLE, SUSPENDED, SLEEPING, scheduler, worker, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, signal wait, resource wait, THREADPOOL. Built from Microsoft’s docs; a turn in SQL Server is up to 4 ms, not 10 minutes.</p>
 </div>
 <script>
 {
@@ -173,6 +173,7 @@ addEventListener('unhandledrejection',e=>{if(e.reason===X)e.preventDefault()});
 const cam={x:0,y:0,w:W,h:H}, camT={x:0,y:0,w:W,h:H};
 const spot={x:0,y:0,w:W,h:H,a:0};
 const F={
+ lounge:[1080,380,200,240],
  all:[0,40,W,560], tread:[150,170,420,330], tread2:[150,170,700,410], queue:[520,250,400,250], bench:[880,300,320,280],
  fridge:[380,250,240,240], store:[1080,150,200,330], towel:[880,190,180,180], rule:[190,40,260,170],
  desk:[0,180,330,420], tq:[150,190,770,330], tb:[150,180,1060,420], tqb:[520,190,690,410], right:[440,150,840,450],
@@ -301,6 +302,15 @@ const BEN=(()=>{const g=el('g',{transform:'translate(916 504)'},gA);
  el('rect',{x:18,y:12,width:14,height:26,fill:'#9aa0a8'},g);el('rect',{x:208,y:12,width:14,height:26,fill:'#9aa0a8'},g);
  el('rect',{x:0,y:-2,width:240,height:18,rx:9,fill:'#26282e',stroke:INK,'stroke-width':3},g);
  return {g,s:sortable(506,g)}})();
+// lounge sofa (sleeping: in the gym, doing nothing)
+const SOFA=(()=>{const g=el('g',{transform:'translate(1172 560)'},gA);
+ el('ellipse',{cx:52,cy:34,rx:60,ry:6,fill:'#000',opacity:.15},g);
+ el('rect',{x:0,y:-46,width:104,height:40,rx:12,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);
+ el('rect',{x:-8,y:-20,width:120,height:34,rx:10,fill:'#7d5fb3',stroke:INK,'stroke-width':3},g);
+ el('rect',{x:-14,y:-30,width:20,height:46,rx:8,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);el('rect',{x:98,y:-30,width:20,height:46,rx:8,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);
+ el('rect',{x:6,y:14,width:8,height:16,fill:'#2b2d33'},g);el('rect',{x:90,y:14,width:8,height:16,fill:'#2b2d33'},g);
+ const t=el('text',{x:52,y:-21,'text-anchor':'middle','font-size':12,'font-weight':900,fill:'#fff','letter-spacing':1},g);t.textContent='LOUNGE';
+ return {g,s:sortable(520,g)}})();
 // stanchions (queue rope, back row)
 const STA=(()=>{const g=el('g',{},gA);
  el('path',{d:'M 560 424 Q 715 452 870 424',stroke:RED,'stroke-width':6,fill:'none'},g);
@@ -380,6 +390,7 @@ function Z(x,y,t,c,sub){const g=el('g',{transform:`translate(${x} ${y})`,opacity
  el('rect',{x:-w/2,y:-19,width:w,height:38,rx:19,fill:c,stroke:INK,'stroke-width':2.5},g);const tx=el('text',{y:8,'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#fff','letter-spacing':1},g);tx.textContent=t;
  if(sub){const s=el('text',{y:40,'text-anchor':'middle','font-size':14,'font-weight':800,fill:INK},g);s.textContent=sub}
  return {g,glow,a:0,gl:0}}
+const ZL=Z(1218,584,'SLEEPING','#5a5f69','');
 const ZR=Z(320,500,'RUNNING',GREEN,'has the treadmill'), ZQ=Z(716,500,'RUNNABLE',AMB,'ready, waiting for a turn'), ZS=Z(1000,578,'SUSPENDED',BLUE,'');
 // loop arrows for the circle recap
 const loopG=el('g',{opacity:0},gUI);
@@ -484,7 +495,7 @@ function update(dt){
  for(const s of[swR,swS]){if(s.on){const prev=Math.floor(s.t);s.t+=dt*3;if(Math.floor(s.t)!==prev&&s.a>.5)sfx('tick')}
   const p=s.p;if(p){s.x=p.x+s.dx;s.y=p.y+(p.pose==='sit'?-178:-226)}
   sd(s.g,'none');const m=Math.floor(s.t/60),ss=Math.floor(s.t%60);const txt=`${m}:${String(ss).padStart(2,'0')}`;const E=s===swR?WR:WS;sd(E,s.a>.05?'':'none');{const op=s.a.toFixed(2);if(E.__o!==op){E.__o=op;E.style.opacity=op}if(E.__l!==s.on){E.__l=s.on;E.classList.toggle('live',s.on)}};if(E._t!==txt){E._t=txt;E.querySelector('b').textContent=txt}}
- for(const z of[ZR,ZQ,ZS]){sa(z.g,'opacity',z.a.toFixed(2));sa(z.glow,'opacity',(z.gl*(.5+.5*Math.sin(tNow*6))).toFixed(2))}
+ for(const z of[ZR,ZQ,ZS,ZL]){sa(z.g,'opacity',z.a.toFixed(2));sa(z.glow,'opacity',(z.gl*(.5+.5*Math.sin(tNow*6))).toFixed(2))}
  sa(loopG,'opacity',loop.a.toFixed(2));
  // fridge, door, clock
  FR.bots.forEach((b,i)=>sd(b,i<FR.n?'':'none'));sa(FR.door,'transform',`translate(4 0) scale(${(1-.88*FR.open).toFixed(3)} 1) translate(-4 0)`);sa(FR.empty,'opacity',FR.emptyA||0);
@@ -575,6 +586,7 @@ gst.rackTowel=true;
 const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
 const DOOR=[78,456],KIT=[1124,456];
 const pt=(x,cy=470)=>({x,cy});
+const LNG=[1222,540];
 const Q=i=>[604+i*64,452], B=i=>[958+i*58,504], QF=(i,l)=>[l===2?652+i*60:262+i*60,574];
 
 /* ---------- helpers ---------- */
@@ -585,11 +597,12 @@ function reset(){
  Object.assign(FR,{n:6,open:0,emptyA:0});gst.storeOpen=0;gst.clock=9*60+10;gst.rackTowel=true;
  DESK.s.vis=false;STA.s.vis=true;BEN.s.vis=true;
  for(const s of[swR,swS])Object.assign(s,{on:false,a:0,t:0,p:null,dx:0});swS.dx=0;
- for(const z of[ZR,ZQ,ZS])Object.assign(z,{a:0,gl:0});loop.a=0;
+ for(const z of[ZR,ZQ,ZS,ZL])Object.assign(z,{a:0,gl:0});loop.a=0;
  for(const q of parts)q.e.remove();parts.length=0;flyB.style.display='none';
  put(kit,...KIT,{dir:-1});
 }
 function put(p,x,y,o={}){Object.assign(p,{vis:true,x,y,on:null,pose:'stand'},o);return p}
+function lounge(p,o={}){return put(p,...LNG,Object.assign({pose:'sit',dir:-1},o))}
 function sitAt(p,i,o={}){const [x,y]=B(i);return put(p,x,y,Object.assign({pose:'sit',dir:-1},o))}
 function inQ(p,i,o={}){const [x,y]=Q(i);return put(p,x,y,Object.assign({dir:-1},o))}
 function onTM(p,tm,min=0,o={}){put(p,tm.x0+118,440,Object.assign({dir:1,pose:'run',on:tm},o));tm.spd=1;tm.min=min;return p}
@@ -637,19 +650,20 @@ const GYMS=`<h2>Two gyms, one new treadmill</h2><div class="gyms"><div class="gy
 
 const S=[
 /* 0 tour */
-{ch:0,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(max,T1,4);inQ(sam,0);inQ(ella,1);sitAt(ben,0)},
+{ch:0,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(max,T1,4);inQ(sam,0);inQ(ella,1);sitAt(ben,0);lounge(grace,{phone:1})},
  intro:'<b>Welcome, Gym Coach!</b> This gym shows how SQL Server shares a CPU between queries. Take the tour first.',
  watch:{label:'▶ Take the tour',async go(){
   const stops=[['tread','This is the <b>treadmill</b>. Only one member can run on it at a time. In SQL Server it’s a <b>CPU</b>: one query at a time runs on it.',ZR],
    ['queue','The <b>queue</b>: members who are ready to run and are only waiting for their turn on the treadmill. In SQL Server this is the <b>runnable queue</b>.',ZQ],
    ['bench','The <b>bench</b>: members who can’t run yet, because they’re waiting for something else first (water, the towel). In SQL Server they’re <b>suspended</b>.',ZS],
+   ['lounge','The <b>lounge</b>: members who are still in the gym but not exercising at all, and not waiting for anything either. In SQL Server that’s a <b>sleeping</b> session: connected, but not running a query.',ZL],
    ['fridge','The <b>mini fridge</b>: water right next to the treadmill, so grabbing a bottle takes no time. In SQL Server this is like <b>memory</b> (the buffer pool): data that’s already there is instant.'],
    ['store','The <b>store room</b>: more water, but far away, and a staff member has to walk there and back. In SQL Server this is like the <b>disk</b> (or any other slow resource): fetching from it takes time.'],
    ['towel','The <b>only towel</b>. While someone has it, everyone else who needs it waits. In SQL Server this is like a <b>lock</b> on a row: one query holds it, others that need it wait.'],
    ['rule','The rule on the wall: each member may run for <b>10 minutes</b> at a time, but only when others are waiting in the queue. If nobody is waiting, they can keep going. (In SQL Server a turn is up to <b>4 milliseconds</b>.)']];
   tourMode(true);let i=0;
-  while(i<stops.length){const [k,t,z]=stops[i];for(const q of[ZR,ZQ,ZS]){q.a=0;q.gl=0}capBusy();const r=F[k];await look([r[0],r[1],r[2],r[3]+(capIn()?150:20)],1000,true,true);if(z){z.a=1;z.gl=1}cap(t,i,stops.length);const d=await tap();i=Math.max(0,i+d)}
-  cap(null);tourMode(false);for(const q of[ZR,ZQ,ZS])q.a=0;await look('all',1000,false)}},
+  while(i<stops.length){const [k,t,z]=stops[i];for(const q of[ZR,ZQ,ZS,ZL]){q.a=0;q.gl=0}capBusy();const r=F[k];await look([r[0],r[1],r[2],r[3]+(capIn()?150:20)],1000,true,true);if(z){z.a=1;z.gl=1}cap(t,i,stops.length);const d=await tap();i=Math.max(0,i+d)}
+  cap(null);tourMode(false);for(const q of[ZR,ZQ,ZS,ZL])q.a=0;await look('all',1000,false)}},
  after:'That’s the gym. You’re the Gym Coach: let’s follow one member, <b>Lily</b>.',next:'Lily walks in'},
 /* 1 lily in */
 {ch:0,cam:'tq',setup(){},
@@ -757,13 +771,13 @@ const S=[
 {ch:3,cam:[0,170,1280,430],dim:false,subj:()=>pt(930),setup(){DESK.s.vis=true;put(clerk,96,468,{dir:1});onTM(lily,T1,2,{tag:true});inQ(sam,0);inQ(ella,1);inQ(ben,2);put(max,820,560,{tag:true,dir:1});
   [[TR[0],lily],[TR[1],max],[TR[2],sam],[TR[3],ella],[TR[4],ben]].forEach(([t,p])=>coach(t,p))},
  intro:'New gym rule: every member has a <b>trainer</b> with them for the whole visit, even on the bench. The gym has <b>5 trainers</b>.',
- watch:{label:'▶ Watch',async go(){tick(T1,5,12000);look(max,1);await walkTo(max,975,456,{face:1});gst.rackTowel=false;max.hold='towel';sfx('flick');await walkTo(max,...B(3),{face:-1});max.pose='sit';max.phone=1;await bub(max,'Just one more video…',1600);
+ watch:{label:'▶ Watch',async go(){tick(T1,5,12000);look(max,1);await walkTo(max,975,456,{face:1});gst.rackTowel=false;max.hold='towel';sfx('flick');await walkTo(max,...LNG,{face:-1});max.pose='sit';max.phone=1;ZL.a=1;ZL.gl=1;await bub(max,'Just one more video…',1600);
   await bub(sam,'I need the towel first',1200);walkTo(sam,...B(0),{face:-1}).then(()=>sam.pose='sit');await wait(400);walkTo(ella,...B(1),{face:-1}).then(()=>ella.pose='sit');await wait(400);await walkTo(ben,...B(2),{face:-1});ben.pose='sit';
   look(pt(160,500),900);put(zoe,...DOOR,{tag:true,dir:1});put(grace,DOOR[0]-30,DOOR[1],{dir:1});await all([walkTo(zoe,70,588,{face:1}),walkTo(grace,150,592,{face:1})]);sfx('bell');await bub(zoe,'A trainer, please?',1400);await bub(clerk,'None free!',1600);
   look(pt(200,500),900);await wait(900);stampIt('THREADPOOL','blue');await wait(1500)}},
- after:'All 5 trainers are busy, most just waiting by the bench. Zoe and Grace can’t even start. In SQL Server trainers are <b>workers</b>, and waiting for a free one is called <b>THREADPOOL</b>.',next:'What helps?'},
+ after:'Max went to the <b>lounge</b>: he’s <b>SLEEPING</b> (not exercising), but he still holds the towel, a lock. All 5 trainers are now busy, and Zoe and Grace can’t even start. In SQL Server trainers are <b>workers</b>, and waiting for a free one is called <b>THREADPOOL</b>.',next:'What helps?'},
 /* 16 Q trainers */
-{ch:3,cam:[0,170,1280,430],dim:false,subj:()=>pt(180,500),setup(){DESK.s.vis=true;put(clerk,96,468,{dir:1});gst.rackTowel=false;onTM(lily,T1,5,{tag:true});sitAt(sam,0);sitAt(ella,1);sitAt(ben,2);sitAt(max,3,{tag:true,hold:'towel',phone:1});put(zoe,70,588,{tag:true,dir:1});put(grace,150,592,{dir:1});
+{ch:3,cam:[0,170,1280,430],dim:false,subj:()=>pt(180,500),setup(){DESK.s.vis=true;put(clerk,96,468,{dir:1});gst.rackTowel=false;onTM(lily,T1,5,{tag:true});sitAt(sam,0);sitAt(ella,1);sitAt(ben,2);lounge(max,{tag:true,hold:'towel',phone:1});ZL.a=1;put(zoe,70,588,{tag:true,dir:1});put(grace,150,592,{dir:1});
   [[TR[0],lily],[TR[1],max],[TR[2],sam],[TR[3],ella],[TR[4],ben]].forEach(([t,p])=>coach(t,p))},
  intro:'Zoe and Grace are stuck at the front desk. <b>What helps most?</b>',
  q:[{t:'Get the towel back from Max',ok:true,why:'Right! Fix the thing everyone is waiting for. In SQL Server: find the long-running or blocking query first. Bonus: the owner’s side door always keeps one trainer free, so a manager can get in and sort out a jam like this (the <b>DAC</b>, Dedicated Admin Connection).',
@@ -790,10 +804,11 @@ const S=[
  next:'Finish'},
 /* 19 end */
 {ch:4,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(lily,T1,3,{tag:true});inQ(sam,0);inQ(ella,1);sitAt(ben,0);
-  showOver(`<h2>Well done, Gym Coach!</h2>${CYC}${MOVES}<p><b>Edge cases.</b> Nobody waiting: she carries straight on. Own treadmill: a query stays on the scheduler it was given, so one CPU can be busy while another is idle. No trainers: when every worker is busy, new queries wait (<b>THREADPOOL</b>); fix the blocker, not the worker count. More treadmills only help a long <b>queue</b>, not a full <b>bench</b>.</p>
+  showOver(`<h2>Well done, Gym Coach!</h2>${CYC}${MOVES}<p><b>Sleeping (the lounge):</b> a session that’s connected but not running anything. Harmless, unless it still holds a lock, like Max with the towel.</p>
+  <p><b>Edge cases.</b> Nobody waiting: she carries straight on. Own treadmill: a query stays on the scheduler it was given, so one CPU can be busy while another is idle. No trainers: when every worker is busy, new queries wait (<b>THREADPOOL</b>); fix the blocker, not the worker count. More treadmills only help a long <b>queue</b>, not a full <b>bench</b>.</p>
   <p><b>Good:</b> nobody hogs the CPU; everyone steps off after a short turn. <b>Bad:</b> a long queue means slow queries even with nothing blocked.</p>
   <p><b>What this game simplifies:</b> a real turn is up to 4 ms; one member = one task; the queue is first come, first served (SQL Server 2016+ also nudges tasks that have had less CPU time ahead).</p>
-  <p><b>Own words:</b> gym, treadmill, queue, bench, store room, towel, trainer, wristband. <b>Real words:</b> RUNNING, RUNNABLE, SUSPENDED, scheduler, worker, quantum, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, resource wait, signal wait, THREADPOOL, DAC.</p>
+  <p><b>Own words:</b> gym, treadmill, queue, bench, store room, towel, trainer, wristband. <b>Real words:</b> RUNNING, RUNNABLE, SUSPENDED, SLEEPING, scheduler, worker, quantum, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, resource wait, signal wait, THREADPOOL, DAC.</p>
   <p><b>Read more:</b> <a href="https://learn.microsoft.com/sql/relational-databases/thread-and-task-architecture-guide">Thread and task architecture guide</a> · <a href="https://learn.microsoft.com/sql/relational-databases/system-dynamic-management-views/sys-dm-os-wait-stats-transact-sql">sys.dm_os_wait_stats</a></p>`)},
  intro:'<b>That’s the scheduler!</b> Members take short turns, wait in the queue when they’re ready, and wait on the bench when they need something.',next:'Play again',again:true}
 ];

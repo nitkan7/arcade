@@ -45,7 +45,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
 #stage.slow .vig{opacity:1}
 #slowtag{position:absolute;left:10px;bottom:10px;background:#141210;color:#ffe27a;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none}
 #stage.slow #slowtag{opacity:1}
-#watches{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:1}
+#watches{position:absolute;right:8px;bottom:8px;align-items:flex-end;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:1}
 .sw{display:flex;align-items:center;gap:8px;background:#fff;color:#141210;border:2px solid #141210;border-radius:12px;padding:4px 10px 4px 6px;font-size:12px;font-weight:800;line-height:1.1}
 .sw i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;outline:2px solid #141210}
 .sw.live i{animation:pulse 1s infinite}
@@ -221,8 +221,8 @@ let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)re
  const p=el('g',{transform:'translate(220 64)'},g);
  el('rect',{width:180,height:112,rx:8,fill:'#fff',stroke:INK,'stroke-width':3},p);el('rect',{width:180,height:36,rx:8,fill:RED},p);el('rect',{y:26,width:180,height:10,fill:RED},p);
  el('text',{x:90,y:25,'text-anchor':'middle','font-size':21,'font-weight':900,fill:'#fff'},p).textContent='MAX 10 MIN';
- el('text',{x:90,y:66,'text-anchor':'middle','font-size':17,'font-weight':700,fill:INK},p).textContent='when others';
- el('text',{x:90,y:88,'text-anchor':'middle','font-size':17,'font-weight':700,fill:INK},p).textContent='are waiting';
+ el('text',{x:90,y:66,'text-anchor':'middle','font-size':16,'font-weight':700,fill:INK},p).textContent='only when others';
+ el('text',{x:90,y:88,'text-anchor':'middle','font-size':16,'font-weight':700,fill:INK},p).textContent='are in the queue';
  // entrance door
  const d=el('g',{transform:'translate(28 196)'},g);
  el('rect',{width:96,height:166,fill:'#8a5200',stroke:INK,'stroke-width':3},d);el('rect',{x:10,y:12,width:76,height:66,fill:'#cfe3ef',stroke:INK,'stroke-width':2},d);
@@ -296,11 +296,11 @@ const FR=(()=>{const g=el('g',{transform:'translate(462 360)'},gA);
  const empty=el('g',{transform:'translate(40 46) rotate(-10)',opacity:0},g);el('rect',{x:-36,y:-13,width:72,height:26,rx:5,fill:RED,stroke:INK,'stroke-width':2},empty);el('text',{y:6,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#fff'},empty).textContent='EMPTY';
  return {g,bots,door,empty,n:6,open:0,s:sortable(452,g)}})();
 // bench
-const BEN=(()=>{const g=el('g',{transform:'translate(916 520)'},gA);
+const BEN=(()=>{const g=el('g',{transform:'translate(916 504)'},gA);
  el('ellipse',{cx:120,cy:36,rx:130,ry:7,fill:'#000',opacity:.15},g);
  el('rect',{x:18,y:12,width:14,height:26,fill:'#9aa0a8'},g);el('rect',{x:208,y:12,width:14,height:26,fill:'#9aa0a8'},g);
  el('rect',{x:0,y:-2,width:240,height:18,rx:9,fill:'#26282e',stroke:INK,'stroke-width':3},g);
- return {g,s:sortable(522,g)}})();
+ return {g,s:sortable(506,g)}})();
 // stanchions (queue rope, back row)
 const STA=(()=>{const g=el('g',{},gA);
  el('path',{d:'M 560 424 Q 715 452 870 424',stroke:RED,'stroke-width':6,fill:'none'},g);
@@ -380,7 +380,7 @@ function Z(x,y,t,c,sub){const g=el('g',{transform:`translate(${x} ${y})`,opacity
  el('rect',{x:-w/2,y:-19,width:w,height:38,rx:19,fill:c,stroke:INK,'stroke-width':2.5},g);const tx=el('text',{y:8,'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#fff','letter-spacing':1},g);tx.textContent=t;
  if(sub){const s=el('text',{y:40,'text-anchor':'middle','font-size':14,'font-weight':800,fill:INK},g);s.textContent=sub}
  return {g,glow,a:0,gl:0}}
-const ZR=Z(320,500,'RUNNING',GREEN,'has the treadmill'), ZQ=Z(716,500,'RUNNABLE',AMB,'ready, waiting for a turn'), ZS=Z(1060,150,'SUSPENDED',BLUE,'waiting for something');
+const ZR=Z(320,500,'RUNNING',GREEN,'has the treadmill'), ZQ=Z(716,500,'RUNNABLE',AMB,'ready, waiting for a turn'), ZS=Z(1000,578,'SUSPENDED',BLUE,'');
 // loop arrows for the circle recap
 const loopG=el('g',{opacity:0},gUI);
 [['M 420 300 C 520 260, 600 270, 640 330','10 min up',540,256],['M 600 420 C 520 470, 420 470, 360 450','your turn',470,500],['M 470 250 C 700 160, 900 200, 1000 380','needs water or the towel',780,186],['M 960 560 C 900 590, 820 560, 800 480','got it: back of the queue',860,594]].forEach(([d,t,x,y])=>{el('path',{d,fill:'none',stroke:INK,'stroke-width':5,'stroke-dasharray':'14 10','stroke-linecap':'round'},loopG);const tt=el('text',{x,y,'text-anchor':'middle','font-size':17,'font-weight':900,fill:INK,stroke:'#efe5d6','stroke-width':6,'paint-order':'stroke'},loopG);tt.textContent=t});
@@ -549,7 +549,9 @@ function startBeds(){const a=AC;if(!a)return;
  // crowd murmur
  const s=a.createBufferSource();s.buffer=noiseBuf();s.loop=true;const bf=a.createBiquadFilter();bf.type='bandpass';bf.frequency.value=520;bf.Q.value=.8;const cg=a.createGain();cg.gain.value=0;s.connect(bf);bf.connect(cg);cg.connect(master);s.start();crowd={g:cg};
  startMusic()}
-function motorLevel(){if(!motor||!AC)return;const lv=Math.max(T1.spd*(T1.s.vis?1:0),T2.spd*(T2.s.vis?1:0));const t=AC.currentTime;motor.g.gain.setTargetAtTime(lv*.05,t,.15);motor.o.frequency.setTargetAtTime(40+lv*30,t,.2);motor.o2.frequency.setTargetAtTime(160+lv*120,t,.2);
+function seen(tm){if(!tm.s.vis)return 0;const x=tm.x0+(tm.dx||0)+130;if(x<cam.x-60||x>cam.x+cam.w+60)return 0;for(const p of MEMRUN)if(p.vis&&p.on===tm&&p.pose==='run')return tm.spd;return 0}
+const MEMRUN=[lily,sam,ella,max,ben,zoe,grace];
+function motorLevel(){if(!motor||!AC)return;const lv=Math.max(seen(T1),seen(T2));const t=AC.currentTime;motor.g.gain.setTargetAtTime(lv*.05,t,.15);motor.o.frequency.setTargetAtTime(40+lv*30,t,.2);motor.o2.frequency.setTargetAtTime(160+lv*120,t,.2);
  const n=Object.values(people).filter(p=>p.vis&&!p.staff).length;crowd.g.gain.setTargetAtTime(Math.min(.035,n*.0045),t,.5)}
 const BPM=112,SPB=60/BPM/4;let nextNote=0,stepN=0;
 const BASS=[55,0,0,55,0,0,65.4,0,49,0,0,49,0,0,41.2,0];
@@ -573,7 +575,7 @@ gst.rackTowel=true;
 const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
 const DOOR=[78,456],KIT=[1124,456];
 const pt=(x,cy=470)=>({x,cy});
-const Q=i=>[604+i*64,452], B=i=>[958+i*58,520], QF=(i,l)=>[l===2?652+i*60:262+i*60,574];
+const Q=i=>[604+i*64,452], B=i=>[958+i*58,504], QF=(i,l)=>[l===2?652+i*60:262+i*60,574];
 
 /* ---------- helpers ---------- */
 function reset(){
@@ -638,13 +640,13 @@ const S=[
 {ch:0,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(max,T1,4);inQ(sam,0);inQ(ella,1);sitAt(ben,0)},
  intro:'<b>Welcome, Gym Coach!</b> This gym shows how SQL Server shares a CPU between queries. Take the tour first.',
  watch:{label:'▶ Take the tour',async go(){
-  const stops=[['tread','This is the <b>treadmill</b>. Only one member can run on it at a time. In SQL Server it’s a <b>CPU</b>.',ZR],
-   ['queue','The <b>queue</b>: members who are ready to run and are waiting for their turn.',ZQ],
-   ['bench','The <b>bench</b>: members who can’t run yet, because they’re waiting for something.',ZS],
-   ['fridge','The <b>mini fridge</b>: water right next to the treadmill. Grabbing a bottle takes no time.'],
-   ['store','The <b>store room</b>: more water, but far away. Kit (staff) has to walk there and back.'],
-   ['towel','The <b>only towel</b>. While someone has it, everyone else who needs it waits.'],
-   ['rule','The rule on the wall: <b>10 minutes max</b> when others are waiting.']];
+  const stops=[['tread','This is the <b>treadmill</b>. Only one member can run on it at a time. In SQL Server it’s a <b>CPU</b>: one query at a time runs on it.',ZR],
+   ['queue','The <b>queue</b>: members who are ready to run and are only waiting for their turn on the treadmill. In SQL Server this is the <b>runnable queue</b>.',ZQ],
+   ['bench','The <b>bench</b>: members who can’t run yet, because they’re waiting for something else first (water, the towel). In SQL Server they’re <b>suspended</b>.',ZS],
+   ['fridge','The <b>mini fridge</b>: water right next to the treadmill, so grabbing a bottle takes no time. In SQL Server this is like <b>memory</b> (the buffer pool): data that’s already there is instant.'],
+   ['store','The <b>store room</b>: more water, but far away, and a staff member has to walk there and back. In SQL Server this is like the <b>disk</b> (or any other slow resource): fetching from it takes time.'],
+   ['towel','The <b>only towel</b>. While someone has it, everyone else who needs it waits. In SQL Server this is like a <b>lock</b> on a row: one query holds it, others that need it wait.'],
+   ['rule','The rule on the wall: each member may run for <b>10 minutes</b> at a time, but only when others are waiting in the queue. If nobody is waiting, they can keep going. (In SQL Server a turn is up to <b>4 milliseconds</b>.)']];
   tourMode(true);let i=0;
   while(i<stops.length){const [k,t,z]=stops[i];for(const q of[ZR,ZQ,ZS]){q.a=0;q.gl=0}capBusy();const r=F[k];await look([r[0],r[1],r[2],r[3]+(capIn()?150:20)],1000,true,true);if(z){z.a=1;z.gl=1}cap(t,i,stops.length);const d=await tap();i=Math.max(0,i+d)}
   cap(null);tourMode(false);for(const q of[ZR,ZQ,ZS])q.a=0;await look('all',1000,false)}},
@@ -657,7 +659,7 @@ const S=[
 /* 2 queue */
 {ch:0,cam:'tq',subj:()=>sam,setup(){onTM(lily,T1,2.2,{tag:true});ZR.a=1},
  intro:'<b>Sam</b> (63) and <b>Ella</b> (58) arrive. The treadmill is taken.',
- watch:{label:'▶ Watch',async go(){tick(T1,4,6000);put(sam,...DOOR,{tag:true,dir:1});const w1=walkTo(sam,...Q(0),{face:-1});await wait(900);put(ella,...DOOR,{tag:true,dir:1});await all([w1,walkTo(ella,...Q(1),{face:-1})]);
+ watch:{label:'▶ Watch',async go(){tick(T1,4,6000);put(sam,1330,452,{tag:true,dir:-1});const w1=walkTo(sam,...Q(0),{face:-1});await wait(900);put(ella,1330,452,{tag:true,dir:-1});await all([w1,walkTo(ella,...Q(1),{face:-1})]);
   bub(sam,'I’m next!',1800);await wait(600);ZQ.a=1;ZQ.gl=1;await wait(2200);ZQ.gl=0}},
  after:'They’re ready to run, but the treadmill is busy, so they wait in the queue: <b>RUNNABLE</b>.',next:'Keep watching'},
 /* 3 time's up */
@@ -696,13 +698,13 @@ const S=[
     look(lily,1);await w;lily.pose='sit';lily.dir=-1;swR.p=lily;swR.t=0;swR.on=true;await tween(swR,'a',1,300);ZS.gl=1;bub(lily,'Waiting for water');await wait(1400);look(pt(380),900);await m;await bub(sam,'My turn!',1400);ZS.gl=0;look(pt(1100),900);await k;await wait(600)}},
   {t:'On the treadmill',sub:'keep her spot',stamp:'TREADMILL WASTED',why:'The treadmill just sits there while Sam and Ella wait. Waiting for something should never hold up the treadmill.',
    async go(){T1.gl=1;await wait(600);bub(sam,'Come on…');sfx('grumble');await tween(gst,'clock',gst.clock+25,2200,lin);bub(ella,'She’s not even running!');sfx('grumble');await wait(1800)}}],
- next:'Kit is in the store room'},
+ next:'The store room'},
 /* 8 water back */
 {ch:0,cam:'right',subj:()=>kit,setup(){sitAt(lily,0,{tag:true,sad:1,bub:'Waiting for water'});swR.p=lily;swR.t=34;swR.on=true;swR.a=1;onTM(sam,T1,2,{tag:true});inQ(ella,0,{tag:true});kit.vis=false;FR.n=0;FR.emptyA=1;ZS.a=1},
- intro:'Lily waits on the bench. Her <b>blue stopwatch</b> counts how long. Meanwhile, Kit is in the store room…',
- watch:{label:'▶ Watch Kit',async go(){tick(T1,4,9000);await wait(1200);sfx('creak');await tween(gst,'storeOpen',1,500);put(kit,1214,452,{alpha:0,hold:'crate',dir:-1});await tween(kit,'alpha',1,300);tween(gst,'storeOpen',0,600);
+ intro:'Lily waits on the bench. Her <b>blue stopwatch</b> counts how long. Meanwhile, a staff member is fetching water from the far-away store room (the “disk”)…',
+ watch:{label:'▶ Watch the staff member',async go(){tick(T1,4,9000);await wait(1200);sfx('creak');await tween(gst,'storeOpen',1,500);put(kit,1214,452,{alpha:0,hold:'crate',dir:-1});await tween(kit,'alpha',1,300);tween(gst,'storeOpen',0,600);
   await walkTo(kit,560,470,{face:-1,spd:170});sfx('fridge');await tween(FR,'open',1,300);for(let i=0;i<6;i++){FR.n=i+1;sfx('clink');await wait(170)}tween(FR,'emptyA',0,250);kit.hold='bottle';await tween(FR,'open',0,300);
-  await walkTo(kit,1000,546,{face:-1,spd:190});kit.hold=null;lily.bub=null;lily.hold='bottle';sfx('pop');swR.on=false;lily.sad=0;await drinkUp(lily);bub(lily,'Got it!',1600);walkTo(kit,...KIT,{face:-1});await wait(1800)}},
+  await walkTo(kit,1000,530,{face:-1,spd:190});kit.hold=null;lily.bub=null;lily.hold='bottle';sfx('pop');swR.on=false;lily.sad=0;await drinkUp(lily);bub(lily,'Got it!',1600);walkTo(kit,...KIT,{face:-1});await wait(1800)}},
  after:'Water at last! Lily’s blue stopwatch stopped: that’s how long she waited for the water.',next:'Where does she go?'},
 /* 9 Q next */
 {ch:0,cam:'tb',subj:()=>pt(810),setup(){sitAt(lily,0,{tag:true,hold:'bottle'});swR.p=lily;swR.t=58;swR.a=1;onTM(sam,T1,4,{tag:true});inQ(ella,0,{tag:true});ZR.a=1;ZQ.a=1;ZS.a=1},

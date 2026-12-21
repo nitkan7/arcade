@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #stage{grid-area:stage;position:relative;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#efe5d6}
 #stage.shake{animation:shake .45s}
-#scene{position:absolute;left:0;top:0;width:1480px;height:760px;max-width:none;transform-origin:0 0;will-change:transform;display:block;font-family:'Schibsted Grotesk',system-ui,sans-serif;touch-action:manipulation}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:'Schibsted Grotesk',system-ui,sans-serif;touch-action:manipulation}
 #stage .vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.55);opacity:0;transition:opacity .5s}
 #stage.slow .vig{opacity:1}
 #slowtag{position:absolute;left:10px;bottom:10px;background:#141210;color:#ffe27a;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none}
@@ -128,7 +128,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
  <nav id="chips" aria-label="Chapters"></nav>
  <div id="say" role="status" aria-live="polite"></div>
  <div id="stage">
-  <svg id="scene" viewBox="0 0 1280 600" role="img" aria-label="The gym"></svg>
+  <svg id="scene" role="img" aria-label="The gym"></svg>
   <div class="vig"></div><div id="slowtag">Slow motion</div><div id="watches"><div class="sw" id="wR" style="display:none"><i style="background:#1d5bb8"></i><span>Bench<br><small>resource wait</small></span><b>0:00</b></div><div class="sw" id="wS" style="display:none"><i style="background:#a8740a"></i><span>Queue<br><small>signal wait</small></span><b>0:00</b></div></div>
   <div id="tcap" hidden><div id="tcapT"></div><div id="tcapB"><span id="tcapN"></span><button id="tcapP">‹ Back</button><button id="tcapX">Next stop ›</button></div></div><div id="stamp"></div><div id="card"></div><div id="over"></div>
  </div>
@@ -150,9 +150,9 @@ const defs=el('defs',{},svg);
 const mask=el('mask',{id:'spot',maskUnits:'userSpaceOnUse',x:-2000,y:-2000,width:6000,height:6000},defs);
 el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#fff'},mask);
 const hole=el('rect',{x:0,y:0,width:W,height:H,rx:40,fill:'#000'},mask);
-const gBG=el('g',{},svg), gA=el('g',{},svg), gFX=el('g',{},svg);
-const dim=el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#141210',opacity:0,mask:'url(#spot)','pointer-events':'none'},svg);
-const gUI=el('g',{},svg);
+const gCam=el('g',{},svg);const gBG=el('g',{},gCam), gBG2=el('g',{},gCam), gA=el('g',{},gCam), gFX=el('g',{},gCam);
+const dim=el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#141210',opacity:0,mask:'url(#spot)','pointer-events':'none'},gCam);
+const gUI=el('g',{},gCam);
 
 /* ---------- time, tweens, cancellation ---------- */
 let TS=1, run=0, timers=[], tweens=[];
@@ -234,7 +234,7 @@ let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)re
  el('rect',{x:0,y:0,width:110,height:8,rx:3,fill:'#6b6f78'},r);el('rect',{x:0,y:40,width:110,height:8,rx:3,fill:'#6b6f78'},r);el('rect',{x:4,y:0,width:7,height:126,fill:'#6b6f78'},r);el('rect',{x:99,y:0,width:7,height:126,fill:'#6b6f78'},r);
  [[14,-8],[44,-8],[74,-8],[18,32],[56,32]].forEach(([x,y])=>{el('rect',{x,y,width:24,height:10,rx:3,fill:'#2b2d33'},r);el('rect',{x:x-3,y:y-3,width:6,height:16,rx:2,fill:'#3a3d45'},r);el('rect',{x:x+21,y:y-3,width:6,height:16,rx:2,fill:'#3a3d45'},r)});
  // clock
- const c=el('g',{transform:'translate(540 120)'},g);
+ const c=el('g',{transform:'translate(540 120)'},gBG2);
  el('circle',{r:34,fill:'#fff',stroke:INK,'stroke-width':4},c);for(let i=0;i<12;i++)el('line',{x1:0,y1:-27,x2:0,y2:-22,stroke:INK,'stroke-width':i%3?2:4,transform:`rotate(${i*30})`},c);
  bg.hh=el('line',{x1:0,y1:0,x2:0,y2:-15,stroke:INK,'stroke-width':5,'stroke-linecap':'round'},c);
  bg.mh=el('line',{x1:0,y1:0,x2:0,y2:-24,stroke:RED,'stroke-width':3,'stroke-linecap':'round'},c);el('circle',{r:3,fill:INK},c);
@@ -244,7 +244,7 @@ let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)re
  el('rect',{x:0,y:0,width:90,height:8,rx:4,fill:'#9aa0a8',stroke:INK,'stroke-width':1.5},t);
  el('rect',{x:10,y:-30,width:70,height:20,rx:4,fill:'#fff',stroke:INK,'stroke-width':1.5},t);el('text',{x:45,y:-16,'text-anchor':'middle','font-size':11,'font-weight':900,fill:INK},t).textContent='ONLY TOWEL';
  // store room door
- const s=el('g',{transform:'translate(1168 186)'},g);
+ const s=el('g',{transform:'translate(1168 186)'},gBG2);
  el('rect',{x:-6,y:-6,width:104,height:182,fill:'#6b4a2a'},s);el('rect',{width:92,height:176,fill:'#1d1a17'},s);
  el('rect',{x:-4,y:-48,width:100,height:30,rx:5,fill:'#8a5200',stroke:INK,'stroke-width':2},s);
  el('text',{x:46,y:-28,'text-anchor':'middle','font-size':14,'font-weight':900,fill:'#fff'},s).textContent='STORE ROOM';
@@ -254,6 +254,14 @@ let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)re
  el('path',{d:'M -18 0 h 36 l -6 40 h -24 z',fill:'#c2560c',stroke:INK,'stroke-width':2},pl);
  for(const a of[-40,-15,10,35])el('path',{d:`M 0 0 q ${a/2} -40 ${a} -70 q ${-a/4} 30 0 70`,fill:'#3f8a4f',stroke:INK,'stroke-width':1.5},pl);
 })();
+
+/* draw the still background once into a picture (much cheaper for phones to repaint than ~150 shapes) */
+(function bake(){try{const k=2,x0=-100,y0=-80,w=1480,h=760;
+ const src=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="${x0} ${y0} ${w} ${h}" font-family="Schibsted Grotesk, Helvetica, Arial, sans-serif">${gBG.innerHTML}</svg>`;
+ const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(img,0,0);const url=c.toDataURL('image/png');
+  const im=document.createElementNS(NS,'image');im.setAttribute('x',x0);im.setAttribute('y',y0);im.setAttribute('width',w);im.setAttribute('height',h);im.setAttribute('href',url);im.setAttribute('preserveAspectRatio','none');
+  const fresh=el('g',{},null);fresh.appendChild(im);gCam.replaceChild(fresh,gBG)}catch(e){}};
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)}catch(e){}})();
 
 /* ---------- sortable props ---------- */
 const sortables=[];
@@ -480,17 +488,17 @@ function update(dt){
  for(const o of sortables)if(o.p)o.y=o.p.y+(o.p.pose==='sit'?-2:0);
 }
 function camFollow(dt){if(!follow)return;const f=followRect();const dx=f.x-cam.x;if(Math.abs(dx)<cam.w*.08&&Math.abs(f.w-cam.w)<2&&Math.abs(f.y-cam.y)<2)return;const k=1-Math.exp(-dt*7);for(const q of['x','y','w','h']){const d=f[q]-cam[q];cam[q]=Math.abs(d)<.5?f[q]:cam[q]+d*k}}
-let lastVB='',lastHole='',rasterSc=1,zoomMoved=0;const OX=100,OY=80;svg.setAttribute('viewBox',`${-OX} ${-OY} ${W+2*OX} ${H+2*OY}`);svg.setAttribute('width',W+2*OX);svg.setAttribute('height',H+2*OY);
+let lastVB='',lastHole='';
 function render(){
  for(const p of Object.values(people))drawP(p);
  const vis=sortables.filter(o=>o.p?o.p.vis:o.vis);const ord=vis.slice().sort((a,b)=>a.y-b.y);
  const key=ord.map(o=>sortables.indexOf(o)).join(',');if(key!==orderKey){orderKey=key;ord.forEach(o=>gA.appendChild(o.g))}
  for(const o of sortables)if(!o.p)o.g.style.display=o.vis?'':'none';
- const sc=stW()/cam.w;const vb=`scale(${sc.toFixed(4)}) translate(${(-(cam.x+OX)).toFixed(1)}px,${(-(cam.y+OY)).toFixed(1)}px)`;if(vb!==lastVB){lastVB=vb;svg.style.transform=vb;if(Math.abs(sc-rasterSc)/rasterSc>.12)zoomMoved=performance.now()}
- if(zoomMoved&&performance.now()-zoomMoved>300){zoomMoved=0;rasterSc=sc;svg.style.willChange='auto';requestAnimationFrame(()=>svg.style.willChange='transform')}
+ const sc=stW()/cam.w;const vb=`matrix(${sc.toFixed(4)},0,0,${sc.toFixed(4)},${(-cam.x*sc).toFixed(1)},${(-cam.y*sc).toFixed(1)})`;if(vb!==lastVB){lastVB=vb;gCam.setAttribute('transform',vb)}
  const on=spot.a>.01;dim.style.display=on?'':'none';if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;hole.setAttribute('x',spot.x);hole.setAttribute('y',spot.y);hole.setAttribute('width',spot.w);hole.setAttribute('height',spot.h);dim.setAttribute('opacity',spot.a.toFixed(3))}}
 }
-function frame(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;update(dt*TS);camFollow(dt);render();motorLevel();requestAnimationFrame(frame)}
+const COARSE=matchMedia('(pointer:coarse)').matches;let fpsN=0,fpsT=0,fpsWork=0;const FPS=location.hash==='#fps'?document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;right:6px;bottom:6px;z-index:9;background:#141210;color:#ffe27a;font:700 12px ui-monospace,monospace;padding:3px 7px;border-radius:6px'})):null;
+function frame(now){if(COARSE&&now-lastT<30){requestAnimationFrame(frame);return}const t0=performance.now();const dt=Math.min(.1,(now-lastT)/1000);lastT=now;update(dt*TS);camFollow(dt);render();motorLevel();if(FPS){fpsN++;fpsWork+=performance.now()-t0;if(now-fpsT>1000){FPS.textContent=`${Math.round(fpsN*1000/(now-fpsT))} fps · ${(fpsWork/fpsN).toFixed(1)} ms script`;fpsN=0;fpsWork=0;fpsT=now}}requestAnimationFrame(frame)}
 
 /* ---------- sound (made in the browser) ---------- */
 let AC=null,master=null,musicG=null,soundOn=true,motor=null,crowd=null,musicTimer=null,unlocked=false;
@@ -555,7 +563,7 @@ $('snd').addEventListener('click',()=>setSound(!soundOn));
 setSound(soundOn,true);
 
 /* ---------- extra props ---------- */
-const rackTowel=el('g',{},gBG);el('path',{d:'M 948 246 h 54 l -4 52 q -23 6 -46 0 z',fill:'#fff',stroke:INK,'stroke-width':2.5},rackTowel);el('path',{d:'M 950 284 h 50',stroke:RED,'stroke-width':5},rackTowel);
+const rackTowel=el('g',{},gBG2);el('path',{d:'M 948 246 h 54 l -4 52 q -23 6 -46 0 z',fill:'#fff',stroke:INK,'stroke-width':2.5},rackTowel);el('path',{d:'M 950 284 h 50',stroke:RED,'stroke-width':5},rackTowel);
 gst.rackTowel=true;
 const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
 const DOOR=[78,456],KIT=[1124,456];

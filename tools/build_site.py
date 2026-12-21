@@ -35,6 +35,7 @@ GAMES = [
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
+    ('scheduler', 'Scheduler: who gets the CPU next?', 'You’re the Gym Coach. Treadmills, queues and benches: the life of a query. 7 questions.'),
 ]
 
 # what each share picture shows, for people who can't see it (pictures come from tools/make_share_images.py)

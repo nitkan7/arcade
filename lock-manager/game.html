@@ -19,22 +19,48 @@ button{font:600 17px/1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;
 button:hover{opacity:.87}button:focus-visible{outline:3px solid var(--s);outline-offset:3px}button[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}.embed #stage{min-height:clamp(232px,44vw,340px)}
+#intro{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:18px 18px 16px;border:3px solid #141210;border-radius:22px;background:#ffe27a;color:#141210;text-align:center}
+#intro::backdrop{background:rgba(20,18,16,.75)}#intro[open]{animation:sayin .45s cubic-bezier(.3,1.5,.6,1)}
+#intro svg{display:block;width:min(320px,74vw);height:auto;margin:0 auto 10px;border-radius:14px;border:2.5px solid #141210}
+#intro h2{margin:0 0 8px;font-size:clamp(25px,5.6vw,38px);line-height:1.08}
+#intro p{margin:0 auto 8px;max-width:32em;font-size:clamp(16px,2.6vw,18px);line-height:1.42}
+#intro ol{list-style:none;margin:4px auto 10px;padding:0;max-width:30em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:left}
+#intro li{background:#fff8dc;border:1.5px solid #141210;border-radius:10px;padding:5px 9px;font-size:15px;line-height:1.25}#intro li b{display:block}#intro li span{font-size:13px;color:#5a4a1a}
+#introGo{min-height:54px;padding:0 30px;font-size:19px;background:#141210;color:#ffe27a;border-color:#141210}
+#intro small{display:block;font-size:13.5px;color:#5a4a1a;margin-top:6px}
+#intro .go{position:sticky;bottom:-16px;margin:0 -18px -16px;padding:10px 18px 14px;background:#ffe27a;border-top:1.5px solid rgba(20,18,16,.18)}
+@media (max-width:520px){#intro{padding:14px 14px 16px}#intro .go{margin:0 -14px -16px;padding:10px 14px 14px}#intro svg{width:min(240px,64vw);margin-bottom:8px}#intro h2{font-size:24px;margin-bottom:6px}#intro p{font-size:15.5px;line-height:1.38;margin-bottom:6px}#intro li{font-size:13.5px;padding:4px 7px}#intro li span{font-size:12px}#intro ol{gap:5px;margin-bottom:8px}#introGo{min-height:50px;font-size:18px;width:100%}}
+@media (max-height:560px){#intro svg{width:130px}#intro h2{font-size:24px}#intro p{font-size:15px;margin-bottom:5px}}
 </style>
 </head>
 <body>
+<dialog id="intro" aria-labelledby="introT"><svg id="introPic" viewBox="-40 -70 400 250" role="img" aria-label="A taster with a Shared lock and a chef with an Exclusive lock at the same pot"></svg>
+<h2 id="introT">You are the Lock Manager</h2>
+<p>It’s the busiest night in the kitchen. Each pot is a <b>row</b> in a SQL Server table, and the soup inside is its <b>data</b>.</p>
+<p><span class="role t">Tasters</span> want to <b>read</b> a pot, <span class="role k">chefs</span> want to <b>change</b> it. Nobody touches a pot without a <b>lock</b> from you, so you tap <b>Grant</b> or <b>Wait</b>.</p>
+<ol><li><b>Round 1: share or wait</b><span>Shared (S), Exclusive (X)</span></li><li><b>Round 2: taste first</b><span>Update (U), and a deadlock</span></li><li><b>Round 3: the whole table</b><span>Intent Shared (IS), Intent Exclusive (IX)</span></li><li><b>Round 4: the builders</b><span>Schema locks and NOLOCK</span></li></ol>
+<p>Get one wrong and the kitchen goes up in smoke. By the end you’ll have built SQL Server’s <b>lock compatibility</b> chart yourself.</p>
+<div class="go"><button id="introGo">Start my shift</button>
+<small>17 decisions, about 10 minutes. Sound is on: the speaker at the top mutes it.</small></div></dialog>
 <main id="main">
 <style>
 #head{display:flex;gap:12px;align-items:center;justify-content:space-between}
-#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}.hb{display:flex;gap:8px;flex:none}#snd{width:44px;padding:0;display:grid;place-items:center}#snd svg{width:22px;height:22px}#snd[aria-pressed=false]{opacity:.6}@media(max-width:350px){#head{gap:8px}#head h1{font-size:18px}.hb{gap:6px}#snd{width:42px}#head #top{padding:0 9px;font-size:14px}}
+button:active{transform:scale(.96)}#say{position:relative}
+.burst{position:absolute;left:50%;top:50%;pointer-events:none;z-index:3}.burst b{position:absolute;width:10px;height:10px;border-radius:2px;left:-5px;top:-5px;animation:spark 1s cubic-bezier(.2,.7,.4,1) both}@keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(220deg) scale(.3);opacity:0}}
+#say.bad.in{animation:sayno .5s}@keyframes sayno{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+#recap td{animation:cellin .35s cubic-bezier(.3,1.5,.6,1) both}@keyframes cellin{from{transform:scale(.3);opacity:0}}
+.rip{opacity:0;transform-box:fill-box;transform-origin:center}.rip.go{animation:rip .7s ease-out}@keyframes rip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.7)}}
 #say{min-height:92px;background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,20px);line-height:1.38;text-wrap:pretty}
  #say.good{background:#c9eed6}#say.bad{background:#ffd0c4}#say.watch{background:var(--panel);color:var(--ink)}
-#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say code{font:600 .86em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.025);box-shadow:0 0 0 7px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
 #say .c:not(.x,.bad,.s,.good,.u,.sm){background:#141210;color:#fff}
 .c{display:inline-block;border-radius:5px;padding:0 7px;font-weight:700;color:#fff;background:var(--soft);white-space:nowrap}
 .c.x,.c.bad{background:var(--x)}.c.s{background:var(--s)}.c.u{background:var(--u)}.c.sm{background:#8a5200}.c.good{background:var(--ok)}
 :root .c:not(.x,.bad,.s,.good,.u,.sm){background:var(--ink);color:var(--bg)}
+.role{font-weight:700;border-radius:4px;padding:0 3px;color:#141210;-webkit-box-decoration-break:clone;box-decoration-break:clone}.role.t{background:#dbe7ff;box-shadow:inset 0 -3px 0 #1d5bb8}.role.k{background:#fff;box-shadow:inset 0 -3px 0 #c8371e}.role.p1{background:#fbe09a;box-shadow:inset 0 -3px 0 #d9a916}.role.p2{background:#f6cf86;box-shadow:inset 0 -3px 0 #b8740e}
 </style>
-<div id="head"><h1>You are the Lock Manager</h1><button id="top">Start over</button></div>
+<div id="head"><h1>You are the Lock Manager</h1><div class="hb"><button id="snd" aria-pressed="true" aria-label="Sound on"></button><button id="top">Start over</button></div></div>
 <section id="pick" aria-label="Pick a round"></section>
 <p id="say" aria-live="polite"></p>
 
@@ -71,6 +97,7 @@ html.embed,.embed body{height:auto}.embed main{min-height:0;max-width:none}.embe
 #outside{transform-origin:392px 168px}.zoomin #outside{animation:zoomin 2.9s both cubic-bezier(.5,0,.7,.6)}@keyframes zoomin{70%{opacity:1}100%{transform:scale(3.4);opacity:0}}
 .zoomout #outside{animation:zoomout 1.3s both ease-out}@keyframes zoomout{from{transform:scale(3.4);opacity:0}50%{opacity:1}}
 #door,#outside,.badge,#shelf,#confetti,#loop,#crack,#crash,#oops,#sun{display:none}.crash #crash,#oops.on{display:block}.badges .who:not(.nob) .badge,.outside #outside,.door #door,.shelf #shelf,.party #confetti,.party #sun{display:block}
+.bglow{transform-box:fill-box;transform-origin:center;animation:bglow 1.4s infinite ease-out}@keyframes bglow{from{opacity:.95;transform:scale(.8)}to{opacity:0;transform:scale(1.3)}}.flip[transform="scale(-1 1)"] .badge text{transform:scale(-1,1);transform-box:fill-box;transform-origin:center}
 #loop.on{display:block}#loop .spin{animation:spin 3s infinite linear;transform-origin:0 0}@keyframes spin{to{transform:rotate(360deg)}}
 .crash #crack{display:block}.crash #rail{transform:rotate(7deg) translate(20px,26px);transition:transform .35s cubic-bezier(.6,0,1,.6);transform-origin:212px 0}
 .brick{animation:brick .55s both cubic-bezier(.5,0,1,.6)}@keyframes brick{from{transform:translate(0,-260px) rotate(-120deg)}}
@@ -159,7 +186,7 @@ function person(id,o){
  <g class="m m5"><circle cx="6" cy="1" r="7" fill="#fff"/><circle cx="20" cy="1" r="7" fill="#fff"/><circle cx="7" cy="1" r="2.6" fill="#1d1a18"/><circle cx="20" cy="1" r="2.6" fill="#1d1a18"/><ellipse cx="17" cy="17" rx="7" ry="7" fill="#7c2d20"/><g transform="translate(17 15) rotate(-34) scale(1.3) translate(-20 -16)"><g class="flame">${shape('M18 16Q44 -10 66 -6Q60 2 92 8Q72 14 84 24Q56 22 58 34Q36 30 18 18Z','#f7a11b')}${shape('M22 16Q44 4 58 6Q54 12 70 14Q52 18 48 24Q34 22 22 17Z','#ffe27a')}</g></g></g>
  ${o.hammer?`<g class="beard">${shape('M-22 8Q-24 52 6 60Q32 50 27 6Q20 12 12 10Q2 8 -8 12Z','#cfd5d8')}${line('M4 18Q12 24 20 17','#7c2d20',3)}</g>${shape('M-31 -10Q-30 -44 2 -44Q32 -42 31 -12Z','#ffd02e')}${R(-34,-14,74,7,'#e9b400',3)}${R(-4,-48,10,34,'#e9b400',4)}<g class="web">${line('M-34 -10L-60 -34M-34 -2L-62 -6M-33 8L-58 22M-44 -18L-46 -4L-43 12M-53 -27L-56 -5L-51 18','#fff',1.8)}</g>`:''}
  ${o.shades?`${R(-4,-7,15,12,'#17110f',4)}${R(14,-7,15,12,'#17110f',4)}${line('M-26 -4H28','#17110f',3)}`:''}${o.clip?`<circle cx="6" cy="1" r="8" fill="none" stroke="#33404a" stroke-width="2.4"/><circle cx="21" cy="1" r="8" fill="none" stroke="#33404a" stroke-width="2.4"/>`:''}
- ${o.hammer?'':`<g class="badge">${line('M-14 36L-16 62M2 38L-12 62','#ffe27a',3)}${R(-27,60,24,28,'#ffe27a',3)}${R(-21,65,12,9,'#1d5bb8',2)}${line('M-22 79H-8M-22 84H-12','#141210',2)}</g>`}
+ ${o.hammer?'':`<g class="badge"><rect class="bglow" x="-45" y="51" width="62" height="44" rx="10" fill="none" stroke="#ffe27a" stroke-width="4"/>${line('M-16 36L-22 58M2 38L-4 58','#ffe27a',3)}<rect x="-39" y="57" width="50" height="32" rx="5" fill="#ffe27a" stroke="#141210" stroke-width="2.5"/><text x="-14" y="79" font-size="15" fill="#141210">Sch-S</text></g>`}
  <g class="ready">${line('M-24 60L-30 84L-18 80',dark,13)}<circle cx="-15" cy="78" r="8" fill="${sk}"/><g class="carry2" transform="translate(-13 64) rotate(-30)"></g></g>
  <g class="rest">${line('M20 54Q33 74 25 98',dark,15)}<g class="carry" transform="translate(27 114)"></g><circle cx="24" cy="104" r="8" fill="${sk}"/></g>
  <g class="reach">${tool}${line('M18 56L43 47L49 25',dark,15)}<circle cx="50" cy="15" r="8.5" fill="${sk}"/></g></g>
@@ -179,7 +206,7 @@ const pot=(n,x,k)=>`<g id="pot${n}" transform="translate(${x} 226) scale(${k}) t
  <g class="burnt">${[-18,6,22].map(a=>`<circle class="smoke" cx="${a}" cy="136" r="22" fill="#2b2527"/>`).join('')}</g>
  ${R(-76,172,18,12,'#22292f',4)}${R(58,172,18,12,'#22292f',4)}
  ${shape('M-60 150H60V212Q60 226 46 226H-46Q-60 226 -60 212Z','#e4f3f1')}
- <path class="soup" d="M-54 170H54V210Q54 220 44 220H-44Q-54 220 -54 210Z"/><ellipse class="top" cy="170" rx="54" ry="8"/>
+ <path class="soup" d="M-54 170H54V210Q54 220 44 220H-44Q-54 220 -54 210Z"/><ellipse class="top" cy="170" rx="54" ry="8"/><ellipse class="rip" cy="170" rx="32" ry="5" fill="none" stroke="#fff" stroke-width="3"/>
  <g class="items"></g>
  <g class="cold">${shape('M-54 166L-30 158L-8 167L14 157L38 166L54 160V176H-54Z','#d8f1ff')}${line('M-30 182v22M-40 187l20 12M-20 187l-20 12M22 184v22M12 189l20 12M32 189l-20 12','#fff',4)}</g>
  <g class="burnt">${shape('M-40 152Q-46 132 -30 118Q-28 132 -18 128Q-16 106 2 94Q0 114 14 120Q22 112 22 104Q40 124 34 152Z','#f7a11b')}${shape('M-22 152Q-24 138 -12 132Q-4 138 2 120Q10 134 18 134Q24 142 18 152Z','#ffe27a')}</g>
@@ -250,7 +277,9 @@ function tag(k,o={}){
  g.innerHTML=`<g class="tag pop"><g transform="translate(0 ${dy})">${has?R(dx-w/2,-46,w,46,c,8):`<rect x="${dx-w/2+1}" y="-45" width="${w-2}" height="44" rx="8" fill="#fff" stroke="${c}" stroke-width="3" stroke-dasharray="7 4"/>`}<text x="${dx}" y="-26" font-size="19" fill="${has?'#fff':c}">${t[0]}</text><text x="${dx}" y="-8" font-size="18" fill="${has?'#fff':c}">${t[1]}</text></g></g>`;
 }
 function go(k,x,o={}){
- const g=$('p'+k);
+ const g=$('p'+k),m=o.mood||'happy',c=cast[k];
+ if(live()){if(!on[k])SND.play('step');if(m!==mood[k]&&/angry|shock|fire/.test(m))SND.play(m);if(c.hammer&&o.act&&!acts[k])SND.play('knock');if(o.say)SND.play(/^Day/.test(o.say)?'tick':'chat',c.chef?262:c.hammer?196:c.clip?330:440)}
+ mood[k]=m;acts[k]=!!o.act;
  if(!on[k]){g.style.transition='none';place(g,x-60);g.getBoundingClientRect();g.style.transition='';on[k]=1}
  place(g,x);g.style.opacity=1;
  g.querySelector('.flip').setAttribute('transform',x===P1b?'scale(-1 1)':'');
@@ -261,7 +290,12 @@ function go(k,x,o={}){
 const bye=(...a)=>a.forEach(k=>{if(!on[k])return;const g=$('p'+k);on[k]=0;g.style.opacity=0;tag(k);const m=/translate\(([-\d.]+)/.exec(g.style.transform);place(g,+m[1]+60);g.classList.remove('act')});
 // fill a pot: items = what is in it, o.draft = not committed yet, o.st = boil | cold | burnt
 const inside={1:[],2:[]};
+const potSt={1:'',2:''},potDraft={1:0,2:0};
 function cook(n,items,o={}){
+ const was=inside[n],add=items.filter(k=>!was.includes(k)),gone=was.some(k=>!items.includes(k)),st=o.st||'';
+ if(live()){add.forEach((k,i)=>setTimeout(()=>SND.play('plop'),i*170));if(add.length){const e=$('pot'+n).querySelector('.rip');e.setAttribute('class','rip');e.getBoundingClientRect();e.setAttribute('class','rip go')}
+  if(st&&st!==potSt[n])SND.play(st);else if(potDraft[n]&&!o.draft&&!st&&!gone)SND.play('save')}
+ potSt[n]=st;potDraft[n]=!!o.draft;
  const p=$('pot'+n),c=o.st==='burnt'?['#2a2021','#4a3432']:o.st==='cold'?['#9fb9c4','#c4dbe4']:items.includes('chilli')?['#e0522f','#f27a52']:n===2?['#d79a1e','#efbb45']:['#f3cd6b','#fbe09a'];
  p.setAttribute('class',o.st?'is-'+o.st:'');
  p.querySelectorAll('.soup').forEach(e=>e.style.fill=c[0]);p.querySelector('.top').style.fill=c[1];
@@ -270,21 +304,78 @@ function cook(n,items,o={}){
  const x=n===1?330:534,d=!!o.draft,w=d?126:74;
  $('stat'+n).innerHTML=`<g class="stat ${d?'pop':''}">${R(x-w/2,266,w,22,d?'#ffe27a':'#23724a',5)}<text x="${x}" y="283" font-size="18" fill="${d?'#141210':'#fff'}">${d?'not saved yet':'saved'}</text></g>`;
 }
-const flash=(id,ms=800)=>{const e=$(id);e.setAttribute('class','');e.getBoundingClientRect();e.setAttribute('class','on');setTimeout(()=>e.setAttribute('class',''),ms)};
+const flash=(id,ms=800)=>{const e=$(id);if(live())SND.play(id==='poof'?'poof':'bonk');e.setAttribute('class','');e.getBoundingClientRect();e.setAttribute('class','on');setTimeout(()=>e.setAttribute('class',''),ms)};
 // the loud part: red kitchen, shaking, and the name of the problem stamped on top
 const calm=()=>{base();$('stamp').className=''};
 let look=[];
 const base=()=>$('stage').className=look.join(' ');
-const quake=x=>{const e=$('stage');const k=look.join(' ')+(x?' '+x:'')+' bad';e.className=k;e.getBoundingClientRect();e.className=k+' quake'};
-const stamp=t=>{$('stamp').textContent=t;$('stamp').className='on'};
+const quake=x=>{const e=$('stage');SND.play('quake');if(x==='crash')SND.play('crash');const k=look.join(' ')+(x?' '+x:'')+' bad';e.className=k;e.getBoundingClientRect();e.className=k+' quake'};
+const stamp=t=>{SND.play('stamp');SND.buzz([60,40,120]);$('stamp').textContent=t;$('stamp').className='on'};
 const aim=n=>[1,2,3,4].forEach(i=>$('ring'+i).setAttribute('class','ring'+(i===n?' on':'')));
 
 // ---------- the round ----------
+// ---------- sound: made in the browser with Web Audio, no files ----------
+const SND=(()=>{
+ let ac=null,out=null,nz=null,ok=true,last={};
+ try{ok=localStorage.getItem('lm-sound')!=='off'}catch(e){}
+ const wake=()=>{if(!ok)return;try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.6;out.connect(g);g.connect(ac.destination);
+   nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+ ['pointerdown','touchend','click','keydown'].forEach(e=>addEventListener(e,wake,true));
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+ function tone(f,d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),g=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);env(g,t,o.a||.008,o.v||.2,d);s.connect(g);g.connect(out);s.start(t);s.stop(t+d+.06)}
+ function noise(d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz;s.loop=true;f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;env(g,t,o.a||.01,o.v||.2,d);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.06)}
+ const run=(a,o)=>a.forEach((f,i)=>tone(f,o.d||.14,{...o,at:(o.at||0)+i*(o.gap||.1)}));
+ const S={
+  pop:()=>tone(520,.07,{to:820,type:'triangle',v:.08}),
+  grant:()=>run([523,784],{type:'triangle',v:.16,d:.12,gap:.08}),
+  hand:()=>{tone(240,.13,{to:190,type:'square',v:.05});tone(360,.1,{type:'triangle',v:.08})},
+  right:()=>run([523,659,784,1047],{type:'triangle',v:.17,d:.18,gap:.085}),
+  wrong:()=>run([392,370,349,262],{type:'sawtooth',v:.06,d:.22,gap:.17,at:.3}),
+  stamp:()=>{tone(150,.3,{to:45,v:.55});noise(.14,{f:500,v:.35})},
+  quake:()=>{noise(1.1,{f:160,v:.5,a:.05});tone(48,1,{type:'sawtooth',v:.1,a:.05});[0,.4,.8,1.2].forEach((at,i)=>tone(i%2?520:700,.36,{type:'square',v:.03,at}))},
+  boil:()=>{for(let i=0;i<14;i++)tone(250+Math.random()*450,.06,{to:900,v:.11,at:i*.07+Math.random()*.03})},
+  fire:()=>{noise(.8,{type:'bandpass',f:500,to:2600,q:.8,v:.45,a:.08});tone(90,.5,{type:'sawtooth',v:.05})},
+  cold:()=>run([1976,2637,2349,3136,2794],{v:.06,d:.5,gap:.09}),
+  burnt:()=>{noise(1.2,{type:'bandpass',f:1200,to:600,v:.25,a:.2});for(let i=0;i<16;i++)noise(.02,{type:'highpass',f:3000,v:.25,at:Math.random()*1.2})},
+  poof:()=>noise(.4,{f:2400,to:200,v:.4}),
+  bonk:()=>{tone(320,.16,{to:140,type:'square',v:.12});noise(.06,{type:'bandpass',f:1800,v:.3})},
+  plop:()=>tone(700,.14,{to:180,v:.22}),
+  save:()=>{tone(1319,.5,{v:.1});tone(1760,.6,{v:.07,at:.07})},
+  step:()=>[0,.17,.34].forEach(at=>noise(.05,{f:700,v:.16,at})),
+  chat:p=>{tone(p,.05,{type:'triangle',v:.05});tone(p*1.25,.05,{type:'triangle',v:.05,at:.06})},
+  angry:()=>[150,130,160].forEach((f,i)=>tone(f,.1,{type:'square',v:.05,at:i*.12})),
+  shock:()=>tone(380,.22,{to:950,type:'triangle',v:.12}),
+  loop:()=>{for(let i=0;i<8;i++)tone(i%2?311:330,.16,{type:'square',v:.04,at:i*.19})},
+  crash:()=>{for(let i=0;i<9;i++)noise(.18,{type:'bandpass',f:300+Math.random()*700,v:.4,at:i*.08+Math.random()*.05});tone(70,.6,{to:35,v:.4})},
+  fall:()=>{tone(1500,.5,{to:420,v:.08});tone(130,.25,{to:50,v:.5,at:.5});noise(.12,{f:600,v:.4,at:.5})},
+  whoosh:()=>noise(2.2,{type:'bandpass',f:250,to:2800,q:1.2,v:.3,a:1.2}),
+  knock:()=>[0,.22,.44].forEach(at=>{tone(180,.07,{to:90,type:'square',v:.1,at});noise(.04,{type:'bandpass',f:1400,v:.25,at})}),
+  tick:()=>{noise(.03,{type:'highpass',f:2500,v:.3});noise(.03,{type:'highpass',f:1800,v:.3,at:.25})},
+  fanfare:()=>{run([392,523,659],{type:'triangle',v:.14,d:.12,gap:.11});tone(784,.6,{type:'triangle',v:.15,at:.33});tone(1047,.6,{v:.06,at:.33})},
+  party:()=>{S.fanfare();for(let i=0;i<12;i++)noise(.03,{type:'highpass',f:2000,v:.25,at:.5+Math.random()*1.4})}
+ };
+ return{
+  get on(){return ok},
+  set(v){ok=v;try{localStorage.setItem('lm-sound',v?'on':'off')}catch(e){}if(v)wake()},
+  play(n,a){if(!ok||!ac||ac.state!=='running'||!S[n])return;const t=performance.now(),k=n+(a||'');if(t-(last[k]||0)<90)return;last[k]=t;try{S[n](a)}catch(e){}},
+  buzz(p){if(ok)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+ }
+})();
+// a scene is playing: only then do people and pots make noise (not while a question is being set up)
+let playing=-1;const live=()=>playing===tok;
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+function burst(el,col){if(still.matches)return;const b=document.createElement('i');b.className='burst';b.setAttribute('aria-hidden','true');b.innerHTML=Array.from({length:14},(_,i)=>{const a=i/14*6.283+Math.random()*.4,r=60+Math.random()*70;return `<b style="--dx:${(Math.cos(a)*r).toFixed(0)}px;--dy:${(Math.sin(a)*r*.6).toFixed(0)}px;background:${col[i%col.length]}"></b>`}).join('');el.appendChild(b);setTimeout(()=>b.remove(),1100)}
+const ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const paintSnd=()=>{const b=$('snd');b.innerHTML=SND.on?ON:OFF;b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Sound on':'Sound off');b.title=SND.on?'Sound on':'Sound off'};
+$('snd').onclick=()=>{SND.set(!SND.on);paintSnd();setTimeout(()=>SND.play('grant'),60)};paintSnd();
+const mood={},acts={};
+
 const only=(...k)=>bye(...Object.keys(cast).filter(q=>!k.includes(q)));
 const has=(k,x,kind,ing)=>go(k,x,{kind,act:1,ing}),wants=(k,kind,ing)=>go(k,Q,{kind,verb:'wants',ing}),waits=(k,kind)=>go(k,Q,{kind,verb:'wants',wait:1,mood:'flat'});
 // U = tasting with an ingredient ready; lab = a label with its own two lines [line 1, line 2, colour]
 const peek=(k,x,ing)=>go(k,x,{kind:'U',act:1,peek:1,ing}),at=(k,x,lab,o={})=>go(k,x,{lab,act:1,...o}),asks=(k,lab,o={})=>go(k,o.x||Q,{lab,verb:'wants',...o}),stuck=(k,lab,o={})=>asks(k,lab,{wait:1,mood:'flat',...o});
-const scene=(...l)=>{look=l;base()};
+const scene=(...l)=>{if(live()){if(l.includes('zoomin')&&!look.includes('zoomin'))SND.play('whoosh');if(l.includes('shelf')&&!look.includes('shelf'))SND.play('knock')}look=l;base()};
 const I1=`<span class="c s">Intent Shared (IS)</span>`,I2=`<span class="c x">Intent Exclusive (IX)</span>`,U=`<span class="c u">Update (U)</span>`,M=`<span class="c sm">Schema Modification (Sch-M)</span>`,Z=`<span class="c s">Schema Stability (Sch-S)</span>`;
 const L={ix:['wants IX','at the door','IX'],is:['wants IS','at the door','IS'],ixIn:['Door: IX','Pot: X','IX'],isIn:['Door: IS','Pot: S','IS'],sAll:['Shared (S)','all pots','S'],xAll:['Exclusive','all pots','X'],m:['Sch-M','wants it','Sch-M'],mIn:['Sch-M','has it','Sch-M'],n:['NOLOCK','wants Sch-S','Sch-S'],nIn:['NOLOCK','has Sch-S','Sch-S'],both:['Pot: S','+ Sch-S','S']};
 // an angry queue at the door, used whenever nobody needed to wait
@@ -293,41 +384,41 @@ const N=(a,b)=>`<b>Round ${a} of 4: ${b}.</b> `;
 const CC=['chilli','carrot'],CCP=['chilli','carrot','pea'];
 const ROUNDS=[
 {name:'Share or wait',sub:'S, X',where:'same pot',
- pre:[{text:N(1,'share or wait')+`Nobody touches a pot without a lock from you. ${S} = “I’m only tasting” (reading). ${X} = “I’m changing it” (writing).`,
+ pre:[{text:N(1,'share or wait')+`You are the Lock Manager, so you provide the locks. Nobody can touch a pot without a lock from you. There are two kinds. A taster asks for a ${S} lock: “I only want to taste it” (reading). Many tasters can share one pot. A chef asks for an ${X} lock: “I want to change what’s in it” (writing). A chef needs the pot alone. Each time, tap <b>Grant</b> to let them in or <b>Wait</b> to make them queue.`,
   set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1,'S');has('C',P2,'X','corn')}}],
  qs:[{ans:'grant',note:['S','S',1],
   ask:`This taster has a ${S} lock on the soup. Another taster wants a Shared lock on the same pot. <b>What do you say?</b>`,
   set(){only('A','B');cook(1,[]);cook(2,['potato']);has('A',P1,'S');wants('B','S');aim(1)},
   async right(t){has('B',P1b,'S');await t(1500);go('A',P1,{act:1,say:'Mild!'});await t(500);go('B',P1b,{act:1,say:'Mild!'});await t(1300);has('A',P1,'S');has('B',P1b,'S')},
-  good:'<b>Shared + Shared: grant.</b> Both taste, and both get the same answer. Tasting doesn’t change the soup, so any number can do it together.',
+  good:'<b>Shared + Shared: grant.</b> Both taste, and both get the same answer. Tasting doesn’t change the soup, so any number can do it together.<br><b>In SQL:</b> two sessions running <code>SELECT Soup FROM Kitchen WHERE PotId = 1;</code> at once both read the row, and neither waits.',
   async wrong(t){waits('B','S');await t(1100);go('B',Q,{wait:1,mood:'flat',say:'Why?'});go('E',118,{wait:1,mood:'flat'});await t(1000);go('F',84,{wait:1,mood:'flat'});await t(700);cook(1,[],{st:'cold'});quake();go('A',P1,{mood:'shock',say:'Brrr!'});go('B',Q,{mood:'angry',say:'COME ON!'});go('E',118,{mood:'angry'});go('F',84,{mood:'angry'});await t(1000);stamp('Waiting for nothing')},
   bad:'A whole queue, and the soup went cold. Nobody was changing it, so they could all have tasted it together.'},
  {ans:'wait',note:['S','X',0],
   ask:`A taster is still tasting the mild soup. Now a chef wants an ${X} lock to add <b>chilli</b>. <b>What do you say?</b>`,
   set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1,'S');wants('C','X','chilli');aim(1)},
   async right(t){waits('C','X');await t(2200);go('A',P1,{say:'Mild!'});await t(1300);bye('A');await t(500);has('C',P1,'X','chilli');await t(1300);cook(1,['chilli'],{draft:1});await t(900)},
-  good:'<b>Shared + Exclusive: wait.</b> The taster finishes and the Shared lock goes. Now the chef gets in. Tasting is quick, so it’s usually a short wait.',
+  good:'<b>Shared + Exclusive: wait.</b> The taster finishes and the Shared lock goes. Now the chef gets in. Tasting is quick, so it’s usually a short wait.<br><b>In SQL:</b> <code>UPDATE Kitchen SET Soup = \'spicy\' WHERE PotId = 1;</code> waits while a SELECT is still reading that row.',
   async wrong(t){has('C',P1b,'X','chilli');go('A',P1,{act:1,say:'Mild…'});await t(1700);cook(1,['chilli'],{draft:1,st:'boil'});await t(500);quake();go('A',P1,{mood:'fire',say:'HOT!!'});go('C',P1b,{mood:'shock',say:'Sorry!'});await t(1300);stamp('Changed mid-read')},
   bad:'The soup turned spicy in the middle of a taste! A reader needs the row to hold still until the read is done.'},
  {ans:'wait',note:['X','S',0],
   ask:`The chef has the ${X} lock and put chilli in, but <b>hasn’t saved it yet</b>. A taster wants a ${S} lock. <b>What do you say?</b>`,
   set(){only('B','C');cook(1,['chilli'],{draft:1});cook(2,['potato']);has('C',P1,'X','chilli');wants('B','S');aim(1)},
   async right(t){waits('B','S');await t(2200);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(1300);bye('C');await t(500);has('B',P1,'S');await t(900);go('B',P1,{act:1,say:'Spicy!'});await t(1000)},
-  good:'<b>Exclusive + Shared: wait.</b> The chef saves (COMMIT), the lock goes, and the taster gets the finished soup. Ever had a SELECT that just hangs? Often it’s this.',
+  good:'<b>Exclusive + Shared: wait.</b> The chef saves (COMMIT), the lock goes, and the taster gets the finished soup. Ever had a SELECT that just hangs? Often it’s this.<br><b>In SQL:</b> <code>SELECT Soup FROM Kitchen WHERE PotId = 1;</code> waits until the UPDATE on that row is saved (COMMIT).',
   async wrong(t){has('B',P1b,'S');await t(1100);go('B',P1b,{act:1,say:'It’s spicy!'});await t(1600);go('C',P1,{mood:'flat',say:'Nah, undo!'});await t(900);flash('poof');cook(1,[]);quake();await t(700);go('B',P1b,{mood:'shock',say:'It’s MILD?!'});go('C',P1,{});await t(900);stamp('Dirty read')},
   bad:'The chef took the chilli out again (ROLLBACK). The soup was never officially spicy, but the taster already told everyone. That’s a <b>dirty read</b>.'},
  {ans:'wait',note:['X','X',0],
   ask:`This chef has the ${X} lock and is adding <b>carrots</b>. A second chef wants to add <b>peas</b> to the same pot. <b>What do you say?</b>`,
   set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);has('C',P1,'X','carrot');wants('D','X','pea');aim(1)},
   async right(t){waits('D','X');await t(1400);cook(1,['chilli','carrot'],{draft:1});await t(1000);cook(1,['chilli','carrot']);go('C',P1,{say:'Saved!'});await t(1200);bye('C');await t(500);has('D',P1,'X','pea');await t(1100);cook(1,['chilli','carrot','pea'],{draft:1});await t(1000);cook(1,['chilli','carrot','pea']);go('D',P1,{say:'Saved!'});await t(900)},
-  good:'<b>Exclusive + Exclusive: wait.</b> One chef at a time, so the soup ends up with both: carrots and peas.',
+  good:'<b>Exclusive + Exclusive: wait.</b> One chef at a time, so the soup ends up with both: carrots and peas.<br><b>In SQL:</b> a second <code>UPDATE Kitchen SET Soup = \'peas\' WHERE PotId = 1;</code> waits until the first UPDATE on that row is saved (COMMIT).',
   async wrong(t){has('D',P1b,'X','pea');await t(1200);go('C',P1+14,{act:1,kind:'X'});go('D',P1b-14,{act:1,kind:'X'});flash('bonk',700);await t(700);go('C',P1,{act:1,kind:'X'});go('D',P1b,{act:1,kind:'X'});cook(1,['chilli','carrot'],{draft:1});await t(600);cook(1,['chilli','carrot']);go('C',P1,{say:'Saved!'});await t(1500);flash('poof');cook(1,['chilli','pea'],{st:'boil'});go('D',P1b,{say:'Saved!'});quake();await t(700);go('C',P1,{mood:'angry',say:'My carrots!'});go('D',P1b,{mood:'shock',say:'Oops'});await t(900);stamp('Lost update')},
   bad:'Both started from the same soup. The second chef saved over the first, so the carrots are gone. That’s a <b>lost update</b>.'},
  {ans:'grant',
   ask:`Last one, look closely. A chef has an ${X} lock on the <b>soup</b>. Another chef wants an Exclusive lock on the <b>curry</b>. <b>What do you say?</b>`,
   set(){only('C','D');cook(1,['chilli','carrot','pea']);cook(2,['potato']);has('D',P1,'X','leaf');wants('C','X','corn');aim(2)},
   async right(t){const a=['chilli','carrot','pea'],b=['potato'];has('C',P2,'X','corn');for(const [x,y] of [['leaf','corn'],['corn','leaf']]){has('D',P1,'X',x);has('C',P2,'X',y);await t(1200);a.push(x);b.push(y);cook(1,[...a]);cook(2,[...b]);go('D',P1,{act:1,say:'Saved!'});go('C',P2,{act:1,say:'Saved!'});await t(1100)}has('D',P1,'X');has('C',P2,'X')},
-  good:'<b>Different pots: grant.</b> Both chefs work at the same time and nobody waits. Your notes only matter when it’s the same row.',
+  good:'<b>Different pots: grant.</b> Both chefs work at the same time and nobody waits. Your notes only matter when it’s the same row.<br><b>In SQL:</b> <code>UPDATE Kitchen SET Soup = \'corn\' WHERE PotId = 2;</code> doesn’t wait for an UPDATE on PotId = 1, because each row has its own lock.',
   async wrong(t){waits('C','X');await t(1400);go('C',Q,{wait:1,mood:'flat',say:'My curry…'});await t(1400);cook(2,['potato'],{st:'burnt'});quake();go('C',Q,{mood:'angry',say:'IT’S FREE!'});go('D',P1,{mood:'shock',say:'Fire!'});await t(1200);stamp('Waiting for nothing')},
   bad:'Nobody was touching the curry, and it burned while its chef stood there. A row lock only protects its own row.'}],
  chart:['S','X'],
@@ -335,9 +426,9 @@ const ROUNDS=[
 
 {name:'Taste first',sub:'U',where:'same pot',
  pre:[
- {text:N(2,'taste first')+`Two chefs want to change the soup. Both <b>taste it first</b>, with a plain ${S} lock. Press <b>Watch</b> to see what happens.`,low:'This needs Shared locks that are kept until the change, for example with REPEATABLE READ.',
+ {text:N(2,'taste first')+`Two chefs want to change the soup. Both <b>taste it first</b>, with a plain ${S} lock. Press <b>Watch</b> to see what happens.`,low:'This needs Shared locks that are kept until the change, for example under REPEATABLE READ, an isolation level that keeps read locks until the transaction ends.',
   set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);const o={kind:'S',act:1,peek:1};go('C',P1,{...o,ing:'carrot'});go('D',P1b,{...o,ing:'pea'})},
-  async play(t){const w={kind:'X',verb:'wants',peek:1,mood:'flat'};await t(700);go('C',P1,{peek:1,say:'Carrots now!'});await t(1300);go('C',P1,w);await t(900);go('D',P1b,{peek:1,say:'Peas now!'});await t(1300);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,mood:'flat',say:'You leave.'});go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1300);$('loop').setAttribute('class','on');quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(700)},
+  async play(t){const w={kind:'X',verb:'wants',peek:1,mood:'flat'};await t(700);go('C',P1,{peek:1,say:'Carrots now!'});await t(1300);go('C',P1,w);await t(900);go('D',P1b,{peek:1,say:'Peas now!'});await t(1300);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,mood:'flat',say:'You leave.'});go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1300);($('loop').setAttribute('class','on'),SND.play('loop'));quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(700)},
   end:`To change the soup, each chef needs the <b>other one</b> to stop tasting. Nobody moves: a <b>deadlock</b>. Shared was the wrong lock for this job.`,btn:'Next'},
  {text:`<b>The fix:</b> ${U} = “I’m tasting now, and <b>I’m the one who changes it next</b>.” Only one chef can have it. Tasters can still join.`,
   set(){only('B','C','D');cook(1,['chilli']);cook(2,['potato']);peek('C',P1,'carrot');has('B',P1b,'S');stuck('D',['Update','wants U','U'],{ing:'pea'})},btn:'Next'},
@@ -347,68 +438,68 @@ const ROUNDS=[
   ask:`A taster has a ${S} lock on the soup. This chef wants an ${U} lock: a taste first, with the chilli ready. <b>What do you say?</b>`,
   set(){only('A','C');cook(1,[]);cook(2,['potato']);has('A',P1b,'S');wants('C','U','chilli');aim(1)},
   async right(t){peek('C',P1,'chilli');await t(1500);go('A',P1b,{act:1,say:'Mild!'});await t(500);go('C',P1,{act:1,peek:1,say:'Mild!'});await t(1400);has('A',P1b,'S');peek('C',P1,'chilli')},
-  good:'<b>Shared + Update: grant.</b> The chef is only tasting so far. Nothing changes, so the taster isn’t bothered.',
+  good:'<b>Shared + Update: grant.</b> The chef is only tasting so far. Nothing changes, so the taster isn’t bothered.<br><b>In SQL:</b> <code>UPDATE Kitchen SET Soup = \'spicy\' WHERE PotId = 1;</code> first finds the row with a U lock, and that step gets in even while another SELECT is reading the row.',
   async wrong(t){waits('C','U');await queue(t,'C','JUST A TASTE!')},
   bad:'The chef only wanted a taste first. Nothing was changing yet, so this whole queue was for nothing.'},
  {ans:'grant',note:['U + S',1],
   ask:`Now the chef has the ${U} lock and is still only tasting. A taster wants a ${S} lock. <b>What do you say?</b>`,
   set(){only('B','C');cook(1,[]);cook(2,['potato']);peek('C',P1,'chilli');wants('B','S');aim(1)},
   async right(t){has('B',P1b,'S');await t(1500);go('B',P1b,{act:1,say:'Mild!'});await t(1500);has('B',P1b,'S')},
-  good:'<b>Update + Shared: grant.</b> Unlike Exclusive, an Update lock still lets tasters in, because nothing has changed yet.',
+  good:'<b>Update + Shared: grant.</b> Unlike Exclusive, an Update lock still lets tasters in, because nothing has changed yet.<br><b>In SQL:</b> a plain <code>SELECT Soup FROM Kitchen WHERE PotId = 1;</code> still reads the row while another session holds a U lock on it.',
   async wrong(t){waits('B','S');await queue(t,'B','COME ON!')},
   bad:'The chef hasn’t put anything in yet. Everyone could have kept tasting.'},
  {ans:'wait',note:['S + U→X',0],
   ask:`The chef has decided: chilli! To add it, ${U} must turn into ${X}. But a taster still has a ${S} lock. <b>What do you say?</b>`,
   set(){only('B','C');cook(1,[]);cook(2,['potato']);has('B',P1b,'S');go('C',P1,{kind:'X',verb:'wants',act:1,peek:1,ing:'chilli'});aim(1)},
   async right(t){go('C',P1,{kind:'X',verb:'wants',peek:1,mood:'flat'});await t(2000);go('B',P1b,{say:'Done!'});await t(1200);bye('B');await t(500);has('C',P1,'X','chilli');await t(1200);cook(1,['chilli'],{draft:1});await t(1000);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(700)},
-  good:'<b>Update to Exclusive: wait for the tasters.</b> When the last one leaves, U turns into X and the chilli goes in.',
+  good:'<b>Update to Exclusive: wait for the tasters.</b> When the last one leaves, U turns into X and the chilli goes in.<br><b>In SQL:</b> <code>UPDATE Kitchen SET Soup = \'spicy\' WHERE PotId = 1;</code> has found the row with U, but turning U into X waits until the other readers of that row are done.',
   async wrong(t){has('C',P1,'X','chilli');go('B',P1b,{act:1,say:'Mild…'});await t(1600);cook(1,['chilli'],{draft:1,st:'boil'});await t(500);quake();go('B',P1b,{mood:'fire',say:'HOT!!'});go('C',P1,{mood:'shock',say:'Sorry!'});await t(1200);stamp('Changed mid-read')},
   bad:'Tasting next to an Update lock is fine. Changing the pot is not, until every taster is out.'},
  {ans:'wait',note:['U + U',0],
   ask:`This chef has an ${U} lock, carrots ready. A second chef wants one too, for peas. Both are only tasting now. <b>What do you say?</b>`,
   set(){only('C','D');cook(1,['chilli']);cook(2,['potato']);peek('C',P1,'carrot');wants('D','U','pea');aim(1)},
   async right(t){waits('D','U');await t(1300);has('C',P1,'X','carrot');await t(900);cook(1,CC,{draft:1});await t(900);cook(1,CC);go('C',P1,{say:'Saved!'});await t(1100);bye('C');await t(400);peek('D',P1,'pea');await t(1200);has('D',P1,'X','pea');await t(800);cook(1,CCP,{draft:1});await t(900);cook(1,CCP);go('D',P1,{say:'Saved!'});await t(800)},
-  good:'<b>Update + Update: wait.</b> This is what U is for: one planned change at a time. Carrots, then peas, and no deadlock.',
-  async wrong(t){peek('D',P1b,'pea');await t(1400);const w={kind:'X',verb:'wants',peek:1,mood:'flat'};go('C',P1,w);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,say:'You leave.'});await t(1100);go('C',P1,w);go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1100);$('loop').setAttribute('class','on');cook(1,['chilli'],{st:'cold'});quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(1500);$('loop').setAttribute('class','');go('C',P1,{act:1,kind:'X'});go('D',P1b,{mood:'shock',say:'Why me?!'});await t(500)},
+  good:'<b>Update + Update: wait.</b> This is what U is for: one planned change at a time. Carrots, then peas, and no deadlock.<br><b>In SQL:</b> two sessions run <code>UPDATE Kitchen SET Soup = \'peas\' WHERE PotId = 1;</code> at once. The second one’s U lock waits until the first UPDATE is saved (COMMIT).',
+  async wrong(t){peek('D',P1b,'pea');await t(1400);const w={kind:'X',verb:'wants',peek:1,mood:'flat'};go('C',P1,w);go('D',P1b,w);await t(1300);go('C',P1,{peek:1,say:'You leave.'});await t(1100);go('C',P1,w);go('D',P1b,{peek:1,mood:'flat',say:'No, you.'});await t(1100);($('loop').setAttribute('class','on'),SND.play('loop'));cook(1,['chilli'],{st:'cold'});quake();go('C',P1,{peek:1,mood:'angry',say:'YOU!'});go('D',P1b,{peek:1,mood:'angry',say:'NO, YOU!'});await t(1300);stamp('Deadlock');await t(1500);$('loop').setAttribute('class','');go('C',P1,{act:1,kind:'X'});go('D',P1b,{mood:'shock',say:'Why me?!'});await t(500)},
   bad:'With two Update locks we’re back to the <b>deadlock</b>: each waits for the other. SQL Server ends it by throwing one out (error 1205).'}],
  chart:['S','U','X'],
- recap:[['What','<b>Update lock:</b> read now, and reserve the next change.'],['Good','Readers still get in, and two writers can’t end up in this deadlock.'],['Bad','Only one U per row, so the writers line up.'],['In SQL','Every UPDATE uses a U lock on its own, while it finds the row.'],['Use it','Reading a row first and changing it later? Add <code>WITH (UPDLOCK)</code> to the SELECT, so nobody else can plan a change to it.']]},
+ recap:[['What','<b>Update lock:</b> read now, and reserve the next change.'],['Good','Readers still get in, and two writers can’t end up in this deadlock.'],['Bad','Only one U per row, so the writers line up.'],['In SQL','Every UPDATE uses a U lock on its own, while it finds the row.'],['Use it','Reading a row first and changing it later? Add <code>WITH (UPDLOCK)</code> to the SELECT. This hint tells SQL Server to take a U lock instead of a Shared lock while reading, and to keep it until your transaction ends, so nobody else can plan a change to it.']]},
 
 {name:'The whole table',sub:'IS, IX',where:'the whole building',
  pre:[
- {text:N(3,'the whole table')+`Let’s step outside. This <b>whole building</b> is one SQL table, named Kitchen. The pots inside are its <b>rows</b>. Press <b>Watch</b> to go in.`,
+ {text:N(3,'the whole table')+`Let’s step outside. This <b>whole building</b> is one SQL table object named ‘Kitchen’. The pots inside are its <b>rows</b>. Press <b>Watch</b> to go in.`,
   set(){$('crew').innerHTML='';only('A','C');scene('outside','zoomout');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('A',L.is)},
   async play(t){await t(500);scene('outside','zoomin','door');await t(2900);scene('door')},
   end:`Back inside. So far you locked <b>one pot</b> (a row). Now people also need a lock on the <b>whole building</b> (the table).`,btn:'Next'},
- {text:`Everyone signs in at the door first. ${I1} = “I’ll taste a pot”. ${I2} = “I’ll change a pot”.`,
+ {text:`<b>New rule:</b> before going to a pot, everyone signs a sheet at the <b>door</b>. That sheet is the lock on the whole table. “Intent” simply means “what I plan to do inside”. A taster signs ${I1}: “I’m going in to taste a pot.” A chef signs ${I2}: “I’m going in to change a pot.” Inside, they still get the usual S or X lock on their pot. The sheet helps anyone who wants the <b>whole building</b>: one look at the door tells them who is inside and what they’re doing, without checking every pot.`,
   set(){scene('door');only('A','C');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('A',L.is)}}],
  qs:[
  {ans:'grant',note:['IX + IX',1],
   ask:`A chef signed in with ${I2} and is changing the soup. Another chef wants IX too, for the <b>curry</b>. <b>What do you say?</b>`,
   set(){scene('door');only('C','D');cook(1,CCP);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'leaf'});asks('D',L.ix,{ing:'corn'});aim(2)},
   async right(t){at('D',P2,L.ixIn,{ing:'corn'});await t(1500);cook(1,[...CCP,'leaf']);cook(2,['potato','corn']);go('C',P1,{act:1,say:'Saved!'});go('D',P2,{act:1,say:'Saved!'});await t(1300);at('C',P1,L.ixIn);at('D',P2,L.ixIn)},
-  good:'<b>IX + IX: grant.</b> IX only says “I’ll change some pot in here”. If both want the same pot, the lock on that pot decides.',
+  good:'<b>IX + IX: grant.</b> IX only says “I’ll change some pot in here”. If both want the same pot, the lock on that pot decides.<br><b>In SQL:</b> while one session runs <code>UPDATE Kitchen SET Soup = \'leaf\' WHERE PotId = 1;</code>, a second runs <code>UPDATE Kitchen SET Soup = \'corn\' WHERE PotId = 2;</code>. Each one signs the table with IX and locks only its own row with X. Two IX locks get along, so both run at the same time.',
   async wrong(t){stuck('D',L.ix);await t(1300);go('D',Q,{wait:1,mood:'flat',say:'My curry…'});await t(1300);cook(2,['potato'],{st:'burnt'});quake();go('D',Q,{mood:'angry',say:'IT’S FREE!'});go('C',P1,{mood:'shock',say:'Fire!'});await t(1200);stamp('Waiting for nothing')},
   bad:'They wanted different pots! Two IX locks at the door are no problem at all.'},
  {ans:'wait',note:['IX + S',0],
   ask:`A chef is inside, changing a pot (IX). An inspector wants a ${S} lock on the <b>whole building</b> (the table), to count every pot. <b>What do you say?</b>`,
   set(){scene('door');only('C','G');cook(1,[]);cook(2,['potato']);at('C',P1,L.ixIn,{ing:'chilli'});asks('G',['wants S','all pots','S']);aim(4)},
   async right(t){stuck('G',['wants S','all pots','S']);await t(1200);cook(1,['chilli'],{draft:1});await t(1000);cook(1,['chilli']);go('C',P1,{say:'Saved!'});await t(1100);bye('C');await t(400);at('G',P1b+30,L.sAll);await t(1600);go('G',P1b+30,{act:1,say:'All counted!'});await t(1000)},
-  good:'<b>IX + Shared on the building: wait.</b> One look at the door says someone inside is changing something. No need to check every pot.',
+  good:'<b>IX + Shared on the building: wait.</b> One look at the door says someone inside is changing something. No need to check every pot.<br><b>In SQL:</b> <code>CREATE INDEX IX_Soup ON Kitchen (Soup);</code> reads every row to build the index, so it needs S on the whole table. It waits while an UPDATE on any row isn’t saved yet.',
   async wrong(t){at('G',P1b+30,L.sAll);await t(1300);go('G',P1b+30,{act:1,say:'No chilli.'});await t(1300);cook(1,['chilli'],{draft:1,st:'boil'});quake();await t(600);go('C',P1,{act:1,say:'Chilli!'});go('G',P1b+30,{mood:'shock',say:'WHAT?!'});await t(1100);stamp('Wrong report')},
   bad:'The inspector wrote “no chilli”, and a second later there was chilli. The report was wrong before it was finished.'},
  {ans:'wait',note:['IS + X',0],
   ask:`One taster is inside (IS). The head chef wants an ${X} lock on the <b>whole building</b> (the table), to redo every pot. <b>What do you say?</b>`,
   set(){scene('door');only('A','D');cook(1,[]);cook(2,['potato']);at('A',P1,L.isIn);asks('D',['wants X','all pots','X'],{ing:'chilli'});aim(4)},
   async right(t){stuck('D',['wants X','all pots','X']);await t(2000);go('A',P1,{say:'Mild!'});await t(1200);bye('A');await t(400);at('D',P1b+30,L.xAll,{ing:'chilli'});await t(1200);cook(1,['chilli'],{draft:1});cook(2,['potato','chilli'],{draft:1});await t(900)},
-  good:'<b>IS + Exclusive on the building: wait.</b> Even one small taster inside holds back a lock on the whole building, so on the whole table.',
+  good:'<b>IS + Exclusive on the building: wait.</b> Even one small taster inside holds back a lock on the whole building, so on the whole table.<br><b>In SQL:</b> <code>UPDATE Kitchen SET Soup = \'spicy\';</code> changes every row, so it wants one X on the whole table. It waits until every reader is done, then gets that X.',
   async wrong(t){at('D',P1b+30,L.xAll,{ing:'chilli'});go('A',P1,{act:1,say:'Mild…'});await t(1600);cook(1,['chilli'],{draft:1,st:'boil'});cook(2,['potato','chilli'],{draft:1,st:'boil'});await t(500);quake();go('A',P1,{mood:'fire',say:'HOT!!'});go('D',P1b+30,{mood:'shock',say:'You’re in?!'});await t(1200);stamp('Changed mid-read')},
   bad:'The head chef changed every pot at once, and somebody was still tasting one of them.'},
  {ans:'wait',note:['X + IS',0],
   ask:`The head chef has ${X} on the <b>whole building</b> (the table). A taster wants IS, to taste the <b>curry</b>. Nobody is at the curry. <b>What do you say?</b>`,
   set(){scene('door');only('B','D');cook(1,['chilli'],{draft:1});cook(2,['potato','chilli'],{draft:1});at('D',P1,L.xAll,{ing:'chilli'});asks('B',L.is);aim(2)},
   async right(t){stuck('B',L.is);await t(1600);go('B',Q,{wait:1,mood:'flat',say:'But it’s free?'});await t(1500);stuck('B',L.is);await t(700);cook(1,['chilli']);cook(2,['potato','chilli']);go('D',P1,{say:'All saved!'});await t(1200);bye('D');await t(400);at('B',P2,L.isIn);at('A',P1,L.isIn);await t(900);go('B',P2,{act:1,say:'Spicy!'});await t(800)},
-  good:'<b>Exclusive on the building + IS: wait.</b> The big lock covers every pot, even unused ones. This is what hurts after a <b>lock escalation</b>.',
+  good:'<b>Exclusive on the building + IS: wait.</b> The big lock covers every pot, even unused ones. This is what hurts after a <b>lock escalation</b>, when SQL Server swaps many row locks for one lock on the whole table. To watch it happen, try the lock escalation simulations.<br><b>In SQL:</b> <code>SELECT Soup FROM Kitchen WHERE PotId = 2;</code> waits while someone holds X on the whole table, even though nobody touched row 2.',
   async wrong(t){at('B',P2,L.isIn);await t(1200);go('B',P2,{act:1,say:'Spicy curry!'});await t(1500);go('D',P1,{mood:'flat',say:'Nah, undo!'});await t(900);cook(1,[]);cook(2,['potato']);quake();await t(600);go('B',P2,{mood:'shock',say:'It’s MILD?!'});await t(1000);stamp('Dirty read')},
   bad:'It looked free, but the big lock covered that pot too. The chilli came out again, so the taster read something that never counted.'}],
  chart:['IS','IX','S','X'],
@@ -429,38 +520,40 @@ const ROUNDS=[
   ask:`A chef has ${X} on the soup, chilli <b>not saved yet</b>. The NOLOCK taster skips S and only gets the Sch-S badge. <b>What do you say?</b>`,
   set(){scene('door','badges');only('N','C');cook(1,['chilli'],{draft:1});cook(2,['potato']);has('C',P1,'X','chilli');asks('N',L.n);aim(1)},
   async right(t){at('N',P1b,L.nIn);await t(1500);go('N',P1b,{act:1,say:'Spicy!'});await t(1200);go('C',P1,{act:1,say:'Not saved!'});await t(1200);go('N',P1b,{act:1,say:'Don’t care.'});await t(1000)},
-  good:'<b>Exclusive + Sch-S: grant.</b> The badge has nothing to do with the soup, so the chef can’t stop him. The catch: this soup isn’t saved. A <b>dirty read</b>, by choice.',
+  good:'<b>Exclusive + Sch-S: grant.</b> The badge has nothing to do with the soup, so the chef can’t stop him. The catch: this soup isn’t saved. A <b>dirty read</b>, by choice.<br><b>In SQL:</b> <code>SELECT Soup FROM Kitchen WITH (NOLOCK) WHERE PotId = 1;</code> reads the unsaved change without waiting. The <code>WITH (NOLOCK)</code> hint means “read without asking for a Shared lock”. Locks only block other lock requests. He makes none on the row, so the chef’s X lock has nothing to stop, and he reads whatever is in the pot right now, saved or not. He still takes the Sch-S badge, so the table can’t change shape while he reads.',
   async wrong(t){stuck('N',L.n);await queue(t,'N','I SAID NOLOCK!')},
   bad:'He never asked for a lock on the soup, only the badge. Nothing to wait for. Risky? Yes. Blocked? No.'},
  {ans:'wait',note:['Sch-S + Sch-M',0],
   ask:`The NOLOCK taster is inside, badge on (Sch-S). A builder wants ${M} to add a shelf (ALTER TABLE). <b>What do you say?</b>`,
   set(){scene('door','badges');only('N','H');cook(1,['chilli']);cook(2,['potato']);at('N',P1,L.nIn);asks('H',L.m);aim(4)},
   async right(t){stuck('H',L.m);await t(2200);go('N',P1,{say:'Done!'});await t(1200);bye('N');await t(400);at('H',P2,L.mIn);await t(1500)},
-  good:'<b>Sch-S + Sch-M: wait.</b> That’s the badge’s whole job. The builder needs everyone out first, even the NOLOCK taster.',
+  good:'<b>Sch-S + Sch-M: wait.</b> That’s the badge’s whole job. The builder needs everyone out first, even the NOLOCK taster.<br><b>In SQL:</b> <code>ALTER TABLE Kitchen ADD Shelf int;</code> waits until every query on Kitchen is done, NOLOCK ones too.',
   async wrong(t){at('H',P2,L.mIn);await t(1700);quake('crash');cook(1,['chilli'],{st:'boil'});go('N',P1,{mood:'shock',say:'THE WALL!'});go('H',P2,{mood:'shock',say:'Oops'});await t(1300);stamp('Kitchen collapsed')},
   bad:'The builder ignored the badge. A table has to keep its shape while any query is using it.'},
  {ans:'wait',note:['Sch-M + any',0],
   ask:`The builder has Sch-M and is working. The NOLOCK taster is back and needs his Sch-S badge to get in. <b>What do you say?</b>`,
   set(){scene('door','badges');only('N','H');cook(1,['chilli']);cook(2,['potato']);at('H',P2,L.mIn);asks('N',L.n);aim(1)},
   async right(t){stuck('N',L.n);await t(1200);go('N',Q,{wait:1,mood:'flat',say:'Even me?'});await t(1500);stuck('N',L.n);await t(700);scene('door','badges','shelf');go('H',P2,{say:'New shelf!'});await t(1400);bye('H');await t(400);at('N',P1,L.nIn);await t(1000)},
-  good:'<b>Sch-M + anything: wait.</b> No badges while the builders work, so even NOLOCK waits. The shelf goes up, and the door opens again.',
-  async wrong(t){at('N',P1,L.nIn);await t(1500);$('oops').setAttribute('transform',`translate(${P1} 74)`);$('oops').setAttribute('class','on');await t(500);quake();flash('poof');go('N',P1,{mood:'shock',say:'OUCH!',dx:-46});go('H',P2,{mood:'shock',say:'Get out!'});await t(1200);stamp('Not even NOLOCK')},
+  good:'<b>Sch-M + anything: wait.</b> No badges while the builders work, so even NOLOCK waits. The shelf goes up, and the door opens again.<br><b>In SQL:</b> while that ALTER TABLE runs, even <code>SELECT Soup FROM Kitchen WITH (NOLOCK);</code> waits. NOLOCK only skips the locks on rows, never the Sch-S badge on the table.',
+  async wrong(t){at('N',P1,L.nIn);await t(1500);$('oops').setAttribute('transform',`translate(${P1} 74)`);$('oops').setAttribute('class','on');SND.play('fall');await t(500);quake();flash('poof');go('N',P1,{mood:'shock',say:'OUCH!',dx:-46});go('H',P2,{mood:'shock',say:'Get out!'});await t(1200);stamp('Not even NOLOCK')},
   bad:'Half a shelf and a flying brick. While the table is being rebuilt there’s nothing safe to read, so NOLOCK doesn’t help.'},
  {ans:'wait',note:['Behind Sch-M',0],
   ask:`Last one, look closely. A slow taster is inside. The builder is <b>already waiting</b> for Sch-M. A new taster wants a quick taste. <b>What do you say?</b>`,
   set(){scene('door','badges','shelf');only('A','H','B');cook(1,['chilli']);cook(2,['potato']);at('A',P1,L.isIn);stuck('H',L.m,{x:196,dy:-7});asks('B',['wants IS','quick taste','IS'],{x:124,dx:36});aim(1)},
   async right(t){const b=['wants IS','behind him','IS'];stuck('B',b,{x:124,dx:36});await t(1300);go('A',P1,{act:1,say:'Still tasting…',dx:32});await t(1300);go('E',92,{wait:1,mood:'flat'});await t(1000);go('A',P1,{say:'Finished!'});await t(1200);bye('A');await t(300);at('H',P2,L.mIn);go('B',Q,{lab:b,verb:'wants',wait:1,mood:'flat'});await t(1600);go('H',P2,{say:'Quick job!'});await t(1100);bye('H');await t(300);at('B',P1,L.isIn);at('E',P1b,L.isIn);await t(900)},
-  good:'<b>Behind a waiting Sch-M: wait.</b> New requests line up behind it. That’s how one slow query plus one ALTER TABLE can freeze a whole table.',
+  good:'<b>Behind a waiting Sch-M: wait.</b> New requests line up behind it. That’s how one slow query plus one ALTER TABLE can freeze a whole table.<br><b>In SQL:</b> a quick <code>SELECT Soup FROM Kitchen WHERE PotId = 1;</code> queues behind the waiting ALTER TABLE, even though the slow query wouldn’t block it.',
   async wrong(t){at('B',P1b,L.isIn);await t(900);go('H',196,{wait:1,mood:'flat',say:'Day 1'});await t(1000);bye('A');at('F',P1,L.isIn);await t(900);go('H',196,{wait:1,mood:'flat',say:'Day 2'});bye('B');at('E',P1b,L.isIn);await t(1100);quake();go('H',196,{old:1,mood:'flat',say:'Day 365…'});bye('F');at('A',P1,L.isIn);await t(1500);stamp('Starved')},
   bad:'There’s always one more taster, so the builder never gets in. That’s <b>starvation</b>, and it’s why new requests have to queue.'}],
  chart:['Sch-S','Sch-M'],
- recap:[['What','<b>Sch-S</b> is the badge every query gets. <b>Sch-M</b> is the builder changing the table.'],['Good','Nobody ever works in a half-built table, not even NOLOCK.'],['Bad','Sch-M waits for everyone, and then everyone waits for Sch-M.'],['Avoid it','Run ALTER TABLE at a quiet time, with <code>SET LOCK_TIMEOUT</code> so it gives up instead of holding the queue.']]}
+ recap:[['What','<b>Sch-S</b> is the badge every query gets. <b>Sch-M</b> is the builder changing the table.'],['Good','Nobody ever works in a half-built table, not even NOLOCK.'],['Bad','Sch-M waits for everyone, and then everyone waits for Sch-M.'],['Avoid it','Run ALTER TABLE at a quiet time, with <code>SET LOCK_TIMEOUT 5000;</code> run first. That setting tells the session to give up after waiting 5 seconds (5000 ms), instead of holding the queue.']]}
 ];
 // who gets along with whom: OK[has] lists every lock that can still get in
 const OK={IS:['IS','IX','S','U','Sch-S'],IX:['IS','IX','Sch-S'],S:['IS','S','U','Sch-S'],U:['IS','S','Sch-S'],X:['Sch-S'],'Sch-S':['IS','IX','S','U','X','Sch-S'],'Sch-M':[]};
 const FULL={IS:'Intent Shared',IX:'Intent Exclusive',S:'Shared',U:'Update',X:'Exclusive','Sch-S':'Schema Stability','Sch-M':'Schema Modification'};
-const chart=(m,big)=>`<table class="${big?'big':m.length<3?'two':''}"><colgroup><col>${m.map(()=>'<col>').join('')}</colgroup><thead><tr><th>Wants ↓ Has →</th>${m.map(h=>`<th>${big?h.replace('-','-<wbr>'):m.length>2?h:`${FULL[h]} (${h})`}</th>`).join('')}</tr></thead><tbody>${m.map(w=>`<tr><th>${FULL[w]} (${w.replace('-','\u2011')})</th>${m.map(h=>{const y=OK[h].includes(w);return `<td class="${y?'y':'n'}"${big?` aria-label="${y?'Grant':'Wait'}"`:''}>${big?(y?'✓':'✕'):y?'Grant':'Wait'}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
-const lines=a=>a.map(l=>`<p><span class="c ${l[0]==='Good'?'good':l[0]==='Bad'?'bad':''}">${l[0]}</span><span>${l[1]}</span></p>`).join('');
+const chart=(m,big)=>`<table class="${big?'big':m.length<3?'two':''}"><colgroup><col>${m.map(()=>'<col>').join('')}</colgroup><thead><tr><th>Wants ↓ Has →</th>${m.map(h=>`<th>${big?h.replace('-','-<wbr>'):m.length>2?h:`${FULL[h]} (${h})`}</th>`).join('')}</tr></thead><tbody>${m.map(w=>`<tr><th>${FULL[w]} (${w.replace('-','\u2011')})</th>${m.map((h,j)=>{const y=OK[h].includes(w);return `<td style="animation-delay:${(m.indexOf(w)*m.length+j)*(big?30:60)}ms" class="${y?'y':'n'}"${big?` aria-label="${y?'Grant':'Wait'}"`:''}>${big?(y?'✓':'✕'):y?'Grant':'Wait'}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+// tasters and chefs stand out in every text, wherever they are mentioned
+const hl=h=>{let c=0;return h.split(/(<[^>]+>)/).map((p,i)=>{if(i%2){if(/^<code/.test(p))c++;else if(/^<\/code/.test(p))c--;return p}return c?p:p.replace(/\b(head chefs?|tasters?|chefs?|soup|curry)\b/gi,m=>`<span class="role ${/^t/i.test(m)?'t':/^s/i.test(m)?'p1':/^cu/i.test(m)?'p2':'k'}">${m}</span>`)}).join('')};
+const lines=a=>hl(a.map(l=>`<p><span class="c ${l[0]==='Good'?'good':l[0]==='Bad'?'bad':''}">${l[0]}</span><span>${l[1]}</span></p>`).join(''));
 
 // every screen in order: start, then each round (intro, questions, recap), then the party and the final chart
 const deck=[{t:'start'}];
@@ -469,16 +562,16 @@ deck.push({t:'party'},{t:'end'});
 let s=0,won={},tok=0,after,answered=0;
 const total=deck.filter(d=>d.t==='q').length;
 // the text box changes colour with its job and pops, so a new message is hard to miss
-const ui=(html,btn,f,kind='')=>{const p=$('say');p.innerHTML=html;p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('next').hidden=!btn;$('grant').hidden=$('wait').hidden=!!btn;if(btn){$('next').textContent=btn;$('next').disabled=!f;after=f}size()};
+const ui=(html,btn,f,kind='')=>{const p=$('say');SND.play(kind==='good'?'right':kind==='bad'?'wrong':kind==='done'?'':'pop');p.innerHTML=hl(html);p.className=kind;p.getBoundingClientRect();p.className=kind+' in';$('again').hidden=true;$('next').hidden=!btn;$('grant').hidden=$('wait').hidden=!!btn;if(btn){$('next').textContent=btn;$('next').disabled=!f;after=f}size()};
 const LOW=$('low').textContent;
 function compare(){
  const who=[['A','taste','S','Shared'],['C','cook peek act','U','Update'],['D','cook act','X','Exclusive']],cls={S:'s',U:'u',X:'x'};
  const face=(k,c)=>`<svg viewBox="-52 -74 126 174" aria-hidden="true">${person('m'+k,cast[k]).replace('opacity:0','').replace(/class="who [^"]*"/,`class="who ${c} happy"`).replace('class="carry2" transform="translate(-13 64) rotate(-30)">',m=>m+ING.carrot).replace('class="held" transform="translate(56 8)">',m=>m+ING.pea)}</svg>`;
  const row=(h,a)=>`<tr><th>${h}</th>${a.map(v=>`<td class="${v[0]==='Y'?'y':v[0]==='N'?'n':'o'}">${v}</td>`).join('')}</tr>`;
- return `<table class="cmp"><colgroup><col><col><col><col></colgroup><thead><tr><th></th>${who.map(w=>`<th>${face(w[0],w[1])}<span class="c ${cls[w[2]]}">${w[3]}</span></th>`).join('')}</tr></thead><tbody>${row('I’m',['tasting','tasting, then changing','changing'])}${row('Can tasters join?',['Yes','Yes','No'])}${row('Can a U join?',['Yes','No','No'])}${row('Can I change it?',['No','Not yet','Yes'])}</tbody></table>`+lines([['In SQL','An UPDATE takes U while it <b>finds</b> the row, then turns it into X to <b>change</b> it.']]);
+ return hl(`<table class="cmp"><colgroup><col><col><col><col></colgroup><thead><tr><th></th>${who.map(w=>`<th>${face(w[0],w[1])}<span class="c ${cls[w[2]]}">${w[3]}</span></th>`).join('')}</tr></thead><tbody>${row('I’m',['tasting','tasting, then changing','changing'])}${row('Can tasters join?',['Yes','Yes','No'])}${row('Can a U join?',['Yes','No','No'])}${row('Can I change it?',['No','Not yet','Yes'])}</tbody></table>`+lines([['In SQL','An UPDATE takes U while it <b>finds</b> the row, then turns it into X to <b>change</b> it.']]));
 }
 // plays beats; a newer play cancels an older one
-async function play(f,end){const my=++tok;try{await f(async ms=>{await sleep(ms);if(my!==tok)throw 0});if(my===tok)end()}catch(e){if(e)throw e}}
+async function play(f,end){const my=++tok;playing=my;try{await f(async ms=>{await sleep(ms);if(my!==tok)throw 0});if(my===tok){playing=-1;end()}}catch(e){if(e)throw e}}
 function notes(n,k,fresh){
  const R=ROUNDS[n];if(!R)return;
  $('notes').innerHTML=`<span>Round ${n+1} notes (has + wants, ${R.where})</span>`+R.qs.filter(q=>q.note).map((q,i)=>{const a=q.note,two=a.length===3,y=two?a[2]:a[1],on=i<k;return `<div class="${on?(y?'yes':'no')+(fresh===i?' new':''):''}">${(two?a[0]+' + '+a[1]:a[0]).replace(/Sch-/g,'Sch\u2011')}<small>${on?(y?'Grant':'Wait'):'?'}</small></div>`}).join('');
@@ -506,10 +599,10 @@ function show(i){
   $('again').onclick=ready;return ready()}
  if(d.t==='q'){notes(d.n,d.i);d.q.set();return ui(d.q.ask)}
  if(d.t==='recap'){const n=R.qs.filter((q,j)=>won[R.q0+j]).length;$('recap').innerHTML=chart(R.chart)+lines(R.recap);
-  return ui(`<b>Round ${d.n+1} done.</b> ${n} of ${R.qs.length} right first time${n===R.qs.length?', perfect!':'.'} Here’s what you worked out:`,d.n<3?`Round ${d.n+2}: ${ROUNDS[d.n+1].name.toLowerCase()}`:'Open the curtains',()=>show(i+1))}
+  return ui(`<b>Round ${d.n+1} done.</b> ${n} of ${R.qs.length} right first time${n===R.qs.length?', perfect!':'.'} Here’s what you worked out:`,d.n<3?`Round ${d.n+2}: ${ROUNDS[d.n+1].name.toLowerCase()}`:'Open the curtains',()=>show(i+1),'done'),SND.play('fanfare'),burst($('say'),['#ffe27a','#23724a','#c8371e','#1d5bb8'])}
  if(d.t==='party'){notes(3,4);only(...'ABCDEGNH');scene('shelf','party');cook(1,CCP);cook(2,['potato','corn','leaf']);
   [['H',142,'Solid!'],['N',204],['A',P1],['C',330],['B',P1b],['D',P2,'Saved!'],['G',538],['E',598]].forEach(p=>go(p[0],p[1],{say:p[2]}));
-  return ui('<b>Good morning!</b> The soup is perfect, the shelf is up, and everyone got their turn. Hardly anyone breathed fire. Nice shift, Lock Manager.','Show the whole chart',()=>show(i+1))}
+  SND.play('party');return ui('<b>Good morning!</b> The soup is perfect, the shelf is up, and everyone got their turn. Hardly anyone breathed fire. Nice shift, Lock Manager.','Show the whole chart',()=>show(i+1))}
  const k=Object.values(won),n=k.filter(Boolean).length;
  $('recap').innerHTML=chart(['IS','IX','S','U','X','Sch-S','Sch-M'],1)+lines([['Good','It keeps everyone’s data correct while they all work at once.'],['Bad','Someone always waits. Short transactions keep the waits short.'],['Also','SIX, Bulk Update (BU) and key-range locks follow the same idea.']]);
  ui(`${k.length?`<b>${n} of ${k.length}${k.length<total?' so far,':''} right first time.</b> `:''}This is the full <b>lock compatibility</b> chart (✓ grant, ✕ wait)${k.length===total?', and you’ve now met every lock on it':''}.`,'Play again',()=>{won={};show(0)});
@@ -518,14 +611,14 @@ function answer(a){
  const i=s,d=deck[i],q=d.q;if(!q||$('grant').hidden)return;
  const ok=a===q.ans;if(won[i]===undefined)won[i]=ok;clear();answered=1;
  const last=deck[i+1].t!=='q';
- const fine=()=>{const m=ROUNDS[d.n].qs.slice(0,d.i+1).filter(z=>z.note).length;notes(d.n,m,q.note?m-1:-1);ui('<span class="c good">Good call</span> '+q.good,last?'Finish the round':'Next',()=>show(i+1),'good')};
- const no=a==='grant'?'You let them in. Let’s see…':'You hold up a hand. Let’s see…';
- ui(no,'Watch…',0,'watch');
+ const fine=()=>{const m=ROUNDS[d.n].qs.slice(0,d.i+1).filter(z=>z.note).length;notes(d.n,m,q.note?m-1:-1);ui('<span class="c good">Good call</span> '+q.good,last?'Finish the round':'Next',()=>show(i+1),'good');burst($('say'),['#23724a','#ffe27a','#1d5bb8','#fff'])};
+ const no=a==='grant'?'You let them in. Let’s see…':'You tell them to wait. Let’s see…';
+ SND.play(a==='grant'?'grant':'hand');ui(no,'Watch…',0,'watch');
  if(ok)return play(q.right,fine);
  play(q.wrong,()=>ui('<span class="c bad">Uh-oh</span> '+q.bad,'Show the right way',()=>{clear();calm();q.set();ui(q.ans==='grant'?'This time you grant it.':'This time you say wait.','Watch…',0,'watch');play(async t=>{await t(1000);aim();await q.right(t)},fine)},'bad'));
 }
 $('grant').onclick=()=>answer('grant');$('wait').onclick=()=>answer('wait');
-$('next').onclick=()=>after&&after();$('back').onclick=()=>show(answered?s:Math.max(0,s-1));$('top').onclick=()=>{won={};show(0)};
+$('next').onclick=()=>after&&after();$('back').onclick=()=>show(answered?s:Math.max(0,s-1));$('top').onclick=()=>{won={};show(0);intro()};
 // inside a blog post (an iframe on the same site): follow the site's light/dark switch and grow the frame, never shrink it
 let frame=null,tall=0,wide=0,room=0;
 try{frame=window.frameElement;if(frame){const h=document.documentElement,p=parent.document.documentElement,sync=()=>p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme');h.classList.add('embed');room=Math.min(frame.offsetHeight,parent.innerHeight);sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}}catch(e){frame=null}
@@ -535,7 +628,11 @@ function size(){
 }
 addEventListener('resize',()=>{if(frame&&wide!==innerWidth)size()});document.fonts?.ready.then(size);
 const h=null;h?.snapshot?.(()=>({v:4,s,won}));
-const start=d=>{const ok=d?.v===4;won=ok&&d.won||{};fit();show(ok?Math.max(0,Math.min(d.s|0,deck.length-1)):0)};
+const intro=()=>{const d=$('intro');if(!d.open&&d.showModal)d.showModal();d.scrollTop=0};
+$('introGo').onclick=()=>{$('intro').close();SND.play('fanfare');show(1)};
+{const k=['A','C'].map((q,i)=>`<g transform="translate(${i?250:70} 0)${i?' scale(-1 1)':''}">${person('i'+q,cast[q]).replace('opacity:0','').replace(/class="who [^"]*"/,'class="who '+(i?'cook':'taste')+' happy"')}</g>`).join('');
+ $('introPic').innerHTML=`<rect x="-40" y="-70" width="400" height="250" fill="#3b857d"/>${R(-40,128,400,52,'#37434c')}${R(-40,120,400,10,'#1f272d')}${k}<g transform="translate(160 0)">${shape('M-46 62H46V108Q46 120 34 120H-34Q-46 120 -46 108Z','#e4f3f1')}${shape('M-41 76H41V105Q41 114 32 114H-32Q-41 114 -41 105Z','#e0522f')}${R(-50,56,100,9,'#aeb9bd',4)}${[-20,6,24].map(x=>`<g transform="translate(${x} 92)">${ING.chilli}</g>`).join('')}${line('M-12 18V6a12 12 0 0 1 24 0V18','#ffe27a',6)}${R(-20,16,40,30,'#ffe27a',6)}<circle cy="29" r="4" fill="#141210"/>${R(-1.5,30,3,9,'#141210')}</g>${[[70,'Shared (S)','#1d5bb8'],[250,'Exclusive (X)','#c8371e']].map(t=>R(t[0]-62,-64,124,30,t[2],8)+`<text x="${t[0]}" y="-43" font-size="18" fill="#fff" text-anchor="middle" font-weight="700" font-family="Schibsted Grotesk,system-ui,sans-serif">${t[1]}</text>`).join('')}`}
+const start=d=>{const ok=d?.v===4;won=ok&&d.won||{};fit();show(ok?Math.max(0,Math.min(d.s|0,deck.length-1)):0);if(!s)intro()};
 h?.ready?h.ready(start):start(h?.data);
 }
 </script>

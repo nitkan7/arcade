@@ -230,9 +230,14 @@ function fitH(){var z=parseFloat(getComputedStyle(document.documentElement).zoom
 function start(){fitH();size();pos=1300*k()-px();row.scrollLeft=pos}
 start();addEventListener('resize',start);
 function wrap(){var w=W();if(row.scrollLeft>=w){row.scrollLeft-=w}else if(row.scrollLeft<1){row.scrollLeft+=w}pos=row.scrollLeft}
-function hold(){user=performance.now()+4000}
-['pointerdown','touchstart','wheel'].forEach(function(ev){row.addEventListener(ev,hold,{passive:true})});
-row.addEventListener('scroll',function(){if(performance.now()<user)wrap()},{passive:true});
+function hold(ms){user=Math.max(user,performance.now()+(ms||1500))}
+// only a sideways swipe takes over; a tap, or scrolling the page past the street, leaves the packet walking
+var tx=0,ty=0,swipe=false;
+row.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY;swipe=false},{passive:true});
+row.addEventListener('touchmove',function(e){var dx=Math.abs(e.touches[0].clientX-tx),dy=Math.abs(e.touches[0].clientY-ty);if(!swipe&&dx>6&&dx>dy)swipe=true;if(swipe)hold(60000)},{passive:true});
+['touchend','touchcancel'].forEach(function(ev){row.addEventListener(ev,function(){if(swipe){swipe=false;user=0;hold()}},{passive:true})});
+row.addEventListener('wheel',function(e){if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)hold()},{passive:true});
+row.addEventListener('scroll',function(){if(performance.now()<user){wrap();hold(800)}},{passive:true});  // still gliding after a swipe
 box.querySelectorAll('[data-prev],[data-next]').forEach(function(b){b.addEventListener('click',function(){hold();row.scrollBy({left:(b.hasAttribute('data-next')?1:-1)*row.clientWidth*.6,behavior:'smooth'})})});
 pause.addEventListener('click',function(){stopped=!stopped;pause.textContent=stopped?'▶ Walk':'❚❚ Pause'});if(calm)pause.textContent='▶ Walk';
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(function(){toast.hidden=true},1800)}

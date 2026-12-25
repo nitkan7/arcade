@@ -176,19 +176,34 @@ def engine(x,w,h):
     s+=floors(x+12,y+92,w-24,316-y-96,11)
     return s+'</a>'
 
+SW=2100  # the street's width; two copies side by side make the endless loop
+def studio(x,w,h):
+    """Isolation levels: the wedding photographer's studio"""
+    y=316-h
+    s='<a href="isolation-levels/" data-i="3" tabindex="-1" aria-label="The Photo Studio: play Isolation levels">'+R(x,y,w,h,'#7a1f2b')+R(x-8,y-10,w+16,14,'#5a1420',2)
+    s+=R(x+12,y+14,w-24,34,'#141210',4)+T(x+w/2,y+38,19,'#ffe27a','Photo Studio')
+    s+=R(x+12,y+62,46,22,'#23724a',4)+T(x+35,y+78,15,'#fff','Open')
+    s+=R(x+12,y+92,40,316-y-92,'#f3e3c3',3)+R(x+17,y+97,30,316-y-97,'#4a1520')+C(x+41,y+160,3,'#ffe27a')
+    bx,by,bw,bh=x+62,y+60,w-74,96
+    s+=R(bx,by,bw,bh,'#f3e3c3',3)+R(bx+5,by+5,bw-10,bh-10,'#2a1f3d')
+    s+=''.join(C(bx+14+i*((bw-28)/6),by+18+abs(i-3)*3,4,'#f58a1f' if i%2 else '#e0402a') for i in range(7))
+    s+=R(bx+18,by+40,46,32,'#141210',5)+C(bx+41,by+56,11,'#56636b')+C(bx+41,by+56,6,'#9fd8f2')+R(bx+24,by+34,14,8,'#141210',2)
+    s+=R(bx+bw-44,by+30,30,36,'#fbf8f1',2)+R(bx+bw-40,by+34,22,20,'#e7ab80',1)
+    return s+'</a>'
 def street_wide(t,style):
-    """the street, 1900 wide: the old shops, then the Engine Room, then the Scheduler and a lamp"""
+    """the street, SW wide: the old shops, then the Engine Room, the Scheduler, a lamp and the Photo Studio"""
     old=street(t,style)
     inner=old[old.index('>')+1:old.rindex('</svg>')]
-    inner=inner.replace('<rect x="0" y="150" width="1280"','<rect x="0" y="150" width="1900"',1)
+    inner=inner.replace('<rect x="0" y="150" width="1280"',f'<rect x="0" y="150" width="{SW}"',1)
     inner=inner.replace(R(0,316,1280,44,'#6b6f7a')+R(0,316,1280,7,'#9a9ea8'),'')
     extra=''.join(C(x,y,r,'#fff') for x,y,r in [(1330,30,2),(1460,14,2.2),(1600,40,1.8),(1720,22,2.4),(1850,50,2)])
     add=f'<g opacity="{t["stars"]}">{extra}</g><g opacity="{t["cloud"]}">{cloud(1500,40,.9)}{cloud(1800,64,.8)}</g>'
     add+=engine(1290,340,300)+packet(1262,316,.95)
     add+=shop(1660,140,214,'#3f4b72','#2d3759','s',['Scheduler'])
     add+=R(1829,120,8,196,'#121a30',3)+R(1806,114,54,10,'#121a30',3)+f'<path d="M1810 124H1856L1848 146H1818Z" fill="{t["lamp"]}"></path>'
-    add+=R(0,316,1900,44,'#6b6f7a')+R(0,316,1900,7,'#9a9ea8')
-    return (f'<svg viewBox="0 0 1900 360" role="img" aria-label="A street. Swipe to see every shop. The Engine Room, the Kitchen and the Detective\'s office are open; the others have their shutters down." style="{style}">'
+    add+=studio(1884,192,232)
+    add+=R(0,316,SW,44,'#6b6f7a')+R(0,316,SW,7,'#9a9ea8')
+    return (f'<svg viewBox="0 0 {SW} 360" role="img" aria-label="A street. Swipe to see every shop. The Engine Room, the Kitchen, the Detective\'s office and the Photo Studio are open; the others have their shutters down." style="{style}">'
             +inner+add+'</svg>')
 
 art6=('<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">'
@@ -196,21 +211,41 @@ art6=('<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; widt
 
 ARROW='display: grid; place-items: center; width: 46px; height: 46px; border-radius: 23px; border: 2px solid #141210; background: #ffffff; color: #141210; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 #141210'
 
-OPEN=[  # (outline x, y, w, h, link, game name)
+OPEN=[  # (outline x, y, w, h, link, game name), same order as INFO
  (1282,6,356,312,'sql-server-architecture/','SQL Server Architecture'),
  (495,36,290,282,'lock-manager/','You are the Lock Manager'),
- (194,92,166,226,'blocking/','Blocking: you’re the Detective')]
+ (194,92,166,226,'blocking/','Blocking: you’re the Detective'),
+ (1876,76,208,242,'isolation-levels/','Isolation levels: the wedding photographer')]
+# what the panel at the top says for each open shop: the same three lines for every game
+INFO=[
+ dict(shop='Engine Room',short='SQL Server Architecture',title='SQL Server Architecture',you='a query',learn='every part of SQL Server your query passes through, from the network to the disk',size='5 moments in one day',play='Play SQL Server Architecture',href='sql-server-architecture/'),
+ dict(shop='Kitchen',short='the Lock Manager',title='You are the Lock Manager',you='the Lock Manager',learn='which locks can share a row and which have to wait',size='4 rounds, 17 decisions',play='Play the Lock Manager',href='lock-manager/'),
+ dict(shop='Detective',short='Blocking',title='Blocking: you’re the Detective',you='a detective',learn='how to find the session that’s holding everyone up, and why it won’t let go',size='4 rounds, 11 decisions',play='Play the Detective',href='blocking/'),
+ dict(shop='Photo Studio',short='Isolation levels',title='Isolation levels: the wedding photographer',you='a wedding photographer',learn='what each isolation level lets your SELECT see',size='5 rounds and a final quiz',play='Play the photographer',href='isolation-levels/')]
+def gp_html(g):
+    dt='font-weight: 700; color: #5d5750'
+    return f'''<div data-gp style="flex: none; min-width: 0; background: #ffffff; color: #141210; border-radius: 12px; padding: 16px 18px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.25)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span data-gp-tag style="background: #ffe27a; font-size: 14px; font-weight: 700; padding: 3px 9px; border-radius: 6px">Start here</span><span data-gp-shop style="font-size: 14px; font-weight: 600; color: #5d5750">{g['shop']}</span></div>
+<h2 data-gp-title style="margin: 10px 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.01em">{g['title']}</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 16px; line-height: 1.35">
+<dt style="{dt}">You are</dt><dd data-gp-you style="margin: 0">{g['you']}</dd>
+<dt style="{dt}">You learn</dt><dd data-gp-learn style="margin: 0">{g['learn']}</dd>
+<dt style="{dt}">Size</dt><dd data-gp-size style="margin: 0">{g['size']}</dd></dl>
+<a data-gp-go href="{g['href']}" style="margin-top: 14px; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: 0 20px; border-radius: 8px; background: #141210; color: #ffe27a; font-size: 18px; font-weight: 700; text-decoration: none">{g['play']}</a>
+<p style="margin: 10px 0 0; font-size: 14px; color: #5d5750">↓ Tap a lit shop on the street to see another game.</p>
+</div>'''
+GP_HTML=gp_html(INFO[0])
 SOON=[(28,130,158,186,'Log Writer'),(370,84,122,232,'Deadlock Monitor'),(789,108,124,208,'Optimizer'),(931,76,160,240,'Memory Clerk'),(1660,102,140,214,'Scheduler')]
 # ---------- the street on the home page: endless, a packet walks, the open shop it passes lights up ----------
 def street_tile(t,style,copy):
     """one copy of the street (no walker, no pills); copies sit side by side for an endless loop"""
     s=street_wide(t,style).replace(packet(1262,316,.95),'')
-    s=s.replace('<a href="blocking/" tabindex="-1"','<a href="blocking/" data-game="Blocking: you’re the Detective" tabindex="-1"',1)
-    s=s.replace('<a href="sql-server-architecture/" tabindex="-1"','<a href="sql-server-architecture/" data-game="SQL Server Architecture" tabindex="-1"',1)
+    s=s.replace('<a href="blocking/" tabindex="-1"','<a href="blocking/" data-i="2" tabindex="-1"',1)
+    s=s.replace('<a href="sql-server-architecture/" tabindex="-1"','<a href="sql-server-architecture/" data-i="0" tabindex="-1"',1)
     add=''
     for i,(x,y,w,h,href,name) in enumerate(OPEN):
-        add+=f'<rect class="glow" data-i="{i}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#ffe27a" stroke-width="7" pointer-events="none"></rect>'
-    add+=f'<a href="lock-manager/" data-game="You are the Lock Manager" aria-label="The Kitchen: play the Lock Manager">{R(495,42,290,274,"transparent")}</a>'
+        add+=f'<rect class="glow" data-g="{i}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#ffe27a" stroke-width="7" pointer-events="none"></rect>'
+    add+=f'<a href="lock-manager/" data-i="1" tabindex="-1" aria-label="The Kitchen: play the Lock Manager">{R(495,42,290,274,"transparent")}</a>'
     for x,y,w,h,name in SOON:
         add+=f'<rect data-soon="{name}" x="{x}" y="{y}" width="{w}" height="{h}" fill="transparent"></rect>'
     s=s.replace('</svg>',add+'</svg>')
@@ -220,17 +255,17 @@ WALKER_HTML=('<svg data-walker viewBox="-44 -100 88 104" aria-hidden="true" styl
  +'<g data-wl>'+R(-15,-22,8,24,'#141210',2)+'</g><g data-wr>'+R(7,-22,8,24,'#141210',2)+'</g><g data-wb>'
  +'<rect x="-30" y="-72" width="60" height="50" rx="5" fill="#fbf8f1" stroke="#141210" stroke-width="3.5"></rect>'+L('M-30 -70L0 -48L30 -70','#141210',3.5)
  +C(-10,-38,3,'#141210')+C(10,-38,3,'#141210')+L('M-6 -30Q0 -26 6 -30','#141210',2.5)+R(-34,-92,52,18,'#1d5bb8',4)+T(-8,-79,12,'#fff','SELECT')+'</g></svg>')
-WALK2_JS='''
+WALK2_JS_SRC='''
 (function(){
 // an endless street: two copies side by side, the view keeps sliding right and wraps round.
 // The packet stays at the same spot on screen and walks; the shop behind it lights up if it is open.
 var box=document.querySelector('[data-walk]');if(!box)return;
 var row=box.querySelector('[data-row]'),tile=row.querySelector('svg'),pk=box.querySelector('[data-walker]'),wl=pk.querySelector('[data-wl]'),wr=pk.querySelector('[data-wr]'),wb=pk.querySelector('[data-wb]');
 var bub=box.querySelector('[data-bubble]'),pause=box.querySelector('[data-pause]'),toast=box.querySelector('[data-toast]');
-var OPEN=[[1282,356],[495,290],[194,166]];
+var OPEN=__OPEN__,INFO=__INFO__,SW=__SW__,sel=0,gp=document.querySelector('[data-gp]');
 var calm=matchMedia('(prefers-reduced-motion: reduce)').matches,stopped=calm,user=0,last=0,ph=0,pos=0,lit=-2;
 function W(){return row.scrollWidth/2}  // one copy, in the same units as scrollLeft (the page zoom on laptops changes getBoundingClientRect)
-function k(){return W()/1900}
+function k(){return W()/SW}
 function size(){var h=row.clientHeight;pk.style.height=(h*104/360)+'px';pk.style.bottom=(h*14/360)+'px';bub.style.bottom=(h*118/360)+'px'}
 function px(){return row.clientWidth*.38}  // where the packet stands, in the row
 // never taller than the screen below its top edge, so the road and the packet always show (big zoom, short screens)
@@ -249,18 +284,39 @@ row.addEventListener('scroll',function(){if(performance.now()<user)wrap()},{pass
 box.querySelectorAll('[data-prev],[data-next]').forEach(function(b){b.addEventListener('click',function(){hold();row.scrollBy({left:(b.hasAttribute('data-next')?1:-1)*row.clientWidth*.6,behavior:'smooth'})})});
 pause.addEventListener('click',function(){stopped=!stopped;pause.textContent=stopped?'▶ Walk':'❚❚ Pause'});if(calm)pause.textContent='▶ Walk';
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(function(){toast.hidden=true},1800)}
-row.addEventListener('click',function(e){var s=e.target.closest('[data-soon]');if(s)say(s.dataset.soon+': opening soon')});
-function light(i){if(i===lit)return;lit=i;row.querySelectorAll('.glow').forEach(function(g){g.classList.toggle('on',+g.dataset.i===i)});bub.hidden=i<0}
+// tap an open shop: the panel at the top shows that game; tap the same shop again to play it
+function pick(i){if(i===sel){location.href=INFO[i].href;return}sel=i;var g=INFO[i],q=function(n){return gp.querySelector('[data-gp-'+n+']')};
+ q('tag').textContent=i===0?'Start here':'You picked';q('shop').textContent=g.shop;q('title').textContent=g.title;q('you').textContent=g.you;q('learn').textContent=g.learn;q('size').textContent=g.size;q('go').textContent=g.play;q('go').href=g.href;
+ marks();if(gp.animate&&!calm)gp.animate([{transform:'scale(1.03)',boxShadow:'0 0 0 6px #ffe27a'},{transform:'scale(1)',boxShadow:'0 4px 0 rgba(0,0,0,.25)'}],{duration:500});
+ var r=gp.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)gp.scrollIntoView({behavior:calm?'auto':'smooth',block:'nearest'})}
+function marks(){row.querySelectorAll('.glow').forEach(function(g){g.classList.toggle('sel',+g.dataset.g===sel)})}
+marks();
+// once per visitor: show that tapping works. When the packet is in front of a lit shop that isn't the one on the panel, a hand taps it.
+var demo=!calm,demoAt=performance.now()+2500,hand=box.querySelector('[data-hand]');try{if(localStorage.getItem('arcade-tapdemo'))demo=false}catch(e){}
+function runDemo(i){demo=false;try{localStorage.setItem('arcade-tapdemo','1')}catch(e){}
+ var b=box.getBoundingClientRect(),best=null;row.querySelectorAll('[data-i="'+i+'"]').forEach(function(a){var r=a.getBoundingClientRect();if(r.right>b.left&&r.left<b.right&&(!best||Math.abs(r.left+r.width/2-b.left-b.width/2)<Math.abs(best.left+best.width/2-b.left-b.width/2)))best=r});
+ if(!best)return;var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,x=(Math.min(Math.max(best.left+best.width/2,b.left+40),b.right-40)-b.left)/z,y=(best.top+best.height*.42-b.top)/z;
+ var was=stopped;stopped=true;hand.style.left=x+'px';hand.style.top=y+'px';hand.hidden=false;
+ hand.animate([{opacity:0,transform:'translate(30px,40px)'},{opacity:1,transform:'translate(0,0)'}],{duration:600,easing:'ease-out'}).onfinish=function(){
+  hand.animate([{transform:'scale(1)'},{transform:'scale(.85)'},{transform:'scale(1)'}],{duration:300});
+  hand.querySelector('[data-ripple]').animate([{opacity:1,transform:'scale(.3)'},{opacity:0,transform:'scale(2.4)'}],{duration:700,easing:'ease-out'});
+  setTimeout(function(){pick(i)},150);
+  setTimeout(function(){hand.animate([{opacity:1},{opacity:0}],{duration:400}).onfinish=function(){hand.hidden=true;stopped=was}},1300)}}
+row.addEventListener('pointerdown',function(){demo=false},{passive:true});
+row.addEventListener('click',function(e){var a=e.target.closest('[data-i]'),s=e.target.closest('[data-soon]');if(a){e.preventDefault();pick(+a.dataset.i)}else if(s)say(s.dataset.soon+': opening soon')});
+function light(i){if(i===lit)return;lit=i;row.querySelectorAll('.glow').forEach(function(g){g.classList.toggle('on',+g.dataset.g===i)});if(i>=0)bub.textContent='👆 Tap: '+INFO[i].shop+' · '+INFO[i].short;bub.hidden=i<0}
 function tick(t){var dt=last?Math.min(50,t-last):0;last=t;
  var walking=!stopped&&t>user;
  if(walking){pos+=dt*.055*k();row.scrollLeft=pos;if(row.scrollLeft>=W()){pos-=W();row.scrollLeft=pos}ph+=dt*.012;
   wl.setAttribute('transform','rotate('+(Math.sin(ph)*24).toFixed(1)+' -11 -22)');wr.setAttribute('transform','rotate('+(-Math.sin(ph)*24).toFixed(1)+' 11 -22)');wb.setAttribute('transform','translate(0 '+(-Math.abs(Math.sin(ph))*3).toFixed(1)+')')}
  else{pos=row.scrollLeft;wl.removeAttribute('transform');wr.removeAttribute('transform');wb.removeAttribute('transform')}
- var x=((row.scrollLeft+px())/k())%1900,hit=-1;OPEN.forEach(function(o,i){if(x>o[0]&&x<o[0]+o[1])hit=i});light(hit);
+ var x=((row.scrollLeft+px())/k())%SW,hit=-1;OPEN.forEach(function(o,i){if(x>o[0]&&x<o[0]+o[1])hit=i});light(hit);
+ if(demo&&t>demoAt&&hit>=0&&hit!==sel)runDemo(hit);
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 })();
 '''
+WALK2_JS=WALK2_JS_SRC.replace('__OPEN__',json.dumps([[o[0],o[2]] for o in OPEN])).replace('__INFO__',json.dumps(INFO,ensure_ascii=False)).replace('__SW__',str(SW))
 
 W='width: 100%; max-width: 1160px; margin: 0 auto; box-sizing: border-box; padding-left: 20px; padding-right: 20px'
 main=f'''<!doctype html>
@@ -296,23 +352,23 @@ body{{margin:0}}
 <h1 style="margin: 0; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Play SQL Server from the inside</h1>
 <p style="margin: 16px 0 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.4; color: {H('soft')}; max-width: 34em">In each game you become one part of SQL Server and make its decisions. Get one wrong and you’ll see why it matters.</p>
 </div>
-<div style="flex: 0 1 auto; display: flex; flex-direction: column; gap: 10px">
-<a href="{ART['sa']}" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; min-height: 56px; padding: 0 26px; border-radius: 8px; background: {H('btnBg')}; color: {H('btnInk')}; font-size: 19px; font-weight: 700; text-decoration: none">Ride a query through SQL Server</a>
-<span style="font-size: 16px; color: {H('soft')}">SQL Server Architecture · one day, five moments</span>
+<div style="flex: 0 1 410px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+{GP_HTML}
 </div>
 </div>
 <div style="{W}; padding-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <span style="font-size: 15px; font-weight: 600; color: {H('soft')}; margin-right: 4px">Time of day:</span>
 <sc-for list="{{{{modes}}}}" as="m" hint-placeholder-count="5"><button type="button" onClick="{{{{m.pick}}}}" aria-pressed="{{{{m.on}}}}" style="font-family: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1.5px solid {H('ink')}; background: {{{{m.bg}}}}; color: {{{{m.fg}}}}; cursor: pointer">{{{{m.label}}}}</button></sc-for>
 </div>
-<style>[data-row]::-webkit-scrollbar{{display:none}}.glow{{opacity:0;transition:opacity .4s}}.glow.on{{opacity:1;animation:glowp 1.2s ease-in-out infinite}}@keyframes glowp{{0%,100%{{stroke-opacity:.4}}50%{{stroke-opacity:1}}}}@media(prefers-reduced-motion:reduce){{.glow.on{{animation:none}}}}</style>
+<style>[data-row]::-webkit-scrollbar{{display:none}}.glow{{opacity:0;transition:opacity .4s}}.glow.on{{opacity:1;animation:glowp 1.2s ease-in-out infinite}}.glow.sel{{opacity:1;stroke:#ffffff;stroke-opacity:1;animation:none}}[data-row] a[data-i]{{cursor:pointer}}@media(hover:hover){{[data-row] a[data-i]{{transition:transform .2s,filter .2s}}[data-row] a[data-i]:hover{{transform:translateY(-5px);filter:brightness(1.08)}}}}@keyframes glowp{{0%,100%{{stroke-opacity:.4}}50%{{stroke-opacity:1}}}}@media(prefers-reduced-motion:reduce){{.glow.on{{animation:none}}}}</style>
 <div data-walk style="position: relative">
-<div data-row style="display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain">{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: 1900 / 360',0)}{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: 1900 / 360; margin-left: -1px',1)}</div>
+<div data-row style="display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain">{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: {SW} / 360',0)}{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: {SW} / 360; margin-left: -1px',1)}</div>
 {WALKER_HTML}
-<div data-bubble hidden style="position: absolute; left: calc(38% + 18px); background: #ffffff; color: #141210; border: 2px solid #141210; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 0 #141210">Open! Tap to play</div>
+<div data-bubble hidden style="position: absolute; left: calc(38% + 18px); max-width: calc(62% - 76px); background: #ffffff; color: #141210; border: 2px solid #141210; border-radius: 12px; padding: 6px 12px; font-size: 15px; line-height: 1.25; font-weight: 700; pointer-events: none; box-shadow: 0 2px 0 #141210">Open! Tap to play</div>
 <button type="button" data-prev aria-label="Look left along the street" style="position: absolute; left: 12px; top: 40%; {ARROW}">‹</button>
 <button type="button" data-next aria-label="Look right along the street" style="position: absolute; right: 12px; top: 40%; {ARROW}">›</button>
 <button type="button" data-pause style="position: absolute; right: 10px; bottom: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 2px solid #141210; background: #ffffff; color: #141210; font: 700 15px/1 system-ui, sans-serif; cursor: pointer">❚❚ Pause</button>
+<div data-hand hidden aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 3"><div data-ripple style="position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 5px solid #ffe27a; opacity: 0"></div><div style="position: absolute; left: -14px; top: -4px; font-size: 46px; line-height: 1; filter: drop-shadow(0 2px 0 #141210)">👆</div></div>
 <div data-toast hidden role="status" style="position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: #141210; color: #ffe27a; font-size: 17px; font-weight: 700; padding: 10px 16px; border-radius: 10px; white-space: nowrap"></div>
 </div>
 </div>

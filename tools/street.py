@@ -393,7 +393,8 @@ body{{margin:0}}
 </div>
 </section>
 <section id="watch">
-<h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">Watch how it works</h2>
+<h2 style="margin: 0 0 4px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">Simulations</h2>
+<h3 style="margin: 0 0 6px; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em">Watch how it works</h3>
 <p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Click through one idea at a time.</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px">
 {card(ART['le'],art1,'','What is lock escalation?','Thousands of small locks turn into one big one. See it happen, then see how to avoid it.','Watch it')}

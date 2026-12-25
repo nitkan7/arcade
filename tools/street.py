@@ -276,7 +276,11 @@ function fitH(){var z=parseFloat(getComputedStyle(document.documentElement).zoom
  var top=row.getBoundingClientRect().top+scrollY,room=innerHeight-top-6,h=svgs[0].getBoundingClientRect().height;
  if(room<h&&room/z>=200)svgs.forEach(function(s){s.style.setProperty('height',(room/z)+'px','important')})}  // only when that makes it fit; on phones the heading fills the screen anyway
 function start(){fitH();size();pos=1300*k()-px();row.scrollLeft=pos}
-start();addEventListener('resize',start);
+start();
+// a phone's address bar sliding away while you scroll the page also counts as a resize: ignore it (same width, touch screen).
+// on a real resize (rotation, a laptop window) refit, and keep the packet at the same spot on the street
+var spot=1300,wide=innerWidth,touch=matchMedia('(pointer: coarse)').matches;
+addEventListener('resize',function(){if(touch&&innerWidth===wide)return;wide=innerWidth;var at=spot;fitH();size();pos=at*k()-px();if(pos<1)pos+=W();row.scrollLeft=pos});
 function wrap(){var w=W();if(row.scrollLeft>=w){row.scrollLeft-=w}else if(row.scrollLeft<1){row.scrollLeft+=w}pos=row.scrollLeft}
 function hold(ms){user=Math.max(user,performance.now()+(ms||1500))}
 // only a sideways swipe takes over; a tap, or scrolling the page past the street, leaves the packet walking
@@ -315,7 +319,7 @@ function tick(t){var dt=last?Math.min(50,t-last):0;last=t;
  if(walking){pos+=dt*.055*k();row.scrollLeft=pos;if(row.scrollLeft>=W()){pos-=W();row.scrollLeft=pos}ph+=dt*.012;
   wl.setAttribute('transform','rotate('+(Math.sin(ph)*24).toFixed(1)+' -11 -22)');wr.setAttribute('transform','rotate('+(-Math.sin(ph)*24).toFixed(1)+' 11 -22)');wb.setAttribute('transform','translate(0 '+(-Math.abs(Math.sin(ph))*3).toFixed(1)+')')}
  else{pos=row.scrollLeft;wl.removeAttribute('transform');wr.removeAttribute('transform');wb.removeAttribute('transform')}
- var x=((row.scrollLeft+px())/k())%SW,hit=-1;OPEN.forEach(function(o,i){if(x>o[0]&&x<o[0]+o[1])hit=i});light(hit);
+ var x=((row.scrollLeft+px())/k())%SW,hit=-1;spot=x;OPEN.forEach(function(o,i){if(x>o[0]&&x<o[0]+o[1])hit=i});light(hit);
  if(demo&&t>demoAt&&hit>=0&&hit!==sel)runDemo(hit);
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);

@@ -2,6 +2,7 @@
 
 build_site.py runs this file and turns `main` into index.html. Edit the cards, the shops
 ("Opening next on the street") and the street drawing here.
+The street on the page is street_tile() twice side by side (an endless loop) with the walking packet over it; street() is still the old 1280-wide picture, used for the share image.
 """
 import json
 ART={'lm':'lock-manager/','le':'lock-escalation/','lp':'purge/','bd':'blocking/','il':'isolation-levels/'}  # card links: each game's folder
@@ -117,6 +118,143 @@ def closed(name,q,concept):
 <h3 style="margin: 0; font-size: 19px; line-height: 1.2">{name}</h3>
 <p style="margin: 0; font-size: 17px; line-height: 1.35">{q}</p>
 <p style="margin: 0; font-size: 15px; line-height: 1.35; color: #5d5750">{concept}</p></li>'''
+# The Engine Room (SQL Server Architecture): its shop, its card art, and the wider, endless street with the walking packet.
+ART['sa']='sql-server-architecture/'
+
+def tl(x,y,s,f,t,w=700):  # left-aligned text
+    return f'<text x="{x}" y="{y}" font-size="{s}" font-weight="{w}" fill="{f}">{t}</text>'
+
+def packet(x,y,k=1):
+    """the game's hero: an envelope with legs, standing at (x, y) = feet"""
+    s=f'<g transform="translate({x} {y}) scale({k})">'
+    s+=R(-15,-22,8,22,'#141210',2)+R(7,-22,8,22,'#141210',2)
+    s+=R(-30,-72,60,50,'#fbf8f1',5)+L('M-30 -70L0 -48L30 -70','#141210',3.5)
+    s+=f'<rect x="-30" y="-72" width="60" height="50" rx="5" fill="none" stroke="#141210" stroke-width="3.5"></rect>'
+    s+=C(-10,-38,3,'#141210')+C(10,-38,3,'#141210')+L('M-6 -30Q0 -26 6 -30','#141210',2.5)
+    s+=R(-34,-92,52,18,'#1d5bb8',4)+T(-8,-79,12,'#fff','SELECT')
+    return s+'</g>'
+
+FLOORS=[('NETWORK','#dbe4f2',2),('RELATIONAL ENGINE','#e9def0',5),('STORAGE ENGINE','#d9eadf',5),('DISK','#3a342e',0)]
+
+def floors(x,y,w,h,label=11,route=True):
+    """four floor bands with little rooms, the disk files and the query's dotted route"""
+    s='';fh=h/4;pts=[]
+    for i,(n,c,rooms) in enumerate(FLOORS):
+        fy=y+i*fh
+        s+=R(x,fy+2,w,fh-4,c,4)+tl(x+8,fy+label+3,label,'#e7e4df' if i==3 else '#141210',n)
+        if rooms:
+            rw=(w-16-(rooms-1)*6)/rooms
+            for r in range(rooms):
+                rx=x+8+r*(rw+6);s+=R(rx,fy+label+8,rw,fh-label-14,'#fff',3)
+                pts.append((rx+rw/2,fy+label+8+(fh-label-14)/2))
+        else:
+            for j,(cc,lab) in enumerate((('#d58a2a','.mdf'),('#7b3fa0','.ldf'))):
+                cx=x+w*.62+j*w*.2;cy=fy+fh/2+4;rx=min(w*.07,22);ry=rx*.35;hh=fh*.42
+                s+=R(cx-rx,cy-hh/2,2*rx,hh,cc)
+                s+=f'<ellipse cx="{cx}" cy="{cy-hh/2}" rx="{rx}" ry="{ry}" fill="{"#f2c27a" if j==0 else "#a77bc9"}"></ellipse>'
+                s+=T(cx,cy+5,max(9,label-1),'#fff',lab)
+                pts.append((cx,cy))
+    if route and len(pts)>1:
+        # snake through the floors: left to right, then right to left, so the line never crosses itself
+        rows=[];cur=[]
+        for p in pts:
+            if cur and abs(p[1]-cur[-1][1])>1: rows.append(cur);cur=[]
+            cur.append(p)
+        rows.append(cur);pts=[q for i,r in enumerate(rows) for q in (r if i%2==0 else r[::-1])]
+        d='M'+'L'.join(f'{px:.0f} {py:.0f}' for px,py in pts)
+        s+=f'<path d="{d}" fill="none" stroke="#f2b632" stroke-width="{max(3,label*.4):.1f}" stroke-dasharray="2 {label*.6:.0f}" stroke-linecap="round" stroke-linejoin="round"></path>'
+    return s
+
+def engine(x,w,h):
+    """the new shop: SQL Server's engine room, four floors, open"""
+    y=316-h
+    s='<a href="sql-server-architecture/" tabindex="-1" aria-label="The Engine Room: play SQL Server Architecture">'
+    s+=R(x,y,w,h,'#8a8f9c')+R(x-10,y-12,w+20,16,'#2a2f3a',3)
+    s+=R(x+16,y+10,w-32,42,'#141210',5)+T(x+w/2,y+39,24,'#ffe27a','Engine Room')
+    s+=R(x+16,y+60,58,24,'#23724a',4)+T(x+45,y+77,16,'#fff','Open')
+    s+=R(x+82,y+60,w-98,24,'#ffe27a',4)+T(x+82+(w-98)/2,y+77,13,'#141210','SQL Server Architecture')
+    s+=floors(x+12,y+92,w-24,316-y-96,11)
+    return s+'</a>'
+
+def street_wide(t,style):
+    """the street, 1900 wide: the old shops, then the Engine Room, then the Scheduler and a lamp"""
+    old=street(t,style)
+    inner=old[old.index('>')+1:old.rindex('</svg>')]
+    inner=inner.replace('<rect x="0" y="150" width="1280"','<rect x="0" y="150" width="1900"',1)
+    inner=inner.replace(R(0,316,1280,44,'#6b6f7a')+R(0,316,1280,7,'#9a9ea8'),'')
+    extra=''.join(C(x,y,r,'#fff') for x,y,r in [(1330,30,2),(1460,14,2.2),(1600,40,1.8),(1720,22,2.4),(1850,50,2)])
+    add=f'<g opacity="{t["stars"]}">{extra}</g><g opacity="{t["cloud"]}">{cloud(1500,40,.9)}{cloud(1800,64,.8)}</g>'
+    add+=engine(1290,340,300)+packet(1262,316,.95)
+    add+=shop(1660,140,214,'#3f4b72','#2d3759','s',['Scheduler'])
+    add+=R(1829,120,8,196,'#121a30',3)+R(1806,114,54,10,'#121a30',3)+f'<path d="M1810 124H1856L1848 146H1818Z" fill="{t["lamp"]}"></path>'
+    add+=R(0,316,1900,44,'#6b6f7a')+R(0,316,1900,7,'#9a9ea8')
+    return (f'<svg viewBox="0 0 1900 360" role="img" aria-label="A street. Swipe to see every shop. The Engine Room, the Kitchen and the Detective\'s office are open; the others have their shutters down." style="{style}">'
+            +inner+add+'</svg>')
+
+art6=('<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">'
+      +R(0,0,540,220,'#1d2b4d')+floors(96,14,430,196,12)+packet(50,180,.95)+'</svg>')
+
+ARROW='display: grid; place-items: center; width: 46px; height: 46px; border-radius: 23px; border: 2px solid #141210; background: #ffffff; color: #141210; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 #141210'
+
+OPEN=[  # (outline x, y, w, h, link, game name)
+ (1282,6,356,312,'sql-server-architecture/','SQL Server Architecture'),
+ (495,36,290,282,'lock-manager/','You are the Lock Manager'),
+ (194,92,166,226,'blocking/','Blocking: you’re the Detective')]
+SOON=[(28,130,158,186,'Log Writer'),(370,84,122,232,'Deadlock Monitor'),(789,108,124,208,'Optimizer'),(931,76,160,240,'Memory Clerk'),(1660,102,140,214,'Scheduler')]
+# ---------- the street on the home page: endless, a packet walks, the open shop it passes lights up ----------
+def street_tile(t,style,copy):
+    """one copy of the street (no walker, no pills); copies sit side by side for an endless loop"""
+    s=street_wide(t,style).replace(packet(1262,316,.95),'')
+    s=s.replace('<a href="blocking/" tabindex="-1"','<a href="blocking/" data-game="Blocking: you’re the Detective" tabindex="-1"',1)
+    s=s.replace('<a href="sql-server-architecture/" tabindex="-1"','<a href="sql-server-architecture/" data-game="SQL Server Architecture" tabindex="-1"',1)
+    add=''
+    for i,(x,y,w,h,href,name) in enumerate(OPEN):
+        add+=f'<rect class="glow" data-i="{i}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#ffe27a" stroke-width="7" pointer-events="none"></rect>'
+    add+=f'<a href="lock-manager/" data-game="You are the Lock Manager" aria-label="The Kitchen: play the Lock Manager">{R(495,42,290,274,"transparent")}</a>'
+    for x,y,w,h,name in SOON:
+        add+=f'<rect data-soon="{name}" x="{x}" y="{y}" width="{w}" height="{h}" fill="transparent"></rect>'
+    s=s.replace('</svg>',add+'</svg>')
+    if copy: s=s.replace('<svg ','<svg aria-hidden="true" ',1)
+    return s
+WALKER_HTML=('<svg data-walker viewBox="-44 -100 88 104" aria-hidden="true" style="position: absolute; left: 38%; pointer-events: none; overflow: visible">'
+ +'<g data-wl>'+R(-15,-22,8,24,'#141210',2)+'</g><g data-wr>'+R(7,-22,8,24,'#141210',2)+'</g><g data-wb>'
+ +'<rect x="-30" y="-72" width="60" height="50" rx="5" fill="#fbf8f1" stroke="#141210" stroke-width="3.5"></rect>'+L('M-30 -70L0 -48L30 -70','#141210',3.5)
+ +C(-10,-38,3,'#141210')+C(10,-38,3,'#141210')+L('M-6 -30Q0 -26 6 -30','#141210',2.5)+R(-34,-92,52,18,'#1d5bb8',4)+T(-8,-79,12,'#fff','SELECT')+'</g></svg>')
+WALK2_JS='''
+(function(){
+// an endless street: two copies side by side, the view keeps sliding right and wraps round.
+// The packet stays at the same spot on screen and walks; the shop behind it lights up if it is open.
+var box=document.querySelector('[data-walk]');if(!box)return;
+var row=box.querySelector('[data-row]'),tile=row.querySelector('svg'),pk=box.querySelector('[data-walker]'),wl=pk.querySelector('[data-wl]'),wr=pk.querySelector('[data-wr]'),wb=pk.querySelector('[data-wb]');
+var bub=box.querySelector('[data-bubble]'),pause=box.querySelector('[data-pause]'),toast=box.querySelector('[data-toast]');
+var OPEN=[[1282,356],[495,290],[194,166]];
+var calm=matchMedia('(prefers-reduced-motion: reduce)').matches,stopped=calm,user=0,last=0,ph=0,pos=0,lit=-2;
+function W(){return row.scrollWidth/2}  // one copy, in the same units as scrollLeft (the page zoom on laptops changes getBoundingClientRect)
+function k(){return W()/1900}
+function size(){var h=row.clientHeight;pk.style.height=(h*104/360)+'px';pk.style.bottom=(h*14/360)+'px';bub.style.bottom=(h*118/360)+'px'}
+function px(){return row.clientWidth*.38}  // where the packet stands, in the row
+function start(){size();pos=1300*k()-px();row.scrollLeft=pos}
+start();addEventListener('resize',start);
+function wrap(){var w=W();if(row.scrollLeft>=w){row.scrollLeft-=w}else if(row.scrollLeft<1){row.scrollLeft+=w}pos=row.scrollLeft}
+function hold(){user=performance.now()+4000}
+['pointerdown','touchstart','wheel'].forEach(function(ev){row.addEventListener(ev,hold,{passive:true})});
+row.addEventListener('scroll',function(){if(performance.now()<user)wrap()},{passive:true});
+box.querySelectorAll('[data-prev],[data-next]').forEach(function(b){b.addEventListener('click',function(){hold();row.scrollBy({left:(b.hasAttribute('data-next')?1:-1)*row.clientWidth*.6,behavior:'smooth'})})});
+pause.addEventListener('click',function(){stopped=!stopped;pause.textContent=stopped?'▶ Walk':'❚❚ Pause'});if(calm)pause.textContent='▶ Walk';
+function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(function(){toast.hidden=true},1800)}
+row.addEventListener('click',function(e){var s=e.target.closest('[data-soon]');if(s)say(s.dataset.soon+': opening soon')});
+function light(i){if(i===lit)return;lit=i;row.querySelectorAll('.glow').forEach(function(g){g.classList.toggle('on',+g.dataset.i===i)});bub.hidden=i<0}
+function tick(t){var dt=last?Math.min(50,t-last):0;last=t;
+ var walking=!stopped&&t>user;
+ if(walking){pos+=dt*.055*k();row.scrollLeft=pos;if(row.scrollLeft>=W()){pos-=W();row.scrollLeft=pos}ph+=dt*.012;
+  wl.setAttribute('transform','rotate('+(Math.sin(ph)*24).toFixed(1)+' -11 -22)');wr.setAttribute('transform','rotate('+(-Math.sin(ph)*24).toFixed(1)+' 11 -22)');wb.setAttribute('transform','translate(0 '+(-Math.abs(Math.sin(ph))*3).toFixed(1)+')')}
+ else{pos=row.scrollLeft;wl.removeAttribute('transform');wr.removeAttribute('transform');wb.removeAttribute('transform')}
+ var x=((row.scrollLeft+px())/k())%1900,hit=-1;OPEN.forEach(function(o,i){if(x>o[0]&&x<o[0]+o[1])hit=i});light(hit);
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+})();
+'''
+
 W='width: 100%; max-width: 1160px; margin: 0 auto; box-sizing: border-box; padding-left: 20px; padding-right: 20px'
 main=f'''<!doctype html>
 <html lang="en">
@@ -152,21 +290,31 @@ body{{margin:0}}
 <p style="margin: 16px 0 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.4; color: {H('soft')}; max-width: 34em">In each game you become one part of SQL Server and make its decisions. Get one wrong and you’ll see why it matters.</p>
 </div>
 <div style="flex: 0 1 auto; display: flex; flex-direction: column; gap: 10px">
-<a href="{ART['lm']}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 26px; border-radius: 8px; background: {H('btnBg')}; color: {H('btnInk')}; font-size: 19px; font-weight: 700; text-decoration: none">Play the Lock Manager</a>
-<span style="font-size: 16px; color: {H('soft')}">4 rounds, 17 decisions: grant or wait?</span>
+<a href="{ART['sa']}" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; min-height: 56px; padding: 0 26px; border-radius: 8px; background: {H('btnBg')}; color: {H('btnInk')}; font-size: 19px; font-weight: 700; text-decoration: none">Ride a query through SQL Server</a>
+<span style="font-size: 16px; color: {H('soft')}">SQL Server Architecture · one day, five moments</span>
 </div>
 </div>
 <div style="{W}; padding-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <span style="font-size: 15px; font-weight: 600; color: {H('soft')}; margin-right: 4px">Time of day:</span>
 <sc-for list="{{{{modes}}}}" as="m" hint-placeholder-count="5"><button type="button" onClick="{{{{m.pick}}}}" aria-pressed="{{{{m.on}}}}" style="font-family: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1.5px solid {H('ink')}; background: {{{{m.bg}}}}; color: {{{{m.fg}}}}; cursor: pointer">{{{{m.label}}}}</button></sc-for>
 </div>
-{street_live}
+<style>[data-row]::-webkit-scrollbar{{display:none}}.glow{{opacity:0;transition:opacity .4s}}.glow.on{{opacity:1;animation:glowp 1.2s ease-in-out infinite}}@keyframes glowp{{0%,100%{{stroke-opacity:.4}}50%{{stroke-opacity:1}}}}@media(prefers-reduced-motion:reduce){{.glow.on{{animation:none}}}}</style>
+<div data-walk style="position: relative">
+<div data-row style="display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain">{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: 1900 / 360',0)}{street_tile({k:H(k) for k in KEYS},'flex: none; display: block; height: clamp(260px, 30vw, 420px); width: auto; max-width: none; aspect-ratio: 1900 / 360; margin-left: -1px',1)}</div>
+{WALKER_HTML}
+<div data-bubble hidden style="position: absolute; left: calc(38% + 18px); background: #ffffff; color: #141210; border: 2px solid #141210; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 0 #141210">Open! Tap to play</div>
+<button type="button" data-prev aria-label="Look left along the street" style="position: absolute; left: 12px; top: 40%; {ARROW}">‹</button>
+<button type="button" data-next aria-label="Look right along the street" style="position: absolute; right: 12px; top: 40%; {ARROW}">›</button>
+<button type="button" data-pause style="position: absolute; right: 10px; bottom: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 2px solid #141210; background: #ffffff; color: #141210; font: 700 15px/1 system-ui, sans-serif; cursor: pointer">❚❚ Pause</button>
+<div data-toast hidden role="status" style="position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: #141210; color: #ffe27a; font-size: 17px; font-weight: 700; padding: 10px 16px; border-radius: 10px; white-space: nowrap"></div>
+</div>
 </div>
 <main style="{W}; padding-top: 48px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 56px">
 <section id="play">
 <h2 style="margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em">Play a game</h2>
 <p style="margin: 0 0 20px; font-size: 18px; line-height: 1.4; color: #5d5750">Become one part of SQL Server and make its decisions.</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px">
+{card(ART['sa'],art6,'','SQL Server Architecture: you’re the query','Ride one query through every room of SQL Server over one day: a first run, a cached plan, an UPDATE, a power cut and rush hour.','Play it')}
 {card(ART['lm'],art4,'','You are the Lock Manager','Grant or wait? Run the locks of a busy kitchen, where every pot is a row.','Play it')}
 {card(ART['bd'],art3,'','Blocking: you’re the Detective','Everyone is stuck. Find the session that started it, then find out why it won’t let go.','Play it')}
 {card(ART['il'],art5,'','Isolation levels: the wedding photographer','Guests keep changing their minds. Each camera is an isolation level: see what your SELECT really sees.','Play it')}
@@ -199,6 +347,7 @@ body{{margin:0}}
 </div>
 </footer>
 </div>
+<script>{WALK2_JS}</script>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1280,"height":1680}}}}'>
 __JS__

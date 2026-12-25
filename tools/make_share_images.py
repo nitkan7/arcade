@@ -25,8 +25,8 @@ GAMES = next(ast.literal_eval(n.value) for n in ast.parse(src).body
              if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'GAMES')
 
 # which card art goes with which game (the same art as its card on the street page)
-ART = {'lock-manager': 'art4', 'lock-escalation': 'art1', 'purge': 'art2', 'blocking': 'art3', 'isolation-levels': 'art5'}
-missing = [f for f, _, _ in GAMES if f not in ART]
+ART = {'lock-manager': 'art4', 'lock-escalation': 'art1', 'purge': 'art2', 'blocking': 'art3', 'isolation-levels': 'art5', 'sql-server-architecture': 'art6'}
+missing = [g[0] for g in GAMES if g[0] not in ART]
 if missing:
     raise SystemExit(f'no card art for {", ".join(missing)}: add it to ART in tools/make_share_images.py')
 
@@ -73,7 +73,7 @@ def fit(svg):
 
 jobs = [('', ns['street'](ns['PAL']['night'], ''), 360, ns['PAL']['night']['sky'],
          'Play SQL Server from the inside', 'Games and simulations: become one part of SQL Server and make its decisions.')]
-for folder, title, line in GAMES:
+for folder, title, line, *_ in GAMES:
     svg, bg = fit(ns[ART[folder]])
     jobs.append((folder, svg, 420, bg, title, line))
 

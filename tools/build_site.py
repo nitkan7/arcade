@@ -35,6 +35,8 @@ GAMES = [
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
+    # a 4th item {'wide': True} gives a game a wide page on laptops, without the 80% zoom
+    ('sql-server-architecture', 'SQL Server Architecture: you’re the query', 'Ride one query through every room of SQL Server, over one day: five moments, a power cut and rush hour.', {'wide': True}),
 ]
 
 # what each share picture shows, for people who can't see it (pictures come from tools/make_share_images.py)
@@ -44,6 +46,7 @@ SHARE_ALT = {
     'lock-escalation': 'Thirty small red row locks turning into one big table lock.',
     'purge': 'One big red lock, a clock, and four blue sessions queued behind the lock.',
     'blocking': 'A cork board with sessions 52, 55 and 61 joined by red yarn, a magnifying glass, and the question “Who started it?”',
+    'sql-server-architecture': 'SQL Server’s engine room as four coloured floors (network, relational engine, storage engine, disk) with a dotted route through the rooms, and a little envelope with a SELECT tag.',
     'isolation-levels': 'A wedding arch seen through a camera viewfinder, three guests, a printed family photo, and the question “What’s in your photo?”',
 }
 
@@ -137,7 +140,10 @@ if TEST and os.path.exists(os.path.join(OUT, 'share.png')):
     shutil.copy(os.path.join(OUT, 'share.png'), f'{DEST}/share.png')
 
 # ---------- each game: game.html (the piece itself) + index.html (a page around it) ----------
-for folder, title, line in GAMES:
+for folder, title, line, *more in GAMES:
+    wide = bool(more and more[0].get('wide'))
+    ZOOM = '' if wide else '@media (min-width:1024px){html{zoom:.8}}'
+    WIDTH = 1500 if wide else 900
     game = os.path.join(OUT, folder, 'game.html')
     if not os.path.exists(game):
         raise SystemExit(f'{folder}/game.html is missing')
@@ -156,11 +162,11 @@ for folder, title, line in GAMES:
 <style>
 :root{{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1)}}
 /* laptops and bigger: show everything at 80%, like the browser's own zoom */
-@media (min-width:1024px){{html{{zoom:.8}}}}
+{ZOOM}
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif}}
 .bar{{background:#1d2b4d;color:#fff}}
-.in{{max-width:900px;margin:0 auto;padding:0 16px}}
+.in{{max-width:{WIDTH}px;margin:0 auto;padding:0 16px}}
 .bar .in{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:52px}}
 @media (max-width:560px){{.bar span{{display:none}}}}
 .bar a{{color:#ffe27a;font-weight:700;text-decoration:none;padding:12px 0}}
@@ -210,4 +216,4 @@ btns.forEach(function(b){{b.addEventListener('click',function(){{count('/'+b.dat
             shutil.copy(os.path.join(OUT, folder, 'share.png'), f'{DEST}/{folder}/share.png')
     open(f'{DEST}/{folder}/index.html', 'w').write(page)
 
-print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{f}/index.html' for f, _, _ in GAMES))
+print(('test copy in test/: ' if TEST else 'built: ') + 'index.html and', ', '.join(f'{g[0]}/index.html' for g in GAMES))

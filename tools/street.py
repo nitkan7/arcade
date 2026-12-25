@@ -233,7 +233,14 @@ function W(){return row.scrollWidth/2}  // one copy, in the same units as scroll
 function k(){return W()/1900}
 function size(){var h=row.clientHeight;pk.style.height=(h*104/360)+'px';pk.style.bottom=(h*14/360)+'px';bub.style.bottom=(h*118/360)+'px'}
 function px(){return row.clientWidth*.38}  // where the packet stands, in the row
-function start(){size();pos=1300*k()-px();row.scrollLeft=pos}
+// never taller than the screen below its top edge, so the road and the packet always show (big zoom, short screens)
+var svgs=row.querySelectorAll('svg'),baseH=svgs[0].style.height;
+function fitH(){var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+ svgs.forEach(function(s){s.style.setProperty('height',baseH)});
+ // positions come back in screen pixels; the page is drawn at zoom z (80% on laptops), so a CSS height of n shows as n*z
+ var top=row.getBoundingClientRect().top+scrollY,room=innerHeight-top-6,h=svgs[0].getBoundingClientRect().height;
+ if(room<h&&room/z>=200)svgs.forEach(function(s){s.style.setProperty('height',(room/z)+'px','important')})}  // only when that makes it fit; on phones the heading fills the screen anyway
+function start(){fitH();size();pos=1300*k()-px();row.scrollLeft=pos}
 start();addEventListener('resize',start);
 function wrap(){var w=W();if(row.scrollLeft>=w){row.scrollLeft-=w}else if(row.scrollLeft<1){row.scrollLeft+=w}pos=row.scrollLeft}
 function hold(){user=performance.now()+4000}

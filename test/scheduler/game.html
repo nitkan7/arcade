@@ -4,120 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scheduler: who gets the CPU next?</title>
-<meta name="claude:search" content="A playable explainer game about the SQL Server scheduler, set in a gym. You are the Gym Coach: members share one treadmill (the CPU), wait in a queue (runnable) or on a bench (suspended) while they wait for water or the only towel. Flat illustrated scenes with running animation, sound effects and simple questions, plus edge cases like THREADPOOL.">
+<meta name="claude:search" content="A playable explainer game about the SQL Server scheduler, set in a gym. You are the Gym Coach: members share one treadmill (the CPU), wait in a queue (runnable) or on a bench (suspended) while they wait for shoes from the store room or for a locked toilet. Softly lit illustrated scenes with running animation, sound effects and simple questions, plus edge cases like THREADPOOL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#191715);--ink:light-dark(#141210,#f3efe9);--card:light-dark(#fff,#25221e);--mute:light-dark(#4a443d,#c2baaf);--line:light-dark(#141210,#e9e3da);--yel:light-dark(#ffe27a,#5a4a12);--yelb:#f2b632;--grn:light-dark(#c7ebd3,#183b27);--grnb:#23724a;--red:light-dark(#f8c2b6,#4d1c13);--redb:#c8371e;--chip:light-dark(#fff,#2b2824)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#191715);--ink:light-dark(#16181d,#f2f1ee);--card:light-dark(#fff,#22252d);--mute:light-dark(#555962,#b0b4bd);--line:light-dark(#d9d6d1,#3a3e49);--yel:light-dark(#ffe27a,#574712);--grn:light-dark(#bfe8cd,#17402a);--red:light-dark(#fbc3b7,#561f15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Schibsted Grotesk',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#app{height:var(--fit,100dvh);max-width:1560px;margin:0 auto;padding:10px 12px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto var(--sh,42vh) minmax(0,1fr) auto;grid-template-areas:"top" "chips" "stage" "say" "ctl"}
+#app{height:var(--fit,100dvh);max-width:1100px;margin:0 auto;padding:10px 12px 12px;display:grid;gap:9px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto var(--sh,42vh) minmax(0,1fr) auto;grid-template-areas:"top" "chips" "stage" "say" "ctl"}
 #top{grid-area:top;display:flex;align-items:center;gap:8px}
-#top h1{margin:0;flex:1;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.01em}
-#top h1 small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0}
-.tb{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-#snd{background:#f2b632;color:#141210;border-color:#141210;position:relative}
+#top h1{margin:0;flex:1;font-size:20px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+#top h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:2px}
+.tb{min-height:44px;min-width:44px;padding:0 13px;border-radius:13px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#snd{background:#ffc93d;color:#16181d;border-color:#ffc93d;position:relative}
 #snd.off{background:var(--card);color:var(--ink);border-color:var(--line)}
 #snd svg{width:20px;height:20px}
-#sndtip{position:absolute;top:50px;right:-6px;width:190px;background:#141210;color:#fff;font-size:12px;font-weight:600;line-height:1.3;padding:8px 10px;border-radius:10px;z-index:5;text-align:left;white-space:normal}
-#sndtip::before{content:"";position:absolute;top:-6px;right:20px;border:6px solid transparent;border-top:0;border-bottom-color:#141210}
-#chips{grid-area:chips;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-#chips button{flex:1 0 auto;min-height:40px;padding:4px 8px;border-radius:10px;border:1.5px solid light-dark(#c9c3bb,#4a453f);background:var(--chip);font-size:12px;font-weight:700;line-height:1.1}
+#sndtip{position:absolute;top:50px;right:-6px;width:180px;background:#16181d;color:#fff;font-size:13px;font-weight:500;line-height:1.3;padding:8px 11px;border-radius:11px;z-index:5;text-align:left;white-space:normal}
+#sndtip::before{content:"";position:absolute;top:-6px;right:20px;border:6px solid transparent;border-top:0;border-bottom-color:#16181d}
+#chips{grid-area:chips;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:1 0 auto;min-height:40px;padding:4px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:600;line-height:1.1}
 #chips button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#say{grid-area:say;align-self:start;max-height:100%;overflow:auto;border-radius:14px;border:3px solid var(--yelb);background:var(--yel);padding:10px 13px;font-size:16px;line-height:1.38;font-weight:500;transform-origin:50% 50%}
+#say{grid-area:say;align-self:start;max-height:100%;overflow:auto;border-radius:15px;background:var(--yel);padding:12px 15px;font-size:17px;line-height:1.4;font-weight:500}
 #say b{font-weight:800}
-#say.ok{background:var(--grn);border-color:var(--grnb)}
-#say.bad{background:var(--red);border-color:var(--redb)}
-#say.pop{animation:pop .35s ease-out}
-#say.shake{animation:shake .45s}
-@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:none}}
+#say.ok{background:var(--grn)}#say.bad{background:var(--red)}
+#say.pop{animation:pop .35s ease-out}#say.shake{animation:shake .45s}
+@keyframes pop{0%{transform:scale(.98);opacity:.6}100%{transform:none;opacity:1}}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-#stage{grid-area:stage;position:relative;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#efe5d6}
+#stage{grid-area:stage;position:relative;border-radius:18px;overflow:hidden;background:#dfe7ea;isolation:isolate}
 #stage.shake{animation:shake .45s}
-#bgimg{position:absolute;left:0;top:0;width:2960px;height:1520px;max-width:none;transform-origin:0 0;will-change:transform;display:none;pointer-events:none}
-#scene{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:'Schibsted Grotesk',system-ui,sans-serif;touch-action:manipulation}
-#stage .vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.55);opacity:0;transition:opacity .5s}
-#stage.slow .vig{opacity:1}
-#slowtag{position:absolute;left:10px;bottom:10px;background:#141210;color:#ffe27a;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#slowtag{position:absolute;left:10px;bottom:10px;background:#16181d;color:#ffe27a;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none}
 #stage.slow #slowtag{opacity:1}
-#watches{position:absolute;right:8px;bottom:8px;align-items:flex-end;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:1}
-.sw{display:flex;align-items:center;gap:8px;background:#fff;color:#141210;border:2px solid #141210;border-radius:12px;padding:4px 10px 4px 6px;font-size:12px;font-weight:800;line-height:1.1}
-.sw i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;outline:2px solid #141210}
+#watches{position:absolute;right:9px;bottom:9px;display:flex;gap:6px;pointer-events:none;z-index:1}
+.sw{display:flex;align-items:center;gap:9px;background:#fff;color:#16181d;border-radius:14px;padding:6px 12px 6px 8px;font-size:13px;font-weight:700;line-height:1.1;box-shadow:0 3px 10px rgba(20,25,45,.22)}
+.sw i{width:20px;height:20px;border-radius:50%}
 .sw.live i{animation:pulse 1s infinite}
-.sw small{font-weight:600;font-size:11px}
-.sw b{font:800 18px ui-monospace,Menlo,monospace;margin-left:4px}
-@keyframes pulse{50%{transform:scale(1.18)}}
-#tcap{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:#fff;color:#141210;border:3px solid #141210;border-radius:14px;padding:10px 12px;box-shadow:0 6px 0 rgba(0,0,0,.18);animation:pop .3s}
-#app>#tcap{grid-area:say;align-self:start;position:static;box-shadow:none}
-#tcapT{font-size:16px;line-height:1.35;font-weight:500}
-#tcapT b{font-weight:800}
-#tcapB{display:flex;align-items:center;gap:8px;margin-top:8px}
-#tcapN{flex:1;font-size:12px;font-weight:800;color:#4a443d}
-#tcapB button{min-height:44px;border-radius:10px;border:2px solid #141210;background:#fff;color:#141210;font-weight:800;font-size:14px;padding:0 12px}
-#tcapX{background:#141210!important;color:#fff!important}
+.sw small{font-weight:500;font-size:12px}
+.sw b{font:800 19px ui-monospace,Menlo,monospace;margin-left:4px}
+@keyframes pulse{50%{transform:scale(1.2)}}
+#tcap{grid-area:say;align-self:start;background:var(--card);border-radius:15px;padding:12px 15px;animation:pop .3s;max-height:100%;overflow:auto}
+#tcap[hidden]{display:none}
+#tcapT{font-size:17px;line-height:1.4;font-weight:500}#tcapT b{font-weight:800}
+#tcapB{display:flex;align-items:center;gap:8px;margin-top:10px}
+#tcapN{flex:1;font-size:13px;font-weight:600;color:var(--mute)}
+#tcapB button{min-height:46px;border-radius:13px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px;padding:0 15px}
+#tcapB #tcapX{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #tcap.busy #tcapT{opacity:.35}#tcap.busy button{opacity:.4;pointer-events:none}
-#tcap.go #tcapX{animation:nudge 1.1s ease-in-out infinite}
-@media (min-width:900px){#tcap{left:auto;width:420px}#tcapT{font-size:18px}}
-#stamp{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-8deg) scale(0);border:5px solid #c8371e;color:#c8371e;background:rgba(255,255,255,.93);font-size:clamp(20px,4.6vw,40px);font-weight:900;letter-spacing:.04em;padding:6px 18px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:4}
+#tcap.go #tcapX,#nav #nx.go{animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{50%{box-shadow:0 0 0 6px rgba(255,201,61,.75)}}
+#stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-7deg) scale(0);border:5px solid #d83a2c;color:#d83a2c;background:rgba(255,255,255,.95);font-size:clamp(21px,4.6vw,42px);font-weight:900;letter-spacing:.03em;padding:6px 20px;border-radius:12px;white-space:nowrap;pointer-events:none;z-index:4}
 #stamp.on{animation:stampin .42s cubic-bezier(.2,1.6,.4,1) forwards}
-#stamp.ok{border-color:#23724a;color:#23724a}
 #stamp.blue{border-color:#1d5bb8;color:#1d5bb8}
-@keyframes stampin{0%{transform:translate(-50%,-50%) rotate(-8deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}}
-#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#141210;color:#fff;border-radius:16px;padding:14px 22px;text-align:center;font-weight:800;font-size:22px;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
-#card small{display:block;font-size:13px;font-weight:600;color:#ffe27a;margin-top:2px}
+@keyframes stampin{0%{transform:translate(-50%,-50%) rotate(-7deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-7deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#stamp.on{transform:translate(-50%,-50%) rotate(-7deg) scale(1)}}
+#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#16181d;color:#fff;border-radius:18px;padding:15px 28px;text-align:center;font-weight:800;font-size:26px;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
 #card.on{opacity:1}
-#over{position:absolute;inset:0;background:light-dark(rgba(239,229,214,.96),rgba(25,23,21,.96));overflow:auto;padding:14px;display:none;z-index:2}
-#over.on{display:block}
-#over h2{margin:0 0 8px;font-size:20px;line-height:1.15}
+#over{position:absolute;inset:0;background:light-dark(#fbfaf8,#1b1e25);overflow:auto;padding:16px;display:none;z-index:2}
+#over.on{display:grid;align-content:safe center;animation:pop .35s}
+html.roomy #over{padding:22px 34px}html.roomy #over h2{font-size:28px}html.roomy #over td{font-size:17px;padding:10px 4px}html.roomy #over td:last-child{font-size:16px}html.roomy #over .z{font-size:17px;padding:13px 15px}html.roomy #over .z span{font-size:15.5px}html.roomy #over p{font-size:16px}html.roomy #over .gym{font-size:17px;padding:18px 20px}html.roomy #over .gym b{font-size:23px}html.roomy #over .dot{width:26px;height:26px}
+#over h2{margin:0 0 8px;font-size:21px;line-height:1.15;font-weight:800}
 #over .cyc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
-#over .z{border-radius:12px;padding:8px;color:#fff;font-weight:800;font-size:13px;line-height:1.25}
-#over .z span{display:block;font-weight:600;font-size:12px;opacity:.95}
-#over table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.3}
-#over td{padding:5px 4px;border-top:1px solid light-dark(#d7cfc3,#3d3934);vertical-align:top}
-#over td:last-child{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;text-align:right}
-#over p{margin:6px 0;font-size:13px;line-height:1.4}
+#over .z{border-radius:13px;padding:9px;color:#fff;font-weight:800;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+#over .z span{display:block;font-weight:500;font-size:13px}
+#over table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+#over td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+#over td:last-child{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;text-align:right;white-space:nowrap}
+#over p{margin:9px 0;font-size:14.5px;line-height:1.45;max-width:75ch}
+#over a{color:light-dark(#1d5bb8,#8db8f5)}
 #over .gyms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
-#over .gym{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
-#over .gym b{font-size:17px}
-#over .dots{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
-#over .dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #141210}
-#ctl{grid-area:ctl;display:flex;flex-direction:column;gap:6px}
-#ans{display:flex;flex-direction:column;gap:6px}
-#ans:empty{display:none}
-.an{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:6px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:16px;font-weight:800}
-.an span{font-size:12px;font-weight:600;color:var(--mute)}
-.an.no{border-color:#c8371e;background:var(--red);opacity:.75}
-.an.yes{border-color:#23724a;background:var(--grn)}
+#over .gym{background:light-dark(#f0eeea,#262a33);border-radius:14px;padding:12px;font-size:14px}
+#over .gym b{font-size:18px}
+#over .dots{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 9px;min-height:18px}
+#over .dot{width:18px;height:18px;border-radius:50%}
+#ctl{grid-area:ctl;display:flex;flex-direction:column;gap:7px}
+#ans{display:flex;flex-direction:column;gap:7px}#ans:empty{display:none}
+.an{min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:7px 15px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:16px;font-weight:700}
+.an span{font-size:13px;font-weight:500;color:var(--mute)}
+.an.no{background:var(--red);border-color:transparent;opacity:.8}.an.yes{background:var(--grn);border-color:transparent}
+.an.no span,.an.yes span{color:inherit}
 .an:disabled{cursor:default}
-#nav{display:flex;gap:6px}
-#nav button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:15px;font-weight:700;padding:0 12px;white-space:nowrap}
-#nav #nx{flex:1;background:var(--ink);color:var(--bg);font-weight:800;white-space:normal;line-height:1.1}
-#nav #nx.go{animation:nudge 1.1s ease-in-out infinite}
-@keyframes nudge{50%{box-shadow:0 0 0 6px rgba(242,182,50,.75)}}
+#nav{display:flex;gap:7px}
+#nav button{min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:600;padding:0 13px;white-space:nowrap}
+#nav #nx{flex:1;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;white-space:normal;line-height:1.1}
+#nav #nx:disabled{opacity:.55;cursor:default}
 #nav .hid{visibility:hidden}
-#foot{display:none;font-size:12px;color:var(--mute);line-height:1.35}
-@media (min-width:900px) and (min-aspect-ratio:1/1){
- #app{grid-template-columns:390px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"top stage" "chips stage" "say stage" "ctl stage" "foot stage";column-gap:16px;padding:16px}
- #say{font-size:18px;padding:14px 16px}
- #chips{flex-wrap:wrap}
- #foot{display:block;grid-area:foot;align-self:end}
- #top h1{font-size:22px}
-}
-@media (max-height:520px) and (min-aspect-ratio:4/3){
- #app{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top stage" "say stage" "ctl stage" ". stage";column-gap:10px;padding:8px}
- #chips{display:none}
- #say{font-size:14px;padding:7px 10px}
- #top h1{font-size:15px}#top h1 small{display:none}
- .an,#nav button{min-height:44px;font-size:14px}
- #nav{flex-wrap:wrap}#nav #nx{flex-basis:100%;order:-1}
-}
-@media (max-width:420px){#top h1{font-size:17px}#top h1 small{font-size:11px}}
-@media (max-width:380px){#say{font-size:15px}.an{font-size:15px}#nav button{font-size:14px;padding:0 9px}#top h1{font-size:17px}}
+html.short body{overflow:auto}html.short #app{height:auto;min-height:100dvh;grid-template-rows:auto auto var(--sh,42vh) auto auto}
+html.short .sw small,html.short .sw br{display:none}html.short .sw{padding:4px 9px 4px 7px;gap:7px;font-size:12px}html.short .sw i{width:13px;height:13px}html.short .sw b{font-size:15px;margin-left:0}
+html.roomy #ans{flex-direction:row}html.roomy .an{flex:1 1 0;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+@media (max-width:480px){.sw{padding:5px 9px 5px 7px;gap:7px;font-size:12px}.sw i{width:15px;height:15px}.sw small{font-size:11px}.sw b{font-size:16px;margin-left:0}}
+@media (max-width:420px){#top h1{font-size:17.5px}#say,#tcapT{font-size:16px}}
+@media (max-width:380px){#say,#tcapT{font-size:15px}#say,#tcap{padding:9px 12px}.an{font-size:15px;min-height:46px}#nav button{font-size:14px;padding:0 9px;min-height:46px}#top h1{font-size:16px}#tcapB{margin-top:6px}}
 </style>
 </head>
 <body>
@@ -130,394 +112,227 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d5bb8;outline-offset:2p
  <nav id="chips" aria-label="Chapters"></nav>
  <div id="say" role="status" aria-live="polite"></div>
  <div id="stage">
-  <img id="bgimg" alt="" aria-hidden="true">
-  <svg id="scene" role="img" aria-label="The gym"></svg>
-  <div class="vig"></div><div id="slowtag">Slow motion</div><div id="watches"><div class="sw" id="wR" style="display:none"><i style="background:#1d5bb8"></i><span>Bench<br><small>resource wait</small></span><b>0:00</b></div><div class="sw" id="wS" style="display:none"><i style="background:#a8740a"></i><span>Queue<br><small>signal wait</small></span><b>0:00</b></div></div>
-  <div id="tcap" hidden><div id="tcapT"></div><div id="tcapB"><span id="tcapN"></span><button id="tcapP">‹ Back</button><button id="tcapX">Next stop ›</button></div></div><div id="stamp"></div><div id="card"></div><div id="over"></div>
+  <canvas id="scene" role="img" aria-label="A bright gym with a treadmill, a shoe rack, a queue, a bench, a toilet, a store room and a sofa"></canvas>
+  <div id="slowtag">Slow motion</div><div id="watches"><div class="sw" id="wR" style="display:none"><i style="background:#2f6fd0"></i><span>Bench<br><small>resource wait</small></span><b>0:00</b></div><div class="sw" id="wS" style="display:none"><i style="background:#a8740a"></i><span>Queue<br><small>signal wait</small></span><b>0:00</b></div></div>
+  <div id="stamp"></div><div id="card"></div><div id="over"></div>
  </div>
+ <div id="tcap" hidden><div id="tcapT"></div><div id="tcapB"><span id="tcapN"></span><button id="tcapP">‹ Back</button><button id="tcapX">Next stop ›</button></div></div>
  <div id="ctl"><div id="ans"></div><div id="nav"><button id="bk">← Back</button><button id="ag">↻ Watch again</button><button id="nx">Next →</button></div></div>
- <p id="foot">Own words: gym, treadmill, queue, bench, lounge, store room, towel, trainer, wristband. Real words: RUNNING, RUNNABLE, SUSPENDED, SLEEPING, scheduler, worker, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, signal wait, resource wait, THREADPOOL. Built from Microsoft’s docs; a turn in SQL Server is up to 4 ms, not 10 minutes.</p>
 </div>
 <script>
 {
-const NS='http://www.w3.org/2000/svg';
-const $=i=>document.getElementById(i);
-const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+
+const $=i=>document.getElementById(i),cv=$('scene'),g=cv.getContext('2d');
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-const INK='#141210',RED='#c8371e',BLUE='#1d5bb8',GREEN='#23724a',YEL='#f2b632',PUR='#7b3fa0',AMB='#a8740a';
-const SK=['#f1c9a5','#e0a982','#c98d6b','#8d5a3b'];
-const W=1280,H=600;
-const svg=$('scene'),STG=$('stage');const stW=()=>STG.clientWidth||W,stH=()=>STG.clientHeight||H;
-const defs=el('defs',{},svg);
-// spotlight mask
-const mask=el('mask',{id:'spot',maskUnits:'userSpaceOnUse',x:-2000,y:-2000,width:6000,height:6000},defs);
-el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'#fff'},mask);
-const hole=el('rect',{x:0,y:0,width:W,height:H,rx:40,fill:'#000'},mask);
-const gCam=el('g',{},svg);const gBG=el('g',{},gCam), gBG2=el('g',{},gCam), gA=el('g',{},gCam), gFX=el('g',{},gCam);
-const dim=el('path',{fill:'#141210','fill-rule':'evenodd',opacity:0,'pointer-events':'none'},gCam);
-const gUI=el('g',{},gCam);
+const XL=-400,W=1460,H=821,FL=560,TAU=Math.PI*2,D=Math.PI/180;
+const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ss=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
+function mix(c,d,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const a=p(c),b=p(d);return '#'+a.map((v,i)=>Math.round(lerp(v,b[i],t)).toString(16).padStart(2,'0')).join('')}
+const dk=(c,t)=>mix(c,'#1b1f3a',t),lt=(c,t)=>mix(c,'#fff6e6',t),wm=(c,t)=>mix(c,'#6a2a1c',t);
+function rr(x,a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function grad(x,x0,y0,x1,y1,...s){const q=x.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,c])=>q.addColorStop(o,c));return q}
 
-/* ---------- time, tweens, cancellation ---------- */
-let TS=1, run=0, timers=[], tweens=[];
-const X='cancel';
-function wait(ms){const id=run;return new Promise((res,rej)=>timers.push({t:ms/1000,res,rej,id}))}
-function tween(o,k,to,ms,ease=io,cb=null){const id=run;return new Promise((res,rej)=>{tweens=tweens.filter(w=>{if(w.o===o&&w.k===k){w.res();return false}return true});tweens.push({o,k,f:o[k],to,t:0,d:Math.max(.001,ms/1000),ease,res,rej,id,cb})})}
-function io(t){return t<.5?2*t*t:1-(-2*t+2)**2/2}
-function lin(t){return t}
-function outb(t){const c=1.70158;return 1+(c+1)*(t-1)**3+c*(t-1)**2}
-function cancelAll(){run++;for(const w of timers)w.rej(X);for(const w of tweens)w.rej(X);timers=[];tweens=[]}
-const all=a=>Promise.all(a);
-addEventListener('unhandledrejection',e=>{if(e.reason===X)e.preventDefault()});
+/* ================= gait: joint angles over one stride ================= */
+function curve(k){return p=>{p=((p%1)+1)%1;const n=k.length;let i=n-1;for(let j=0;j<n;j++)if(k[j][0]<=p)i=j;
+ const P=j=>{const m=((j%n)+n)%n;return [k[m][0]+Math.floor(j/n),k[m][1]]};const a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);let q=p;if(q<b[0])q+=1;
+ const h=c[0]-b[0],t=(q-b[0])/h,m1=(c[1]-a[1])/(c[0]-a[0])*h,m2=(d[1]-b[1])/(d[0]-b[0])*h,t2=t*t,t3=t2*t;
+ return (2*t3-3*t2+1)*b[1]+(t3-2*t2+t)*m1+(-2*t3+3*t2)*c[1]+(t3-t2)*m2}}
+const L1=46,L2=45;
+const GAIT={
+ run:{duty:.36,hip:curve([[0,32],[.1,24],[.2,8],[.3,-10],[.38,-20],[.48,-14],[.6,14],[.72,40],[.84,48],[.93,42]]),knee:curve([[0,16],[.1,34],[.18,38],[.28,26],[.37,14],[.48,52],[.6,98],[.72,104],[.84,58],[.93,22]]),foot:curve([[0,8],[.08,0],[.2,0],[.29,-20],[.37,-48],[.48,-72],[.6,-62],[.72,-28],[.85,4],[.94,12]]),lift:9},
+ walk:{duty:.6,hip:curve([[0,24],[.15,14],[.3,1],[.48,-14],[.6,-13],[.72,6],[.85,23],[.94,26]]),knee:curve([[0,4],[.13,14],[.28,7],[.44,6],[.54,20],[.65,46],[.74,56],[.87,24],[.95,5]]),foot:curve([[0,18],[.1,0],[.38,0],[.5,-16],[.6,-40],[.72,-26],[.85,4],[.95,19]]),lift:0}};
+function leg(h,k,f){const a=h*D,b=(h-k)*D,kx=Math.sin(a)*L1,ky=Math.cos(a)*L1,ax=kx+Math.sin(b)*L2,ay=ky+Math.cos(b)*L2,c=Math.cos(f*D),s=Math.sin(f*D);
+ const pt=(x,y)=>[ax+x*c+y*s,ay-x*s+y*c];return {kx,ky,ax,ay,heel:pt(-9,11),toe:pt(21,11)}}
+for(const G of Object.values(GAIT)){const N=120,h=[];for(let i=0;i<N;i++){const p=i/N;let m=0;for(const o of[0,.5]){const l=leg(G.hip(p+o),G.knee(p+o),G.foot(p+o));m=Math.max(m,l.heel[1],l.toe[1])}
+  for(const o of[0,.5]){const q=((p+o)%1),e=.5;if(q>G.duty&&q<e)m+=G.lift*Math.sin((q-G.duty)/(e-G.duty)*Math.PI)}h.push(m)}
+ const sm=h.map((_,i)=>{let s=0,w=0;for(let j=-5;j<=5;j++){const k=Math.exp(-j*j/9);s+=k*h[(i+j+N)%N];w+=k}return s/w});
+ G.h=p=>{p=((p%1)+1)%1*N;const i=p|0;return lerp(sm[i%N],sm[(i+1)%N],p-i)};
+ const x=p=>{const l=leg(G.hip(p),G.knee(p),G.foot(p));return (l.ax)};G.stride=(x(.04)-x(G.duty-.04))/(G.duty-.08)}
+const KEYS=['hy','lean','hF','kF','fF','hB','kB','fB','sF','eF','sB','eB','head'];
+function standPose(p,t){const b=Math.sin(t*1.9+p.seed),w=Math.sin(t*.55+p.seed*2);let o={hy:101,lean:-1+w*.8,hF:4+w*2,kF:4,fF:0,hB:-5+w*2,kB:3,fB:0,sF:4+b*1.6,eF:14+b*2,sB:-8-b*1.6,eB:16,head:w*2};
+ if(p.mood==='wait'){o.sF=-13;o.eF=98+b*2;o.sB=-4;o.eB=92;o.lean=-3} // arms folded
+ if(p.mood==='tap'){const k=Math.max(0,Math.sin(t*7))*(Math.sin(t*.8)>-.2?1:0);o.fF=k*17;o.sF=-44;o.eF=74;o.sB=10;o.eB=14}
+ if(p.mood==='needs'){const d=Math.sin(t*7.5);o.hy=97+Math.abs(d)*3;o.hF=11+d*7;o.kF=20+d*7;o.hB=9-d*7;o.kB=20-d*7;o.lean=9;o.sF=-14;o.eF=74;o.sB=-6;o.eB=78;o.head=-6+Math.sin(t*1.3)*5}
+ const f=leg(o.hF,o.kF,0),k=leg(o.hB,o.kB,0);if(p.mood!=='needs')o.hy=Math.max(f.ay,k.ay)+11;return o}
+function gaitPose(n,ph,p){const G=GAIT[n],s=Math.cos(ph*TAU),run=n==='run';return {hy:G.h(ph),lean:run?9:2.5,hF:G.hip(ph),kF:G.knee(ph),fF:G.foot(ph),hB:G.hip(ph+.5),kB:G.knee(ph+.5),fB:G.foot(ph+.5),
+ sF:run?-6-42*s:-22*s+2,eF:run?96-14*s:20-9*s,sB:run?-6+42*s:22*s+2,eB:run?96+14*s:20+9*s,head:run?-7:-2}}
+const blend=(a,b,t)=>{const o={};for(const k of KEYS)o[k]=lerp(a[k],b[k],t);return o};
+const sitPose=(p,t)=>({hy:p.seat||66,lean:-3,hF:78+Math.sin(t*1.1+p.seed)*1.5,kF:80,fF:0,hB:70,kB:62,fB:0,sF:22,eF:44+Math.sin(t*1.7+p.seed)*2,sB:16,eB:46,head:p.mood==='sad'?12:2});
 
-/* ---------- camera ---------- */
-const cam={x:0,y:0,w:W,h:H}, camT={x:0,y:0,w:W,h:H};
-const spot={x:0,y:0,w:W,h:H,a:0};
-const F={
- lounge:[1080,380,200,240],
- all:[0,40,W,560], tread:[150,170,420,330], tread2:[150,170,700,410], queue:[520,250,400,250], bench:[880,300,320,280],
- fridge:[380,250,240,240], store:[1080,150,200,330], towel:[880,190,180,180], rule:[190,40,260,170],
- desk:[0,180,330,420], tq:[150,190,770,330], tb:[150,180,1060,420], tqb:[520,190,690,410], right:[440,150,840,450],
- front:[140,330,800,270], qtreadfront:[150,190,720,420]
-};
-function fit(r){let [x,y,w,h]=r;const sw=stW(),sh=stH(),a=sw/sh;
- if(w/h<a){const nw=h*a;x-=(nw-w)/2;w=nw}else{const nh=w/a;y-=(nh-h)/2;h=nh}
- if(w<=W){x=Math.max(0,Math.min(W-w,x))}else x=(W-w)/2;
- if(h<=H){y=Math.max(0,Math.min(H-h,y))}else y=(H-h)/2;
- return {x,y,w,h}}
-let camKey='all', spotOn=false;
-let follow=null,subj=null;let VH=520;
-function aspect(){return stW()/stH()}
-function look(key,ms=650,dimIt=true,force=false){if(ms>1)ms=Math.min(ms,650);
- tweens=tweens.filter(w=>{if(w.o===cam){w.res();return false}return true});
- if(key&&typeof key==='object'&&!Array.isArray(key)){follow=key;spotOn=false;if(!ms)snapFollow();return tween(spot,'a',0,ms||1)}
- camKey=key;const r=Array.isArray(key)?key:F[key];let f=fit(r);
- if(!force&&f.h>VH+100&&subj&&VH*aspect()<W){follow=subj;spotOn=false;if(!ms)snapFollow();return ms?tween(spot,'a',0,ms):(spot.a=0)}
- follow=null;
- spotOn=dimIt&&key!=='all';const p=[];
- for(const k of['x','y','w','h']){p.push(ms?tween(cam,k,f[k],ms):(camT[k]=f[k],cam[k]=f[k]))}
- const s={x:r[0]-10,y:r[1]-10,w:r[2]+20,h:r[3]+20};
- for(const k of['x','y','w','h'])p.push(ms?tween(spot,k,s[k],ms):(spot[k]=s[k]));
- p.push(ms?tween(spot,'a',spotOn?.42:0,ms):(spot.a=spotOn?.42:0));
- if(ms&&Math.abs(f.w-cam.w)>60)sfx('whoosh');
- return all(p)}
-function calcVH(){VH=Math.max(340,Math.min(600,stH()*.8))}
-function followRect(){const a=aspect();let vh=VH,vw=vh*a;if(vw>W){vw=W;vh=vw/a}const fx=follow.x+(follow.lead||0);let x=fx-vw/2,y=(follow.cy||470)-vh*.62;x=Math.max(0,Math.min(W-vw,x));y=Math.max(-40,Math.min(H-vh+20,y));return {x,y,w:vw,h:vh}}
-function snapFollow(){const f=followRect();Object.assign(camT,f);Object.assign(cam,f)}
-function refit(){if(follow){snapFollow();return}const r=Array.isArray(camKey)?camKey:F[camKey];const f=fit(r);Object.assign(camT,f);Object.assign(cam,f)}
-let lastSz='';new ResizeObserver(()=>{const sz=stW()+'x'+stH();if(sz===lastSz)return;const first=!lastSz.includes('x0')&&lastSz==='';lastSz=sz;calcVH();if(first){refit();return}if(follow)return;const r=Array.isArray(camKey)?camKey:F[camKey];const f=fit(r);for(const k of['x','y','w','h'])tween(cam,k,f[k],220).catch(()=>{})}).observe(STG);
+/* ================= people ================= */
+const SKIN=['#f2c6a0','#d99b72','#a9683f','#6e4128'];
+let people=[];
+function person(o){const p=Object.assign({sit:0,phone:0,reach:0,vis:false,on:null,inside:false,band:null,follow:null,snd:true,x:0,y:640,dir:1,face:1,ph:Math.random(),v:0,run:0,mood:null,seed:Math.random()*9,skin:0,hair:'short',hc:'#3a2418',top:'#d8465f',bot:'#23283d',shoe:'#fff',scale:1,num:'',tail:0,tv:0,alpha:1,hold:null,tag:''},o);people.push(p);return p}
+function cap(a,b,c,d,r1,r2,col){const dx=c-a,dy=d-b,L=Math.hypot(dx,dy)||1,n=Math.atan2(dy,dx),k=Math.acos(cl((r1-r2)/L,-1,1));g.fillStyle=col;g.beginPath();g.arc(a,b,r1,n+k,n-k+TAU);g.arc(c,d,r2,n-k,n+k);g.closePath();g.fill()}
+function shoe(ax,ay,f,col,back){g.save();g.translate(ax,ay);g.rotate(-f*D);
+ g.fillStyle=back?dk(col,.28):col;g.beginPath();g.moveTo(-10,-5);g.quadraticCurveTo(-12,3,-11,7);g.lineTo(21,7);g.quadraticCurveTo(23,1,14,-1);g.quadraticCurveTo(8,-3,6,-8);g.quadraticCurveTo(0,-5,-3,-7);g.quadraticCurveTo(-7,-9,-10,-5);g.fill();
+ g.fillStyle=back?'#c9ccd6':'#fff';g.beginPath();g.roundRect(-12,6,35,5.5,[2,3,3,3]);g.fill();
+ g.strokeStyle=back?'rgba(255,255,255,.4)':'rgba(255,255,255,.85)';g.lineWidth=1.8;g.lineCap='round';g.beginPath();g.moveTo(5,-3);g.lineTo(8,0);g.moveTo(1,-1);g.lineTo(4,3);g.stroke();g.restore()}
+function drawPerson(p,t){
+ const st=standPose(p,t),sp=Math.abs(p.v);let P;
+ if(p.run>0){const w=ss(p.run/.55),r=ss((p.run-.35)/.5);P=blend(st,blend(gaitPose('walk',p.ph),gaitPose('run',p.ph),r),w)}else P=blend(st,gaitPose('walk',p.ph),ss(sp/120));
+ if(p.sit>0)P=blend(P,sitPose(p,t),ss(p.sit));
+ if(p.phone>0){const k=ss(p.phone);P.sF=lerp(P.sF,24,k);P.eF=lerp(P.eF,96+Math.sin(t*5)*2,k);P.sB=lerp(P.sB,18,k);P.eB=lerp(P.eB,88,k);P.head=lerp(P.head,17,k)}
+ if(p.reach>0){const k=ss(p.reach);P.sF=lerp(P.sF,58,k);P.eF=lerp(P.eF,18,k);P.lean=lerp(P.lean,13,k)}
+ if(p.hold){P.sF=32;P.eF=54;P.sB=26;P.eB=60}
+ g.save();g.globalAlpha=p.alpha;
+ // contact shadow
+ const hgt=P.hy;g.fillStyle='rgba(38,28,48,.2)';g.beginPath();g.ellipse(p.x,p.y+2,34*p.scale,6*p.scale,0,0,TAU);g.fill();
+ const fx=Math.sign(p.face||1)*Math.max(.62,Math.abs(p.face));
+ g.translate(p.x,p.y);g.scale(p.scale*fx,p.scale);g.translate(0,-P.hy);
+ const sk=SKIN[p.skin],skB=wm(sk,.2),botB=dk(p.bot,.3),topB=dk(p.top,.24);
+ const F=leg(P.hF,P.kF,P.fF),B=leg(P.hB,P.kB,P.fB);
+ const lean=P.lean*D,shx=Math.sin(lean)*56,shy=-Math.cos(lean)*56;
+ const armP=(s,e)=>{const a=(s+P.lean)*D,b=(s+e+P.lean)*D,ex=shx+Math.sin(a)*29,ey=shy+4+Math.cos(a)*29;return [ex,ey,ex+Math.sin(b)*25,ey+Math.cos(b)*25]};
+ // back arm
+ let [ex,ey,hx,hy]=armP(P.sB,P.eB);cap(shx-1,shy+5,ex,ey,7.4,5.6,skB);cap(ex,ey,hx,hy,5.6,4.2,skB);g.fillStyle=skB;g.beginPath();g.arc(hx,hy,5.4,0,TAU);g.fill();
+ cap(shx-1,shy+5,lerp(shx,ex,.52),lerp(shy+5,ey,.52),9,8,topB);
+ // back leg
+ cap(B.kx,B.ky,B.ax,B.ay,p.long?8.4:7.6,p.long?5.6:5,p.long?botB:skB);cap(-1,0,B.kx,B.ky,12.5,8.2,p.long?botB:skB);
+ if(!p.long)cap(-1,0,B.kx*.62,B.ky*.62,14,11.5,botB);
+ if(!p.long)cap(lerp(B.kx,B.ax,.8),lerp(B.ky,B.ay,.8),B.ax,B.ay,5.4,5.2,'#d5d7e0');shoe(B.ax,B.ay,P.fB,p.shoe,true);
+ // front leg
+ cap(F.kx,F.ky,F.ax,F.ay,p.long?8.6:7.9,p.long?5.7:5.1,p.long?p.bot:sk);cap(0,0,F.kx,F.ky,13,8.5,p.long?p.bot:sk);
+ if(!p.long)cap(0,0,F.kx*.62,F.ky*.62,14.5,12,p.bot);
+ if(!p.long)cap(lerp(F.kx,F.ax,.8),lerp(F.ky,F.ay,.8),F.ax,F.ay,5.5,5.3,'#fff');shoe(F.ax,F.ay,P.fF,p.shoe,false);
+ // torso
+ g.save();g.rotate(lean);
+ // neck
+ g.fillStyle=wm(sk,.14);g.beginPath();g.roundRect(-5,-73,11,18,5);g.fill();
+ const f=p.fem?1:0;g.fillStyle=grad(g,-16,0,17,0,[0,dk(p.top,.2)],[.55,p.top],[1,lt(p.top,.16)]);
+ g.beginPath();g.moveTo(-13,3);g.quadraticCurveTo(-12+f*2,-22,-15+f*2,-42);g.quadraticCurveTo(-15,-59,-4,-61);g.quadraticCurveTo(6,-62,11,-56);g.quadraticCurveTo(18-f,-44,15.5-f*2,-30);g.quadraticCurveTo(12-f,-15,14,3);g.quadraticCurveTo(0,8,-13,3);g.fill();
+ g.restore();
+ // head
+ g.save();g.translate(shx+Math.sin(lean)*24+2,shy-24);g.rotate((P.lean*.4+P.head)*D);
+ if(p.hair==='pony'||p.hair==='long'){const a=p.tail;g.save();g.translate(-13,-8);g.rotate(a*D);g.fillStyle=dk(p.hc,.15);g.beginPath();g.moveTo(2,-6);g.bezierCurveTo(-16,-10,-24,6,-19,33);g.bezierCurveTo(-12,28,-4,16,4,5);g.fill();g.restore();g.fillStyle=p.top;g.beginPath();g.arc(-13,-8,3.6,0,TAU);g.fill()}
+ if(p.hair==='bun'){g.fillStyle=dk(p.hc,.1);g.beginPath();g.arc(-9,-19,8.5,0,TAU);g.fill()}
+ // skull + jaw + nose
+ g.fillStyle=sk;g.beginPath();g.moveTo(-15,-2);g.bezierCurveTo(-16,-20,14,-22,15.5,-5);g.bezierCurveTo(15.8,-2.5,16,-1.5,18.6,2.2);g.bezierCurveTo(19.4,4.2,17,4.8,15.8,5);g.bezierCurveTo(16,12,12,16.5,5,16.5);g.bezierCurveTo(-5,16.5,-14,10,-15,-2);g.fill();
+ g.fillStyle='rgba(222,84,70,.2)';g.beginPath();g.ellipse(7.5,6.5,4.2,2.8,0,0,TAU);g.fill();
+ // hair cap
+ g.fillStyle=p.hc;g.beginPath();
+ if(p.hair==='curly'){for(const [x,y,r] of[[-12,-6,7],[-12,-14,8],[-4,-18,9],[5,-18,8.5],[11,-14,6.5],[-14,1,5]]){g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)}g.fill()}
+ else{g.moveTo(-15.5,3);g.bezierCurveTo(-21,-20,-6,-26,4,-23);g.bezierCurveTo(14,-21.5,17,-14,15.5,-9);g.bezierCurveTo(8,-14,1,-12,-3,-8);g.bezierCurveTo(-4,-3,-6,0,-8,1);g.bezierCurveTo(-10,5,-14,6,-15.5,3);g.fill()}
+ // ear, eyes, brow, mouth
+ g.fillStyle=wm(sk,.13);g.beginPath();g.ellipse(-4,2.5,3.2,4.4,-.2,0,TAU);g.fill();
+ const bl=((t*.31+p.seed)%1)<.025;g.fillStyle='#1c1820';
+ if(bl){g.fillRect(6,-.6,4.4,1.4);g.fillRect(12.6,-.6,3,1.4)}else{g.beginPath();g.ellipse(8.2,-.6,1.9,2.6,0,0,TAU);g.ellipse(14,-.6,1.4,2.4,0,0,TAU);g.fill()}
+ g.strokeStyle=dk(p.hc,.1);g.lineWidth=1.7;g.lineCap='round';const worry=p.mood==='needs'||p.mood==='sad'?2.6:0;g.beginPath();g.moveTo(5.4,-5.6+worry*.3);g.quadraticCurveTo(8,-7.2-worry*.4,10.6,-6-worry);g.stroke();
+ g.strokeStyle='#8c3b3b';g.lineWidth=1.7;g.beginPath();if(worry){g.moveTo(8,11);g.quadraticCurveTo(10.5,8.4,13.4,10.4)}else if(p.run>.5){g.fillStyle='#7d2f33';g.ellipse(11,9.6,2.7,1.9,0,0,TAU);g.fill()}else{g.moveTo(7,8.8);g.quadraticCurveTo(10.4,12,13.8,9)}g.stroke();
+ if(p.band){g.fillStyle=p.band;g.beginPath();g.moveTo(-15.4,-6);g.quadraticCurveTo(0,-17,16,-9.6);g.lineTo(16,-5.4);g.quadraticCurveTo(0,-12.5,-15.4,-1.6);g.fill()}
+ if(p.capc){g.fillStyle=p.capc;g.beginPath();g.moveTo(-16.5,-6);g.bezierCurveTo(-17,-27,15,-28,16,-9);g.quadraticCurveTo(0,-13,-16.5,-6);g.fill();g.beginPath();g.moveTo(11,-13);g.quadraticCurveTo(28,-13,30,-7.4);g.quadraticCurveTo(20,-9,12,-7.6);g.fill()}
+ g.restore();
+ // held box (shoe box)
+ [ex,ey,hx,hy]=armP(P.sF,P.eF);
+ if(p.hold){g.save();g.translate(shx+34,shy+36);box(g,-22,-13,46,25,p.hold);g.restore()}
+ // front arm
+ cap(shx,shy+5,ex,ey,8,6,sk);cap(ex,ey,hx,hy,6,4.5,sk);g.fillStyle=sk;g.beginPath();g.arc(hx,hy,5.8,0,TAU);g.fill();
+ if(p.phone>.5){g.save();g.translate(hx+3,hy-7);g.rotate(.35);g.fillStyle='#1b2033';rr(g,-4,-11,8,20,2.5);g.fill();g.fillStyle='#9fe0ff';rr(g,-5,-9,3,16,1.5);g.fill();g.restore()}
+ if(p.band){const a=lerp(ex,hx,.78),b=lerp(ey,hy,.78);cap(lerp(ex,hx,.7),lerp(ey,hy,.7),a+(hx-ex)*.06,b+(hy-ey)*.06,6.4,6,p.band.c)}
+ cap(shx,shy+5,lerp(shx,ex,.52),lerp(shy+5,ey,.52),9.8,8.8,lt(p.top,.08));
+ g.restore()}
 
-/* ---------- background (static) ---------- */
-(function bg(){
- const g=gBG;
- el('rect',{x:-400,y:-300,width:W+800,height:H+600,fill:'#efe5d6'},g);
- el('rect',{x:-400,y:0,width:W+800,height:26,fill:'#ded1bd'},g);
- for(let x=60;x<W;x+=240){el('rect',{x:x-26,y:22,width:52,height:10,rx:4,fill:'#cbbda8'},g);el('path',{d:`M ${x-38} 32 h 76 l -14 16 h -48 z`,fill:'#fff6d8',opacity:.9},g)}
- el('rect',{x:-400,y:300,width:W+800,height:62,fill:'#e3d4bf'},g);
- el('line',{x1:-400,y1:300,x2:W+400,y2:300,stroke:'#cbb9a1','stroke-width':3},g);
- el('rect',{x:-400,y:362,width:W+800,height:H,fill:'#c99f6e'},g);
- for(let i=0;i<9;i++)el('line',{x1:-400,y1:384+i*30,x2:W+400,y2:384+i*30,stroke:'#b88c5c','stroke-width':2},g);
- for(let i=0;i<40;i++){const y=384+(i%8)*30;el('line',{x1:(i*173)%1600-200,y1:y-30,x2:(i*173)%1600-200,y2:y,stroke:'#b88c5c','stroke-width':1.5},g)}
- el('rect',{x:-400,y:358,width:W+800,height:8,fill:'#a5774a'},g);
- // rule poster
- const p=el('g',{transform:'translate(220 64)'},g);
- el('rect',{width:180,height:112,rx:8,fill:'#fff',stroke:INK,'stroke-width':3},p);el('rect',{width:180,height:36,rx:8,fill:RED},p);el('rect',{y:26,width:180,height:10,fill:RED},p);
- el('text',{x:90,y:25,'text-anchor':'middle','font-size':21,'font-weight':900,fill:'#fff'},p).textContent='MAX 10 MIN';
- el('text',{x:90,y:66,'text-anchor':'middle','font-size':16,'font-weight':700,fill:INK},p).textContent='only when others';
- el('text',{x:90,y:88,'text-anchor':'middle','font-size':16,'font-weight':700,fill:INK},p).textContent='are in the queue';
- // entrance door
- const d=el('g',{transform:'translate(28 196)'},g);
- el('rect',{width:96,height:166,fill:'#8a5200',stroke:INK,'stroke-width':3},d);el('rect',{x:10,y:12,width:76,height:66,fill:'#cfe3ef',stroke:INK,'stroke-width':2},d);
- el('circle',{cx:80,cy:96,r:5,fill:'#ffe27a',stroke:INK,'stroke-width':1.5},d);
- el('rect',{x:20,y:-30,width:56,height:22,rx:4,fill:GREEN},d);el('text',{x:48,y:-14,'text-anchor':'middle','font-size':13,'font-weight':900,fill:'#fff'},d).textContent='IN';
- // mirror
- const m=el('g',{transform:'translate(612 74)'},g);
- el('rect',{width:260,height:170,rx:8,fill:'#d4e5ee',stroke:'#9aa0a8','stroke-width':6},m);
- for(const [a,b] of[[30,150],[70,150],[190,90]])el('line',{x1:a,y1:160,x2:a+90,y2:b-140,stroke:'#fff','stroke-width':10,opacity:.7},m);
- // dumbbell rack
- const r=el('g',{transform:'translate(474 236)'},g);
- el('rect',{x:0,y:0,width:110,height:8,rx:3,fill:'#6b6f78'},r);el('rect',{x:0,y:40,width:110,height:8,rx:3,fill:'#6b6f78'},r);el('rect',{x:4,y:0,width:7,height:126,fill:'#6b6f78'},r);el('rect',{x:99,y:0,width:7,height:126,fill:'#6b6f78'},r);
- [[14,-8],[44,-8],[74,-8],[18,32],[56,32]].forEach(([x,y])=>{el('rect',{x,y,width:24,height:10,rx:3,fill:'#2b2d33'},r);el('rect',{x:x-3,y:y-3,width:6,height:16,rx:2,fill:'#3a3d45'},r);el('rect',{x:x+21,y:y-3,width:6,height:16,rx:2,fill:'#3a3d45'},r)});
- // clock
- const c=el('g',{transform:'translate(540 120)'},gBG2);
- el('circle',{r:34,fill:'#fff',stroke:INK,'stroke-width':4},c);for(let i=0;i<12;i++)el('line',{x1:0,y1:-27,x2:0,y2:-22,stroke:INK,'stroke-width':i%3?2:4,transform:`rotate(${i*30})`},c);
- bg.hh=el('line',{x1:0,y1:0,x2:0,y2:-15,stroke:INK,'stroke-width':5,'stroke-linecap':'round'},c);
- bg.mh=el('line',{x1:0,y1:0,x2:0,y2:-24,stroke:RED,'stroke-width':3,'stroke-linecap':'round'},c);el('circle',{r:3,fill:INK},c);
- window.__clock=bg;
- // towel rack
- const t=el('g',{transform:'translate(930 238)'},g);
- el('rect',{x:0,y:0,width:90,height:8,rx:4,fill:'#9aa0a8',stroke:INK,'stroke-width':1.5},t);
- el('rect',{x:10,y:-30,width:70,height:20,rx:4,fill:'#fff',stroke:INK,'stroke-width':1.5},t);el('text',{x:45,y:-16,'text-anchor':'middle','font-size':11,'font-weight':900,fill:INK},t).textContent='ONLY TOWEL';
- // store room door
- const s=el('g',{transform:'translate(1168 186)'},gBG2);
- el('rect',{x:-6,y:-6,width:104,height:182,fill:'#6b4a2a'},s);el('rect',{width:92,height:176,fill:'#1d1a17'},s);
- el('rect',{x:-4,y:-48,width:100,height:30,rx:5,fill:'#8a5200',stroke:INK,'stroke-width':2},s);
- el('text',{x:46,y:-28,'text-anchor':'middle','font-size':14,'font-weight':900,fill:'#fff'},s).textContent='STORE ROOM';
- bg.door=el('g',{},s);el('rect',{width:92,height:176,fill:'#b8742e',stroke:INK,'stroke-width':3},bg.door);el('rect',{x:14,y:16,width:64,height:60,fill:'#a06424'},bg.door);el('rect',{x:14,y:92,width:64,height:66,fill:'#a06424'},bg.door);el('circle',{cx:78,cy:96,r:5,fill:'#ffe27a',stroke:INK},bg.door);
- // plant
- const pl=el('g',{transform:'translate(1238 372)'},g);
- el('path',{d:'M -18 0 h 36 l -6 40 h -24 z',fill:'#c2560c',stroke:INK,'stroke-width':2},pl);
- for(const a of[-40,-15,10,35])el('path',{d:`M 0 0 q ${a/2} -40 ${a} -70 q ${-a/4} 30 0 70`,fill:'#3f8a4f',stroke:INK,'stroke-width':1.5},pl);
-})();
+/* ================= props ================= */
+function box(x,a,b,w,h,c){x.fillStyle=c;rr(x,a,b,w,h,2.5);x.fill();x.fillStyle=lt(c,.22);rr(x,a-1.5,b-2,w+3,h*.34,2.5);x.fill();x.fillStyle='rgba(255,255,255,.85)';x.fillRect(a+w*.36,b+h*.5,w*.28,h*.26)}
+function shoeSide(x,a,b,c,s=1){x.save();x.translate(a,b);x.scale(s,s);x.fillStyle=c;x.beginPath();x.moveTo(-15,-14);x.quadraticCurveTo(-18,-4,-17,-2);x.lineTo(19,-2);x.quadraticCurveTo(21,-9,11,-11);x.quadraticCurveTo(4,-13,1,-19);x.quadraticCurveTo(-5,-15,-8,-18);x.quadraticCurveTo(-13,-20,-15,-14);x.fill();x.fillStyle='#fff';rr(x,-18,-4,39,5.5,2.6);x.fill();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(0,-13);x.lineTo(4,-9.5);x.moveTo(-4.5,-11);x.lineTo(-.5,-7);x.stroke();x.restore()}
+const TXT=(x,s,a,b,z,c,w=800,al='center')=>{x.font=`${w} ${z}px 'Schibsted Grotesk',system-ui,sans-serif`;x.textAlign=al;x.textBaseline='middle';x.fillStyle=c;x.fillText(s,a,b)};
 
-/* draw the still background once into a picture (much cheaper for phones to repaint than ~150 shapes) */
-(function bake(){try{const k=2,x0=-100,y0=-80,w=1480,h=760;
- const src=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="${x0} ${y0} ${w} ${h}" font-family="Schibsted Grotesk, Helvetica, Arial, sans-serif">${gBG.innerHTML}</svg>`;
- const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(img,0,0);const url=c.toDataURL('image/png');
-  const bi=document.getElementById('bgimg');bi.onload=()=>{bi.style.display='block';gBG.style.display='none';window.__bgReady=true};bi.src=url}catch(e){}};
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)}catch(e){}})();
+/* ================= the room, painted once per layout ================= */
+const BGS={};let bgS=1.7;
+function paint(kind){const c=document.createElement('canvas');c.width=(W-XL)*bgS;c.height=H*bgS;const x=c.getContext('2d');x.scale(bgS,bgS);x.translate(-XL,0);const A=kind==='A',WW=W-XL;
+ x.fillStyle=grad(x,0,0,0,FL,[0,'#dfe7ea'],[.6,'#eef0ec'],[1,'#e7e6df']);x.fillRect(XL,0,WW,FL);
+ const wins=A?[-220,40,300,560]:[-220,40,300,560,820,1080];
+ for(const wx of wins){x.save();rr(x,wx,70,230,250,10);x.clip();x.fillStyle=grad(x,0,70,0,320,[0,'#8fc7ea'],[.7,'#d6eef6'],[1,'#eaf6f4']);x.fillRect(wx,70,230,250);
+  x.fillStyle='rgba(255,255,255,.75)';const cx=(wx*7+4000)%110;for(const [a,b,q] of[[wx+40+cx,128,15],[wx+60+cx,121,20],[wx+84+cx,128,15]]){x.beginPath();x.arc(a,b,q,0,TAU);x.fill()}
+  x.fillStyle='#b4cfdc';for(let i=0;i<7;i++){const h=50+((i*53+wx+800)%70);x.fillRect(wx+i*36-6,300-h,30,h+30)}
+  for(let i=0;i<6;i++){x.fillStyle=i%2?'#6fae84':'#82bd92';x.beginPath();x.arc(wx+i*46+4,318,34,0,TAU);x.fill()}
+  x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.moveTo(wx+20,320);x.lineTo(wx+130,70);x.lineTo(wx+180,70);x.lineTo(wx+70,320);x.fill();x.restore();
+  x.strokeStyle='#fff';x.lineWidth=9;rr(x,wx,70,230,250,10);x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(wx+115,72);x.lineTo(wx+115,318);x.stroke();x.fillStyle='#fff';rr(x,wx-10,318,250,12,4);x.fill();x.fillStyle='rgba(60,70,90,.1)';x.fillRect(wx-4,330,238,7)}
+ x.fillStyle='#2e5a6b';x.fillRect(XL,430,WW,FL-430);x.fillStyle='rgba(255,255,255,.08)';x.fillRect(XL,430,WW,5);x.fillStyle=grad(x,0,430,0,FL,[0,'rgba(0,0,0,0)'],[1,'rgba(10,20,40,.22)']);x.fillRect(XL,430,WW,FL-430);
+ x.fillStyle='#f4f3ef';x.fillRect(XL,FL-12,WW,12);
+ x.fillStyle=grad(x,0,FL,0,H,[0,'#d2a26c'],[1,'#b9814c']);x.fillRect(XL,FL,WW,H-FL);
+ x.strokeStyle='rgba(120,70,30,.2)';x.lineWidth=1.6;let ys=[FL];for(let i=0,y=FL,q=17;i<9;i++){y+=q;q*=1.24;ys.push(y);x.beginPath();x.moveTo(XL,y);x.lineTo(W,y);x.stroke()}
+ for(let i=0;i<9;i++)for(let k=0;k<11;k++){const a=XL+(k*211+i*97)%WW,q=(a-530)*.0006;x.beginPath();x.moveTo(a+q*(ys[i]-FL),ys[i]);x.lineTo(a+q*(ys[i+1]-FL),ys[i+1]);x.stroke()}
+ x.save();x.beginPath();x.rect(XL,FL,WW,H-FL);x.clip();x.fillStyle='rgba(255,240,200,.22)';for(const wx of wins)for(const o of[0,118]){x.beginPath();x.moveTo(wx+o+20,FL+6);x.lineTo(wx+o+118,FL+6);x.lineTo(wx+o+208,H);x.lineTo(wx+o+96,H);x.fill()}x.restore();
+ x.fillStyle=grad(x,0,FL,0,FL+34,[0,'rgba(60,30,20,.26)'],[1,'rgba(60,30,20,0)']);x.fillRect(XL,FL,WW,34);
+ for(const lx of[-200,160,520,880,1240]){x.fillStyle='#c5cdd1';x.fillRect(lx-2,0,4,22);x.fillStyle='#fff';rr(x,lx-62,20,124,12,6);x.fill();x.fillStyle=grad(x,0,32,0,190,[0,'rgba(255,248,220,.42)'],[1,'rgba(255,248,220,0)']);x.beginPath();x.moveTo(lx-60,32);x.lineTo(lx+60,32);x.lineTo(lx+118,190);x.lineTo(lx-118,190);x.fill()}
+ // entrance (far left)
+ {const d=-378;x.fillStyle='#f4f3ef';rr(x,d-12,288,140,FL-288,[8,8,0,0]);x.fill();x.fillStyle=grad(x,0,300,0,FL,[0,'#bfe0ef'],[1,'#e8f4ee']);x.fillRect(d,300,116,FL-300);x.fillStyle='#82bd92';for(let i=0;i<4;i++){x.beginPath();x.arc(d+14+i*30,FL-2,20,Math.PI,TAU);x.fill()}x.strokeStyle='#2f747d';x.lineWidth=9;x.strokeRect(d+4.5,304.5,107,FL-309);x.beginPath();x.moveTo(d+58,304);x.lineTo(d+58,FL-5);x.stroke();x.fillStyle='#23283d';rr(x,d-2,246,120,34,8);x.fill();TXT(x,'Entrance',d+58,264,20,'#fff')}
+ if(A){
+ x.fillStyle='rgba(30,40,60,.12)';rr(x,834,62,196,124,12);x.fill();x.fillStyle='#fff';rr(x,830,56,196,124,12);x.fill();x.fillStyle='#e4572e';rr(x,830,56,196,46,[12,12,0,0]);x.fill();TXT(x,'10 min each',928,80,24,'#fff');TXT(x,'only when others',928,126,18,'#23283d',600);TXT(x,'are in the queue',928,151,18,'#23283d',600);
+ const dx=946;x.fillStyle='rgba(20,30,50,.22)';rr(x,dx-9,292,142,FL-292,[8,8,0,0]);x.fill();x.fillStyle='#f4f3ef';rr(x,dx-12,288,144,FL-288,[8,8,0,0]);x.fill();
+ // inside the toilet
+ x.fillStyle=grad(x,0,300,0,FL,[0,'#fff3cf'],[1,'#e9dcc0']);x.fillRect(dx,300,120,FL-300);x.strokeStyle='rgba(150,130,90,.25)';x.lineWidth=1;for(let i=1;i<5;i++){x.beginPath();x.moveTo(dx+i*24,300);x.lineTo(dx+i*24,FL);x.stroke()}for(let i=1;i<11;i++){x.beginPath();x.moveTo(dx,300+i*24);x.lineTo(dx+120,300+i*24);x.stroke()}
+ x.fillStyle='#fff';rr(x,dx+66,452,44,46,6);x.fill();rr(x,dx+52,496,58,14,7);x.fill();x.beginPath();x.moveTo(dx+56,508);x.lineTo(dx+104,508);x.lineTo(dx+94,FL-4);x.lineTo(dx+72,FL-4);x.fill();x.strokeStyle='rgba(120,130,150,.4)';x.lineWidth=1.5;rr(x,dx+52,496,58,14,7);x.stroke();rr(x,dx+66,452,44,46,6);x.stroke();
+ x.fillStyle='#23283d';rr(x,dx+2,246,116,34,8);x.fill();TXT(x,'Toilet',dx+60,264,21,'#fff');
+ const sx=1292;x.fillStyle='#f4f3ef';rr(x,sx-12,288,174,FL-288,[8,8,0,0]);x.fill();x.fillStyle=grad(x,0,300,0,FL,[0,'#4b3a34'],[1,'#2c2422']);x.fillRect(sx,300,150,FL-300);
+ const bc=['#d98e4a','#c86f5a','#6f93a8','#cfae62','#8a9f6a'];for(let q=0;q<5;q++){x.fillStyle='#8a6446';x.fillRect(sx+8,352+q*48,134,6);for(let k=0;k<3;k++)if((q*3+k)%7!==4)box(x,sx+12+k*44,327+q*48,39,24,dk(bc[(q*2+k)%5],.12))}
+ x.fillStyle=grad(x,sx,0,sx+150,0,[0,'rgba(0,0,0,.35)'],[.5,'rgba(0,0,0,0)']);x.fillRect(sx,300,150,FL-300);
+ x.fillStyle='#23283d';rr(x,sx+5,246,140,34,8);x.fill();TXT(x,'Store room',sx+75,264,21,'#fff');
+ plant(x,905,FL+16,.85);plant(x,48,FL+20,1.1)}
+ else plant(x,1420,FL+18,1.05);
+ return c}
+function plant(x,a,b,s){x.save();x.translate(a,b);x.scale(s,s);x.fillStyle='rgba(38,28,48,.18)';x.beginPath();x.ellipse(0,2,30,5,0,0,TAU);x.fill();[[-34,-92],[-16,-116],[6,-124],[26,-104],[40,-78]].forEach(([p,q],i)=>{x.fillStyle=i%2?'#3f8b5c':'#5aa873';x.beginPath();x.moveTo(0,-34);x.quadraticCurveTo(p*1.3-10,q*.7,p,q);x.quadraticCurveTo(p*.6+12,q*.62,0,-34);x.fill()});x.fillStyle='#f4f3ef';x.beginPath();x.moveTo(-23,-40);x.lineTo(23,-40);x.lineTo(17,0);x.lineTo(-17,0);x.fill();x.fillStyle='#dcd9d1';x.fillRect(-25,-44,50,9);x.restore()}
 
-/* ---------- sortable props ---------- */
-const sortables=[];
-function sortable(y,g){const o={y,g,vis:true};sortables.push(o);return o}
-function tmBuild(x0,name){
- const g=el('g',{transform:`translate(${x0} 440)`},gA);
- el('ellipse',{cx:130,cy:30,rx:150,ry:9,fill:'#000',opacity:.16},g);
- el('rect',{x:6,y:18,width:22,height:12,rx:3,fill:'#2b2d33'},g);el('rect',{x:206,y:18,width:22,height:12,rx:3,fill:'#2b2d33'},g);
- el('rect',{x:0,y:0,width:262,height:22,rx:9,fill:'#3a3d45',stroke:INK,'stroke-width':3},g);
- const belt=el('line',{x1:12,y1:5,x2:226,y2:5,stroke:'#8f96a3','stroke-width':5,'stroke-dasharray':'16 12'},g);
- el('rect',{x:222,y:-14,width:48,height:36,rx:9,fill:'#4a4e57',stroke:INK,'stroke-width':3},g);
- el('path',{d:'M 250 -8 L 268 -158',stroke:'#5a5f69','stroke-width':12,'stroke-linecap':'round'},g);
- el('path',{d:'M 150 -88 L 262 -104',stroke:'#5a5f69','stroke-width':7,'stroke-linecap':'round'},g);
- el('rect',{x:212,y:-200,width:96,height:50,rx:9,fill:'#1d2b4d',stroke:INK,'stroke-width':3},g);
- el('rect',{x:220,y:-192,width:80,height:34,rx:5,fill:'#0f1a33'},g);
- const disp=el('text',{x:260,y:-166,'text-anchor':'middle','font-size':22,'font-weight':800,fill:'#6ee7a0','font-family':'ui-monospace,Menlo,monospace'},g);
- const lab=el('text',{x:120,y:16,'text-anchor':'middle','font-size':11,'font-weight':900,fill:'#e9eef2','letter-spacing':2},g);lab.textContent=name;
- const glow=el('rect',{x:-14,y:-216,width:336,height:262,rx:20,fill:'none',stroke:'#ffe27a','stroke-width':8,opacity:0},g);
- const tm={x0,g,belt,disp,glow,spd:0,beltOff:0,min:0,col:'#6ee7a0',s:sortable(439,g),runner:null};
- return tm}
-const T1=tmBuild(196,'TREADMILL 1'), T2=tmBuild(560,'TREADMILL 2');
-// mini fridge
-const FR=(()=>{const g=el('g',{transform:'translate(462 360)'},gA);
- el('ellipse',{cx:40,cy:92,rx:44,ry:6,fill:'#000',opacity:.15},g);
- el('rect',{x:0,y:0,width:80,height:92,rx:8,fill:'#e9eef2',stroke:INK,'stroke-width':3},g);
- el('rect',{x:6,y:-22,width:68,height:20,rx:5,fill:BLUE},g);el('text',{x:40,y:-7,'text-anchor':'middle','font-size':12,'font-weight':900,fill:'#fff'},g).textContent='WATER';
- el('rect',{x:7,y:8,width:66,height:76,rx:4,fill:'#cfe1ea'},g);el('line',{x1:7,y1:46,x2:73,y2:46,stroke:INK,'stroke-width':1.5},g);
- const bots=[];for(let r=0;r<2;r++)for(let i=0;i<3;i++){bots.push(el('rect',{x:13+i*20,y:14+r*38,width:13,height:28,rx:3,fill:'#5fb0e8',stroke:INK,'stroke-width':1.5},g))}
- const door=el('g',{},g);el('rect',{x:4,y:4,width:72,height:84,rx:6,fill:'rgba(220,236,245,.55)',stroke:INK,'stroke-width':2},door);el('rect',{x:64,y:30,width:5,height:30,rx:2,fill:INK},door);
- const empty=el('g',{transform:'translate(40 46) rotate(-10)',opacity:0},g);el('rect',{x:-36,y:-13,width:72,height:26,rx:5,fill:RED,stroke:INK,'stroke-width':2},empty);el('text',{y:6,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#fff'},empty).textContent='EMPTY';
- return {g,bots,door,empty,n:6,open:0,s:sortable(452,g)}})();
-// bench
-const BEN=(()=>{const g=el('g',{transform:'translate(916 504)'},gA);
- el('ellipse',{cx:120,cy:36,rx:130,ry:7,fill:'#000',opacity:.15},g);
- el('rect',{x:18,y:12,width:14,height:26,fill:'#9aa0a8'},g);el('rect',{x:208,y:12,width:14,height:26,fill:'#9aa0a8'},g);
- el('rect',{x:0,y:-2,width:240,height:18,rx:9,fill:'#26282e',stroke:INK,'stroke-width':3},g);
- return {g,s:sortable(506,g)}})();
-// lounge sofa (sleeping: in the gym, doing nothing)
-const SOFA=(()=>{const g=el('g',{transform:'translate(1172 560)'},gA);
- el('ellipse',{cx:52,cy:34,rx:60,ry:6,fill:'#000',opacity:.15},g);
- el('rect',{x:0,y:-46,width:104,height:40,rx:12,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);
- el('rect',{x:-8,y:-20,width:120,height:34,rx:10,fill:'#7d5fb3',stroke:INK,'stroke-width':3},g);
- el('rect',{x:-14,y:-30,width:20,height:46,rx:8,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);el('rect',{x:98,y:-30,width:20,height:46,rx:8,fill:'#6b4fa0',stroke:INK,'stroke-width':3},g);
- el('rect',{x:6,y:14,width:8,height:16,fill:'#2b2d33'},g);el('rect',{x:90,y:14,width:8,height:16,fill:'#2b2d33'},g);
- const t=el('text',{x:52,y:-21,'text-anchor':'middle','font-size':12,'font-weight':900,fill:'#fff','letter-spacing':1},g);t.textContent='LOUNGE';
- return {g,s:sortable(520,g)}})();
-// stanchions (queue rope, back row)
-const STA=(()=>{const g=el('g',{},gA);
- el('path',{d:'M 560 424 Q 715 452 870 424',stroke:RED,'stroke-width':6,fill:'none'},g);
- for(const x of[560,870]){el('rect',{x:x-4,y:418,width:8,height:46,fill:'#9aa0a8'},g);el('rect',{x:x-14,y:462,width:28,height:7,rx:3,fill:'#9aa0a8'},g);el('circle',{cx:x,cy:416,r:7,fill:'#c9ced6',stroke:INK,'stroke-width':1.5},g)}
- return {g,s:sortable(470,g)}})();
-// front desk
-const DESK=(()=>{const g=el('g',{transform:'translate(8 470)'},gA);
- el('rect',{x:0,y:0,width:182,height:92,rx:6,fill:YEL,stroke:INK,'stroke-width':3},g);el('rect',{x:-6,y:-10,width:194,height:14,rx:4,fill:'#8a5200',stroke:INK,'stroke-width':2},g);
- el('text',{x:91,y:44,'text-anchor':'middle','font-size':17,'font-weight':900,fill:INK},g).textContent='FRONT DESK';
- el('text',{x:91,y:66,'text-anchor':'middle','font-size':12,'font-weight':600,fill:INK},g).textContent='trainers & wristbands';
- const bell=el('g',{transform:'translate(160 -14)'},g);el('path',{d:'M -12 0 a 12 12 0 0 1 24 0 z',fill:'#e1c25a',stroke:INK,'stroke-width':2},bell);el('rect',{x:-15,y:0,width:30,height:4,fill:INK},bell);el('circle',{cy:-14,r:3,fill:INK},bell);
- return {g,bell,s:sortable(562,g)}})();
 
-/* ---------- people ---------- */
-const people={};
-function P(id,o){const p=Object.assign({id,x:-200,y:450,dir:1,pose:'stand',ph:0,alpha:1,hold:null,tag:false,bub:null,skin:0,hair:'short',hc:'#2b1d14',shirt:'#888',shorts:'#2c3140',num:'',name:'',band:null,vis:false,snd:false,reach:0,drink:0,look:0,sweat:0,sad:0,follow:null,staff:null,steps:0,on:null,spdMul:1},o);
- const g=el('g',{},gA);p.g=g;p.s=sortable(p.y,g);p.s.p=p;
- p.sh=el('ellipse',{cx:0,cy:2,rx:20,ry:5,fill:'#000',opacity:.18},g);
- p.b=el('g',{},g);
- const lc=shade(SK[p.skin],-18);
- p.legB=el('path',{fill:'none',stroke:lc,'stroke-width':10,'stroke-linecap':'round','stroke-linejoin':'round'},p.b);
- p.shoeB=el('path',{stroke:'#2b2d33','stroke-width':9,'stroke-linecap':'round'},p.b);
- p.up=el('g',{},p.b);
- p.armB=el('path',{fill:'none',stroke:lc,'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'},p.up);
- p.legF=el('path',{fill:'none',stroke:SK[p.skin],'stroke-width':10,'stroke-linecap':'round','stroke-linejoin':'round'},p.b);
- p.shoeF=el('path',{stroke:p.staff==='trainer'?'#fff':'#f3f3f3','stroke-width':9,'stroke-linecap':'round'},p.b);
- p.shoeB.setAttribute('stroke','#d9d9d9');
- p.shortsR=el('rect',{x:-16,y:-70,width:32,height:20,rx:6,fill:p.shorts},p.b);
- p.b.appendChild(p.shortsR);p.b.appendChild(p.up);
- p.torso=el('rect',{x:-17,y:-112,width:34,height:48,rx:13,fill:p.shirt,stroke:INK,'stroke-width':3},p.up);
- p.numT=el('text',{x:0,y:-80,'text-anchor':'middle','font-size':p.num.length>3?7:12,'font-weight':900,fill:'#fff'},p.up);p.numT.textContent=p.num;
- p.head=el('g',{},p.up);
- if(p.hair==='pony')p.pony=el('path',{d:'M -10 -134 q -20 4 -22 26 q 9 -6 15 -10 z',fill:p.hc,stroke:INK,'stroke-width':1.5},p.head);
- if(p.hair==='bun')el('circle',{cx:-7,cy:-145,r:8,fill:p.hc,stroke:INK,'stroke-width':1.5},p.head);
- el('circle',{cx:0,cy:-126,r:16,fill:SK[p.skin],stroke:INK,'stroke-width':3},p.head);
- el('path',{d:'M -16 -124 Q -16 -143 0 -143 Q 17 -143 16 -128 Q 6 -136 -16 -124 Z',fill:p.hc},p.head);
- if(p.staff==='trainer'||p.staff==='kit')el('path',{d:'M -16 -134 Q 0 -148 16 -134 L 24 -131 L 16 -128 Q 0 -136 -16 -128 Z',fill:p.staff==='trainer'?GREEN:'#4a4e57',stroke:INK,'stroke-width':1.5},p.head);
- p.band2=el('rect',{x:-16,y:-136,width:32,height:5,rx:2,fill:RED,opacity:0},p.head);
- p.eye1=el('circle',{cx:6,cy:-126,r:2.2,fill:INK},p.head);p.eye2=el('circle',{cx:12,cy:-126,r:2.2,fill:INK},p.head);
- p.mouth=el('path',{d:'M 5 -117 q 4 3 8 0',stroke:INK,'stroke-width':2,fill:'none','stroke-linecap':'round'},p.head);
- p.armF=el('path',{fill:'none',stroke:SK[p.skin],'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'},p.up);
- p.item=el('g',{},p.up);
- p.towel=el('path',{d:'M -12 -114 q 10 -4 22 0 l 3 34 q -12 4 -24 0 z',fill:'#fff',stroke:INK,'stroke-width':2,opacity:0},p.up);
- // labels (UI layer)
- p.ui=el('g',{opacity:0},gUI);
- p.tagG=el('g',{},p.ui);p.tagR=el('rect',{y:10,height:22,rx:11,fill:'#fff',stroke:INK,'stroke-width':2},p.tagG);p.tagT=el('text',{y:26,'text-anchor':'middle','font-size':14,'font-weight':800,fill:INK},p.tagG);
- p.bandG=el('g',{},p.ui);el('rect',{x:-15,y:-8,width:30,height:16,rx:8,fill:YEL,stroke:INK,'stroke-width':1.5},p.bandG);p.bandT=el('text',{y:5,'text-anchor':'middle','font-size':11,'font-weight':900,fill:INK},p.bandG);
- p.bubG=el('g',{opacity:0},p.ui);p.bubR=el('rect',{height:30,rx:15,fill:'#fff',stroke:INK,'stroke-width':2.5},p.bubG);p.bubTail=el('path',{d:'M -6 0 L 0 12 L 6 0 Z',fill:'#fff',stroke:INK,'stroke-width':2.5,'stroke-linejoin':'round'},p.bubG);p.bubCover=el('rect',{x:-7,y:-4,width:14,height:5,fill:'#fff'},p.bubG);p.bubT=el('text',{'text-anchor':'middle','font-size':15,'font-weight':800,fill:INK},p.bubG);
- p.bubA=0;
- people[id]=p;return p}
-function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;const c=v=>Math.max(0,Math.min(255,v));return '#'+((c(r)<<16)|(c(g)<<8)|c(b)).toString(16).padStart(6,'0')}
-const lily=P('lily',{name:'Lily',num:'52',shirt:'#c8406e',hair:'pony',hc:'#c9892e',skin:0,snd:true});
-const sam=P('sam',{name:'Sam',num:'63',shirt:BLUE,skin:3,hc:'#141210',snd:true});
-const ella=P('ella',{name:'Ella',num:'58',shirt:'#1f7f7a',hair:'bun',hc:'#6b3a1e',skin:1,snd:true});
-const max=P('max',{name:'Max',num:'61',shirt:PUR,skin:2,hc:'#2b1d14',snd:true});
-const ben=P('ben',{name:'Ben',num:'66',shirt:'#5b6b2a',skin:1,hc:'#6b3a1e'});
-const zoe=P('zoe',{name:'Zoe',num:'64',shirt:'#c2560c',hair:'pony',hc:'#141210',skin:2,snd:true});
-const grace=P('grace',{name:'Grace',num:'72',shirt:'#2f5f9e',hair:'bun',hc:'#c9892e',skin:0});
-const kit=P('kit',{name:'Kit',num:'STAFF',shirt:'#6b6f78',skin:1,staff:'kit',snd:true});
-const clerk=P('clerk',{name:'Desk',num:'DESK',shirt:'#8a5200',skin:3,staff:'clerk'});
-const TR=[];for(let i=0;i<7;i++)TR.push(P('tr'+i,{name:'Trainer',num:'TRAINER',shirt:GREEN,skin:[1,2,0,3,1,2,0][i],hc:['#141210','#2b1d14','#6b3a1e','#141210','#2b1d14','#6b3a1e','#141210'][i],staff:'trainer',shorts:'#1d2b24'}));
-const MEM=[lily,sam,ella,max,ben,zoe,grace];
-
-/* bottle props */
-const bottles=[];
-function bottleEl(){const g=el('g',{},gFX);el('rect',{x:-6,y:-14,width:12,height:26,rx:3,fill:'#5fb0e8',stroke:INK,'stroke-width':1.5},g);el('rect',{x:-4,y:-19,width:8,height:6,rx:1,fill:BLUE},g);return g}
-const flyB=bottleEl();flyB.style.display='none';
-
-/* ---------- stopwatches & zone labels ---------- */
-function SW(col,label){const g=el('g',{opacity:0},gUI);el('circle',{r:27,fill:'#fff',stroke:col,'stroke-width':5},g);el('rect',{x:-6,y:-38,width:12,height:9,rx:2,fill:col},g);
- const hand=el('line',{x1:0,y1:0,x2:0,y2:-19,stroke:col,'stroke-width':4,'stroke-linecap':'round'},g);el('circle',{r:3.5,fill:col},g);
- const lb=el('rect',{x:-62,y:31,width:124,height:40,rx:9,fill:col},g);const t1=el('text',{y:49,'text-anchor':'middle','font-size':16,'font-weight':900,fill:'#fff','font-family':'ui-monospace,Menlo,monospace'},g);const t2=el('text',{y:64,'text-anchor':'middle','font-size':11,'font-weight':800,fill:'#fff'},g);t2.textContent=label;
- return {g,hand,t1,t:0,on:false,a:0,p:null,dx:0,dy:-190,x:0,y:0}}
-const swR=SW(BLUE,'RESOURCE WAIT'), swS=SW(AMB,'SIGNAL WAIT');
-function Z(x,y,t,c,sub){const g=el('g',{transform:`translate(${x} ${y})`,opacity:0},gUI);const w=t.length*13+40;
- const glow=el('rect',{x:-w/2-8,y:-26,width:w+16,height:52,rx:26,fill:'#ffe27a',opacity:0},g);
- el('rect',{x:-w/2,y:-19,width:w,height:38,rx:19,fill:c,stroke:INK,'stroke-width':2.5},g);const tx=el('text',{y:8,'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#fff','letter-spacing':1},g);tx.textContent=t;
- if(sub){const s=el('text',{y:40,'text-anchor':'middle','font-size':14,'font-weight':800,fill:INK},g);s.textContent=sub}
- return {g,glow,a:0,gl:0}}
-const ZL=Z(1218,584,'SLEEPING','#5a5f69','');
-const ZR=Z(320,500,'RUNNING',GREEN,'has the treadmill'), ZQ=Z(716,500,'RUNNABLE',AMB,'ready, waiting for a turn'), ZS=Z(1000,578,'SUSPENDED',BLUE,'');
-// loop arrows for the circle recap
-const loopG=el('g',{opacity:0},gUI);
-[['M 420 300 C 520 260, 600 270, 640 330','10 min up',540,256],['M 600 420 C 520 470, 420 470, 360 450','your turn',470,500],['M 470 250 C 700 160, 900 200, 1000 380','needs water or the towel',780,186],['M 960 560 C 900 590, 820 560, 800 480','got it: back of the queue',860,594]].forEach(([d,t,x,y])=>{el('path',{d,fill:'none',stroke:INK,'stroke-width':5,'stroke-dasharray':'14 10','stroke-linecap':'round'},loopG);const tt=el('text',{x,y,'text-anchor':'middle','font-size':17,'font-weight':900,fill:INK,stroke:'#efe5d6','stroke-width':6,'paint-order':'stroke'},loopG);tt.textContent=t});
+/* ================= live props ================= */
+const newTM=o=>Object.assign({x:176,y:648,belt:0,v:0,min:0,auto:0,vis:true,clock:true,gl:0,text:null,num:0,c:'#e4572e'},o);
+const T1=newTM({}),T2=newTM({vis:false,c:'#2a8f8f'});
+const beltY=tm=>tm.y-27;
+let RM_={rack:true,bench:1074,sofa:true,desk:false,room:'A',dawn:0};
+const TO={open:0,occ:false},SHOE={sprint:'#e4572e',hill:'#8b5bb5'};
+const RACK={x:556,shoes:[],hi:-1,hiA:0,lab:''};
+const FULL=[SHOE.sprint,'#2f6fd0','#f0b429','#2f9e74','#d8465f',SHOE.hill,'#e07a9a','#3f8f96','#55617d'];
+function treadmill(tm){const x0=tm.x,y=tm.y;g.fillStyle='rgba(38,28,48,.22)';g.beginPath();g.ellipse(x0+150,y+7,186,11,0,0,TAU);g.fill();
+ if(tm.gl>.02){g.globalAlpha=tm.gl*(.55+.45*Math.sin(T*6));g.strokeStyle='#ffc93d';g.lineWidth=8;rr(g,x0-34,y-206,376,232,24);g.stroke();g.globalAlpha=1}
+ g.strokeStyle='#8e96a3';g.lineWidth=8;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x0+282,y-26);g.lineTo(x0+300,y-172);g.moveTo(x0+298,y-128);g.lineTo(x0+206,y-124);g.stroke();
+ g.fillStyle='#2a2e3a';rr(g,x0-14,y-27,300,17,8);g.fill();
+ g.save();rr(g,x0-8,y-27,288,5,2.5);g.clip();g.fillStyle='#444a5a';g.fillRect(x0-14,y-27,300,6);g.fillStyle='#6d7486';for(let i=-1;i<9;i++)g.fillRect(x0-14+((i*40-tm.belt)%360+360)%360,y-27,16,6);g.restore();
+ g.fillStyle=grad(g,0,y-19,0,y-2,[0,'#f7f8fa'],[1,'#c9ced8']);rr(g,x0-6,y-19,286,15,6);g.fill();g.fillStyle=tm.c;rr(g,x0+8,y-13.5,130,3.6,1.8);g.fill();
+ g.fillStyle='#2a2e3a';rr(g,x0+8,y-5,26,8,3);g.fill();rr(g,x0+240,y-5,26,8,3);g.fill();
+ g.fillStyle=grad(g,0,y-52,0,y-4,[0,'#fbfcfd'],[1,'#c4c9d4']);g.beginPath();g.moveTo(x0+228,y-22);g.quadraticCurveTo(x0+242,y-50,x0+276,y-50);g.quadraticCurveTo(x0+310,y-48,x0+306,y-4);g.lineTo(x0+228,y-4);g.fill();
+ for(const p of people)if(p.vis&&p.on===tm)drawPerson(p,T);
+ g.strokeStyle='#c4cad5';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(x0+290,y-34);g.lineTo(x0+310,y-176);g.stroke();
+ g.strokeStyle='#2a2e3a';g.lineWidth=9;g.beginPath();g.moveTo(x0+304,y-130);g.quadraticCurveTo(x0+262,y-136,x0+222,y-126);g.stroke();
+ g.save();g.translate(x0+306,y-190);g.rotate(-.32);g.fillStyle='#23283d';rr(g,-9,-34,20,60,7);g.fill();g.fillStyle='#7fe0b0';rr(g,-11,-27,5,45,2.5);g.fill();g.restore()}
+function turnClock(tm){if(!tm.vis||!tm.clock)return;const x0=tm.x+146,y0=372,up=tm.min>=10,c=up||tm.text?'#ff7a5c':'#7fe0b0';
+ g.fillStyle='rgba(30,40,60,.18)';rr(g,x0-93,y0-34,186,76,14);g.fill();g.fillStyle='#1b2033';rr(g,x0-93,y0-39,186,76,14);g.fill();
+ if(tm.num){g.fillStyle=tm.c;g.beginPath();g.arc(x0-118,y0-2,31,0,TAU);g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();TXT(g,String(tm.num),x0-118,y0,34,'#fff',900)}
+ if(tm.text){TXT(g,tm.text,x0+(tm.num?8:0),y0,22,c,800);return}
+ g.lineWidth=7;g.strokeStyle='#3a4160';g.beginPath();g.arc(x0-56,y0-1,22,0,TAU);g.stroke();g.strokeStyle=c;g.lineCap='round';g.beginPath();g.arc(x0-56,y0-1,22,-Math.PI/2,-Math.PI/2+TAU*cl(tm.min/10,.001,1));g.stroke();
+ const m=Math.floor(tm.min+1e-6),s=Math.floor((tm.min-m)*60+1e-4);TXT(g,`${m}:${String(Math.max(0,s)).padStart(2,'0')}`,x0+28,y0-9,35,c,800);TXT(g,'this turn',x0+28,y0+20,14.5,'#c3c9dc',600)}
+const slotXY=i=>[RACK.x+30+(i%3)*42,632-97+Math.floor(i/3)*44];
+function rack(){const x0=RACK.x,y=632;g.fillStyle='rgba(38,28,48,.2)';g.beginPath();g.ellipse(x0+72,y+3,90,8,0,0,TAU);g.fill();
+ g.fillStyle='#6b4b35';rr(g,x0,y-176,144,176,8);g.fill();g.fillStyle='#543a29';rr(g,x0+8,y-136,128,130,5);g.fill();TXT(g,'Shoes',x0+72,y-155,20,'#fff');
+ for(let i=0;i<9;i++){const [px,sy]=slotXY(i),c=RACK.shoes[i];if(i%3===0){g.fillStyle='#a87950';g.fillRect(x0+8,sy,128,6)}
+  if(RACK.hi===i&&RACK.hiA>.02){g.globalAlpha=RACK.hiA*(.6+.4*Math.sin(T*6));g.fillStyle='#ffc93d';rr(g,px-22,sy-32,44,34,8);g.fill();g.globalAlpha=1}
+  if(c)shoeSide(g,px,sy-1,c,.86);else{g.strokeStyle='rgba(255,255,255,.72)';g.lineWidth=2;g.setLineDash([4,4]);rr(g,px-17,sy-27,35,24,5);g.stroke();g.setLineDash([]);if(i===5)TXT(g,'Hill',px+.5,sy-14.5,14,'#fff',700)}}}
+function toiletBack(){g.save();g.beginPath();g.rect(946,296,120,FL-296+34);g.clip();for(const p of people)if(p.vis&&p.inside)drawPerson(p,T);g.restore()}
+function toiletDoor(){const dx=946,w=120*(1-.84*TO.open),o=TO.open;
+ if(TO.occ&&o<.05){g.fillStyle='#ffe9a8';g.fillRect(dx,FL-11,120,8);const s=Math.sin(T*.7)*4;g.fillStyle='#3d3a3a';rr(g,dx+38+s,FL-11,20,8,2);g.fill();rr(g,dx+66+s,FL-11,20,8,2);g.fill()}
+ g.save();g.translate(dx,300);g.scale(w/120,1);g.fillStyle=grad(g,0,0,120,0,[0,mix('#3f8f96','#1b2033',o*.25)],[1,mix('#2f747d','#1b2033',o*.35)]);g.fillRect(0,0,120,FL-311);
+ g.fillStyle='rgba(255,255,255,.1)';rr(g,14,130,92,100,6);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(60,22,6.5,0,TAU);g.fill();rr(g,51,31,18,21,5);g.fill();rr(g,52.5,46,6.6,20,3);g.fill();rr(g,60.8,46,6.6,20,3);g.fill();
+ const c=TO.occ?'#d83a2c':'#2b8a57';if(TO.occ){const q=.5+.5*Math.sin(T*3);g.fillStyle=`rgba(228,60,46,${.18+.14*q})`;rr(g,4,75,112,38,19);g.fill()}g.fillStyle=c;rr(g,9,79,102,30,15);g.fill();TXT(g,TO.occ?'Occupied':'Free',60,95,18,'#fff');
+ g.fillStyle='#c9a24b';rr(g,94,156,16,7,3.5);g.fill();g.restore()}
+function bench(x0){const y=646;g.fillStyle='rgba(38,28,48,.2)';g.beginPath();g.ellipse(x0+105,y+3,124,7,0,0,TAU);g.fill();g.fillStyle='#555c6c';for(const a of[16,182]){rr(g,x0+a,y-46,10,46,3);g.fill()}g.fillStyle='#e0a765';rr(g,x0,y-58,208,15,6);g.fill();g.fillStyle='#c48a4b';rr(g,x0,y-48,208,5,2.5);g.fill()}
+function sofa(){const x0=1262,y=776;g.fillStyle='rgba(38,28,48,.2)';g.beginPath();g.ellipse(x0+80,y+4,104,8,0,0,TAU);g.fill();g.fillStyle='#4d3f86';for(const a of[4,142]){rr(g,x0+a,y-10,12,12,3);g.fill()}g.fillStyle='#6a59ad';rr(g,x0-4,y-104,168,82,20);g.fill();g.fillStyle='#7d6cc2';rr(g,x0+10,y-96,70,58,14);g.fill();rr(g,x0+82,y-96,70,58,14);g.fill();g.fillStyle='#8f7ed2';rr(g,x0-2,y-50,164,24,11);g.fill();g.fillStyle='#6a59ad';rr(g,x0-8,y-34,176,28,10);g.fill();rr(g,x0-16,y-70,26,64,12);g.fill();rr(g,x0+150,y-70,26,64,12);g.fill()}
+function desk(){const x0=-196,y=700;g.fillStyle='rgba(38,28,48,.2)';g.beginPath();g.ellipse(x0+85,y+4,104,8,0,0,TAU);g.fill();g.fillStyle=grad(g,0,y-92,0,y,[0,'#f0b429'],[1,'#d9971a']);rr(g,x0+4,y-92,162,92,6);g.fill();g.fillStyle='#6b4b35';rr(g,x0-6,y-102,182,14,5);g.fill();TXT(g,'Front desk',x0+85,y-52,20,'#23283d');TXT(g,'trainers',x0+85,y-28,15,'#23283d',600);g.fillStyle='#f7e3a1';g.beginPath();g.arc(x0+148,y-103,11,Math.PI,TAU);g.fill();g.fillStyle='#23283d';rr(g,x0+134,y-104,28,4,2);g.fill()}
+/* labels on the floor */
+const LAB={run:{s:'RUNNING',c:'#23724a',a:0,gl:0},que:{s:'RUNNABLE',c:'#946506',a:0,gl:0},sus:{s:'SUSPENDED',c:'#1d5bb8',a:0,gl:0},sle:{s:'SLEEPING',c:'#5a5f69',a:0,gl:0},sleT:{s:'Max is SLEEPING',c:'#5a5f69',a:0,gl:0}};
+const labXY=k=>({run:[T1.x+140,688],que:RM_.room==='A'?[850,713]:[140,713],sus:[RM_.room==='A'?1080:RM_.bench+90,713],sle:[1342,803],sleT:[1006,602]})[k];
+function pill(x,y,s,c,a,gl){if(a<.02)return;g.globalAlpha=a;g.font="800 19px 'Schibsted Grotesk',sans-serif";const w=g.measureText(s).width+30;if(gl>.02){g.fillStyle=`rgba(255,201,61,${gl*(.5+.4*Math.sin(T*6))})`;rr(g,x-w/2-7,y-25,w+14,48,24);g.fill()}g.fillStyle='rgba(20,25,45,.2)';rr(g,x-w/2,y-14,w,34,17);g.fill();g.fillStyle=c;rr(g,x-w/2,y-18,w,34,17);g.fill();TXT(g,s,x,y,19,'#fff');g.globalAlpha=1}
+function tag(p){if(!p.vis||!p.tag||p.on||p.inside||!p.name)return;const s=p.band?`${p.name} · band ${p.band.n}`:p.num?`${p.name} ${p.num}`:p.name;g.globalAlpha=p.alpha;g.font="700 15px 'Schibsted Grotesk',sans-serif";const w=g.measureText(s).width+18;g.fillStyle=p.band?p.band.c:'rgba(255,255,255,.94)';rr(g,p.x-w/2,p.y+11,w,23,11.5);g.fill();TXT(g,s,p.x,p.y+23,15,p.band?'#fff':'#16181d',700);g.globalAlpha=1}
+let say=[];
+function bubble(b){const a=b.a,p=b.p;if(a<.02||p.vis===false||p.x<cam.x-12||p.x>cam.x+cam.w+12)return;g.globalAlpha=a;g.font="700 18px 'Schibsted Grotesk',sans-serif";const w=g.measureText(b.s).width+28,lo=cam.x+w/2+8,hi=Math.max(lo,cam.x+cam.w-w/2-8);
+ if(p.on){const x=cl(p.x-w/2-36,lo,hi),y=p.y-152;g.fillStyle='rgba(20,25,45,.16)';rr(g,x-w/2,y-17,w,38,19);g.fill();g.fillStyle='#fff';rr(g,x-w/2,y-20,w,38,19);g.fill();g.beginPath();g.moveTo(x+w/2-10,y-9);g.lineTo(x+w/2+11,y-3);g.lineTo(x+w/2-10,y+7);g.fill();TXT(g,b.s,x,y,18,'#16181d',700);g.globalAlpha=1;return}
+ const x=cl(p.x,lo,hi),y=Math.max(cam.y+28,p.y-(p.sit>.5?196:p.bh||230)*(p.scale||1)-6*(1-a));g.fillStyle='rgba(20,25,45,.16)';rr(g,x-w/2,y-17,w,38,19);g.fill();g.fillStyle='#fff';rr(g,x-w/2,y-20,w,38,19);g.fill();const tx=cl(p.x,x-w/2+18,x+w/2-18);g.beginPath();g.moveTo(tx-7,y+16);g.lineTo(tx+2,y+28);g.lineTo(tx+9,y+16);g.fill();TXT(g,b.s,x,y,18,'#16181d',700);g.globalAlpha=1}
+/* small effects */
+let parts=[];const flyers=[];
+function burst(x,y,cols,n,sp,r){if(RM.matches)return;for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-sp*(.35+Math.random()*.6),r:r*(.7+Math.random()*.6),c:cols[i%cols.length],t:0,L:1+Math.random()*.6,q:Math.random()*6})}
 const loop={a:0};
-
-/* particles */
-const parts=[];
-function puff(x,y,c,n=4,sp=60,up=-30,r=4,life=.6){for(let i=0;i<n;i++){const e=el('circle',{r,fill:c},gFX);parts.push({e,x,y,vx:(Math.random()-.5)*sp,vy:up*(.5+Math.random()),g:120,life,t:0})}}
-
-function layoutGuard(){}
-const BGI=document.getElementById('bgimg');
-const WR=document.getElementById('wR'),WS=document.getElementById('wS');
-
-/* ---------- world state ---------- */
-const gst={clock:9*60+10, storeOpen:0};
-let tNow=0, lastT=performance.now(), orderKey='';
-function lerp(a,b,t){return a+(b-a)*t}
-function poseOf(p){
- const s=Math.sin(p.ph),c=Math.cos(p.ph);let A;
- if(p.pose==='run')A={tF:34*s,kF:14+90*Math.max(0,c),tB:-34*s,kB:14+90*Math.max(0,-c),aF:-44*s,eF:100,aB:44*s,eB:100,bob:-6*Math.abs(s),lean:12,hip:-58};
- else if(p.pose==='walk')A={tF:24*s,kF:4+36*Math.max(0,c),tB:-24*s,kB:4+36*Math.max(0,-c),aF:-20*s,eF:18,aB:20*s,eB:18,bob:-3*Math.abs(s),lean:3,hip:-58};
- else if(p.pose==='sit')A={tF:86,kF:86,tB:80,kB:80,aF:30,eF:50,aB:26,eB:50,bob:0,lean:-2,hip:-10};
- else A={tF:3,kF:2,tB:-3,kB:2,aF:6,eF:10,aB:-5,eB:10,bob:0,lean:0,hip:-58};
- if(p.hold==='crate'){A.aF=72;A.eF=22;A.aB=66;A.eB=26}
- if(p.wipe){A.aF=150+Math.sin(tNow*9)*12;A.eF=40}
- if(p.reach){A.aF=lerp(A.aF,82,p.reach);A.eF=lerp(A.eF,-6,p.reach)}
- if(p.drink){A.aF=lerp(A.aF,148,p.drink);A.eF=lerp(A.eF,52,p.drink)}
- if(p.phone){A.aF=150;A.eF=60}
- return A}
-const r=d=>d*Math.PI/180;
-function limb(x,y,l1,l2,a,b){const kx=x+l1*Math.sin(r(a)),ky=y+l1*Math.cos(r(a)),fx=kx+l2*Math.sin(r(a-b)),fy=ky+l2*Math.cos(r(a-b));return [kx,ky,fx,fy]}
-function arm(x,y,a,e){const ex=x+23*Math.sin(r(a)),ey=y+23*Math.cos(r(a)),hx=ex+21*Math.sin(r(a+e)),hy=ey+21*Math.cos(r(a+e));return [ex,ey,hx,hy]}
-function drawP(p){
- if(!p.vis){if(p._k!=='h'){p._k='h';p.g.style.display='none';p.ui.setAttribute('opacity',0)}return}
- const key=[p.x.toFixed(1),p.y.toFixed(1),p.pose,p.ph.toFixed(2),p.dir,p.alpha.toFixed(2),p.hold,p.reach,p.drink.toFixed(2),p.look,p.sad,p.wipe?tNow.toFixed(2):0,p.phone,p.tag,p.band,p.bub,p.bubA.toFixed(2),p.on?1:0].join('|');
- p.bubA=lerp(p.bubA,p.bub?1:0,.25);if(Math.abs(p.bubA-(p.bub?1:0))<.01)p.bubA=p.bub?1:0;
- if(key===p._k)return;p._k=key;
- p.g.style.display='';
- const A=poseOf(p);const hip=A.hip+A.bob;
- p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);p.g.setAttribute('opacity',p.alpha);
- p.b.setAttribute('transform',`scale(${p.dir} 1)`);
- const [k1,k2,f1,f2]=limb(0,hip,29,31,A.tF,A.kF);p.legF.setAttribute('d',`M 2 ${hip} L ${k1} ${k2} L ${f1} ${f2}`);
- let sa=r(A.tF-A.kF);p.shoeF.setAttribute('d',`M ${f1-3*Math.cos(sa)} ${f2+3*Math.sin(sa)} L ${f1+12*Math.cos(sa)} ${f2-12*Math.sin(sa)}`);
- const [b1,b2,g1,g2]=limb(0,hip,29,31,A.tB,A.kB);p.legB.setAttribute('d',`M -2 ${hip} L ${b1} ${b2} L ${g1} ${g2}`);
- sa=r(A.tB-A.kB);p.shoeB.setAttribute('d',`M ${g1-3*Math.cos(sa)} ${g2+3*Math.sin(sa)} L ${g1+12*Math.cos(sa)} ${g2-12*Math.sin(sa)}`);
- p.shortsR.setAttribute('y',hip-12);
- const sh=hip+58;
- p.up.setAttribute('transform',`translate(0 ${sh}) rotate(${A.lean} 0 -58)`);
- const [e1,e2,h1,h2]=arm(3,-104,A.aF,A.eF);p.armF.setAttribute('d',`M 3 -104 L ${e1} ${e2} L ${h1} ${h2}`);
- const [e3,e4,h3,h4]=arm(-3,-104,A.aB,A.eB);p.armB.setAttribute('d',`M -3 -104 L ${e3} ${e4} L ${h3} ${h4}`);
- p.hand=[h1,h2];
- p.numT.setAttribute('transform',`translate(-7 0) scale(${p.dir} 1)`);
- if(p.pony)p.pony.setAttribute('transform',`rotate(${p.pose==='run'?Math.sin(p.ph*2)*16+8:p.pose==='walk'?Math.sin(p.ph*2)*6:0} -10 -134)`);
- p.band2.setAttribute('opacity',p.pose==='run'?1:0);
- p.head.setAttribute('transform',p.drink?`rotate(${-14*p.drink} 0 -126)`:p.sad?'translate(0 3)':'');
- const lk=p.look?-1:1;p.eye1.setAttribute('cx',6*lk);p.eye2.setAttribute('cx',12*lk);
- p.mouth.setAttribute('d',p.sad?`M ${5*lk} -115 q ${4*lk} -3 ${8*lk} 0`:`M ${5*lk} -117 q ${4*lk} 3 ${8*lk} 0`);
- // item in hand
- let it='';
- if(p.hold==='bottle'||p.hold==='empty'){const f=p.hold==='bottle'?'#5fb0e8':'#e6eef3';it=`<g transform="translate(${h1} ${h2}) rotate(${p.drink?-120*p.drink:0})"><rect x="-6" y="-14" width="12" height="26" rx="3" fill="${f}" stroke="${G_INK}" stroke-width="1.5"/><rect x="-4" y="-19" width="8" height="6" rx="1" fill="${G_BLUE}"/></g>`}
- if(p.hold==='crate')it=`<g transform="translate(24 -88)"><rect x="-26" y="-6" width="52" height="34" rx="4" fill="#8a5200" stroke="${G_INK}" stroke-width="2"/>${[0,1,2,3].map(i=>`<rect x="${-20+i*12}" y="-24" width="9" height="22" rx="2" fill="#5fb0e8" stroke="${G_INK}" stroke-width="1"/>`).join('')}</g>`;
- if(p.phone)it=`<rect x="${h1-6}" y="${h2-14}" width="12" height="22" rx="3" fill="#141210"/>`;
- if(p._it!==it){p.item.innerHTML=it;p._it=it}
- p.towel.setAttribute('opacity',p.hold==='towel'?1:0);
- if(p.hold==='towel'&&p.wipe)p.towel.setAttribute('transform',`translate(${h1+4} ${h2+100}) rotate(${Math.sin(tNow*9)*8})`);else p.towel.setAttribute('transform','');
- // ui
- const seated=p.pose==='sit';
- p.ui.setAttribute('opacity',p.alpha);
- p.ui.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
- p.tagG.style.display=p.tag?'':'none';
- if(p.tag){const t=p.name;if(p.tagT.textContent!==t){p.tagT.textContent=t;const w=t.length*9+22;p.tagR.setAttribute('x',-w/2);p.tagR.setAttribute('width',w)}p.tagG.setAttribute('transform',`translate(0 ${seated?26:6})`)}
- p.bandG.style.display=p.band?'':'none';if(p.band){p.bandT.textContent=p.band;p.bandG.setAttribute('transform',`translate(0 ${seated?-112:p.pose==='run'?-166:-162})`)}
- p.bubG.setAttribute('opacity',p.bubA.toFixed(2));
- if(p.bub){if(p.bubT.textContent!==p.bub){p.bubT.textContent=p.bub;const w=Math.max(60,p.bub.length*8.4+28);p.bubR.setAttribute('x',-w/2+(p.bdx||0));p.bubR.setAttribute('width',w);p.bubR.setAttribute('y',-30);p.bubT.setAttribute('x',p.bdx||0);p.bubT.setAttribute('y',-10)}
-  const by=seated?-112:p.pose==='run'?-196:-186;p.bubG.setAttribute('transform',`translate(0 ${by+(p.band?-26:0)})`)}
-}
-const G_INK=INK,G_BLUE=BLUE;
-function stepSound(p,heavy){if(!p.snd)return;sfx(heavy?'thump':'step')}
-function sa(e,k,v){const c=e.__c||(e.__c={});if(c[k]!==v){c[k]=v;e.setAttribute(k,v)}}
-function sd(e,v){if(e.__d!==v){e.__d=v;e.style.display=v}}
-function update(dt){
- tNow+=dt;
- // timers
- if(timers.length){const done=[];for(const w of timers){w.t-=dt;if(w.t<=0)done.push(w)}if(done.length){timers=timers.filter(w=>!done.includes(w));done.forEach(w=>w.res())}}
- if(tweens.length){const fin=[];for(const w of tweens){w.t+=dt;const k=Math.min(1,w.t/w.d);w.o[w.k]=w.f+(w.to-w.f)*w.ease(k);if(w.cb)w.cb(w.o[w.k]);if(k>=1)fin.push(w)}if(fin.length){tweens=tweens.filter(w=>!fin.includes(w));fin.forEach(w=>w.res())}}
- // treadmills
- for(const tm of[T1,T2]){sa(tm.g,'transform',`translate(${tm.x0+(tm.dx||0)} 440)`);tm.beltOff+=tm.spd*dt*260;sa(tm.belt,'stroke-dashoffset',tm.beltOff.toFixed(1));
-  const m=Math.max(0,tm.min),mm=Math.floor(m),ss=Math.floor((m-mm)*60);const txt=tm.text||`${mm}:${String(ss).padStart(2,'0')}`;if(tm.disp.textContent!==txt)tm.disp.textContent=txt;sa(tm.disp,'fill',tm.col);
-  sa(tm.glow,'opacity',(tm.gl||0)*(.55+.45*Math.sin(tNow*6)));sd(tm.g,tm.s.vis?'':'none')}
- // people
- for(const p of Object.values(people)){
-  if(!p.vis)continue;
-  if(p.on){p.x=p.on.x0+(p.on.dx||0)+118;p.y=440;const prev=Math.floor(p.ph/Math.PI);p.ph+=dt*15*p.on.spd*p.spdMul;if(Math.floor(p.ph/Math.PI)!==prev&&p.on.spd>.4){stepSound(p,true);if(Math.random()<.35)puff(p.x-14,p.y-2,'#cbbda8',2,40,-14,3,.4)}}
-  if(p.sweat&&Math.random()<dt*3*p.sweat){puff(p.x+p.dir*16,p.y-150,'#5fb0e8',1,30,-10,3.5,.9)}
-  if(p.follow){const f=p.follow;let tx,ty;if(!f.vis){tx=p.homeX;ty=p.homeY}else if(f.on){tx=f.on.x0-26;ty=462}else if(f.pose==='sit'){tx=f.x+30;ty=f.y-22}else{tx=f.x+(f.dir>0?-40:40);ty=f.y-8}
-   const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d>4){const v=Math.min(d,190*dt);p.x+=dx/d*v;p.y+=dy/d*v;p.pose='walk';p.dir=dx>=0?1:-1;p.ph+=v*.09}else{p.pose='stand';p.dir=(f.vis&&f.x>=p.x)?1:-1}}
- }
- // parts
- for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;sa(q.e,'cx',q.x.toFixed(1));sa(q.e,'cy',q.y.toFixed(1));sa(q.e,'opacity',Math.max(0,1-q.t/q.life).toFixed(2));if(q.t>=q.life){q.e.remove();parts.splice(i,1)}}
- // stopwatches
- for(const s of[swR,swS]){if(s.on){const prev=Math.floor(s.t);s.t+=dt*3;if(Math.floor(s.t)!==prev&&s.a>.5)sfx('tick')}
-  const p=s.p;if(p){s.x=p.x+s.dx;s.y=p.y+(p.pose==='sit'?-178:-226)}
-  sd(s.g,'none');const m=Math.floor(s.t/60),ss=Math.floor(s.t%60);const txt=`${m}:${String(ss).padStart(2,'0')}`;const E=s===swR?WR:WS;sd(E,s.a>.05?'':'none');{const op=s.a.toFixed(2);if(E.__o!==op){E.__o=op;E.style.opacity=op}if(E.__l!==s.on){E.__l=s.on;E.classList.toggle('live',s.on)}};if(E._t!==txt){E._t=txt;E.querySelector('b').textContent=txt}}
- for(const z of[ZR,ZQ,ZS,ZL]){sa(z.g,'opacity',z.a.toFixed(2));sa(z.glow,'opacity',(z.gl*(.5+.5*Math.sin(tNow*6))).toFixed(2))}
- sa(loopG,'opacity',loop.a.toFixed(2));
- // fridge, door, clock
- FR.bots.forEach((b,i)=>sd(b,i<FR.n?'':'none'));sa(FR.door,'transform',`translate(4 0) scale(${(1-.88*FR.open).toFixed(3)} 1) translate(-4 0)`);sa(FR.empty,'opacity',FR.emptyA||0);
- const C=window.__clock;sa(C.door,'transform',`scale(${(1-.9*gst.storeOpen).toFixed(3)} 1)`);
- sa(C.mh,'transform',`rotate(${(gst.clock%60)*6})`);sa(C.hh,'transform',`rotate(${(gst.clock/60)*30})`);
- for(const o of sortables)if(o.p)o.y=o.p.y+(o.p.pose==='sit'?-2:0);
-}
-function camFollow(dt){if(!follow)return;const f=followRect();const k=1-Math.exp(-dt*5);for(const q of['x','y','w','h']){const d=f[q]-cam[q];cam[q]=Math.abs(d)<.5?f[q]:cam[q]+d*k}}
-let lastVB='',lastHole='';
-function render(){
- for(const p of Object.values(people))drawP(p);
- const vis=sortables.filter(o=>o.p?o.p.vis:o.vis);const ord=vis.slice().sort((a,b)=>a.y-b.y);
- const key=ord.map(o=>sortables.indexOf(o)).join(',');if(key!==orderKey){orderKey=key;ord.forEach(o=>gA.appendChild(o.g))}
- for(const o of sortables)if(!o.p)sd(o.g,o.vis?'':'none');
- const sc=stW()/cam.w;const vb=`matrix(${sc.toFixed(4)},0,0,${sc.toFixed(4)},${(-cam.x*sc).toFixed(1)},${(-cam.y*sc).toFixed(1)})`;if(vb!==lastVB){lastVB=vb;sa(gCam,'transform',vb);BGI.style.transform=`translate3d(${((-100-cam.x)*sc).toFixed(1)}px,${((-80-cam.y)*sc).toFixed(1)}px,0) scale(${(sc/2).toFixed(4)})`}
- const on=spot.a>.01;sd(dim,on?'':'none');if(on){const hk=`${spot.x|0},${spot.y|0},${spot.w|0},${spot.h|0},${spot.a.toFixed(2)}`;if(hk!==lastHole){lastHole=hk;const x=spot.x|0,y=spot.y|0,w=spot.w|0,h=spot.h|0,r=Math.min(40,w/4,h/4)|0;sa(dim,'d',`M -600 -600 H 1900 V 1200 H -600 Z M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r} V ${y+h-r} Q ${x+w} ${y+h} ${x+w-r} ${y+h} H ${x+r} Q ${x} ${y+h} ${x} ${y+h-r} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`);sa(dim,'opacity',spot.a.toFixed(3))}}
-}
-const COARSE=matchMedia('(pointer:coarse)').matches;let fpsN=0,fpsT=0,fpsWork=0;const FPS=location.hash==='#fps'?document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;right:6px;bottom:6px;z-index:9;background:#141210;color:#ffe27a;font:700 12px ui-monospace,monospace;padding:3px 7px;border-radius:6px'})):null;
-function frame(now){const t0=performance.now();const dt=Math.min(.1,(now-lastT)/1000);lastT=now;update(dt*TS);camFollow(dt);render();motorLevel();if(FPS){fpsN++;fpsWork+=performance.now()-t0;if(now-fpsT>1000){FPS.textContent=`${Math.round(fpsN*1000/(now-fpsT))} fps · ${(fpsWork/fpsN).toFixed(1)} ms script`;fpsN=0;fpsWork=0;fpsT=now}}requestAnimationFrame(frame)}
-
+function loopArrows(){if(loop.a<.02)return;g.globalAlpha=loop.a;g.lineWidth=6;g.strokeStyle='#23283d';g.fillStyle='#23283d';g.lineCap='round';const L=(x0,y0,cx,cy,x1,y1,s,tx,ty)=>{g.setLineDash([14,12]);g.lineDashOffset=-T*40;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(cx,cy,x1,y1);g.stroke();g.setLineDash([]);const a=Math.atan2(y1-cy,x1-cx);g.beginPath();g.moveTo(x1+Math.cos(a)*16,y1+Math.sin(a)*16);g.lineTo(x1+Math.cos(a+2.4)*15,y1+Math.sin(a+2.4)*15);g.lineTo(x1+Math.cos(a-2.4)*15,y1+Math.sin(a-2.4)*15);g.fill();g.font="800 19px 'Schibsted Grotesk',sans-serif";const w=g.measureText(s).width+22;g.fillStyle='rgba(255,255,255,.94)';rr(g,tx-w/2,ty-16,w,32,16);g.fill();TXT(g,s,tx,ty,19,'#23283d');g.fillStyle='#23283d'};
+ L(480,428,630,352,772,428,'turn is up',628,372);L(760,776,600,816,420,762,'your turn',590,790);L(500,400,800,226,1130,430,'needs something',742,300);L(1080,772,1000,816,930,776,'got it',1005,800);g.globalAlpha=1}
 /* ---------- sound (made in the browser) ---------- */
-let AC=null,master=null,musicG=null,soundOn=true,motor=null,crowd=null,musicTimer=null,unlocked=false;
+let AC=null,master=null,musicG=null,soundOn=true,musicTimer=null,unlocked=false;
 try{soundOn=localStorage.getItem('sch-sound')!=='off'}catch(e){}
 function ac(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.9:0;master.connect(AC.destination);musicG=AC.createGain();musicG.gain.value=.5;musicG.connect(master)}catch(e){AC=null}return AC}
 function unlock(){const a=ac();if(!a)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -530,17 +345,13 @@ let nbuf=null;function noiseBuf(){if(nbuf)return nbuf;const a=AC,b=a.createBuffe
 function noise(d,f=1000,type='lowpass',v=.2,at=0,q=1,f2=null,dest){const a=AC;if(!a||!soundOn)return;const t=a.currentTime+at,s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf();fl.type=type;fl.frequency.setValueAtTime(f,t);fl.Q.value=q;if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,.005,d,v);s.connect(fl);fl.connect(g);g.connect(dest||master);s.start(t);s.stop(t+d+.05)}
 function sfx(n){if(!AC||!soundOn||AC.state!=='running')return;switch(n){
  case 'step':noise(.05,700,'lowpass',.16);tone(110,.05,'sine',.08,0,70);break;
- case 'thump':noise(.06,500,'lowpass',.22);tone(85,.07,'sine',.16,0,50);break;
+ case 'thump':{const v=.75+Math.random()*.5;noise(.06,380+Math.random()*120,'lowpass',.1*v);tone(78+Math.random()*12,.07,'sine',.07*v,0,50);break}
  case 'beep':[0,.22,.44].forEach(t=>tone(1046,.13,'square',.09,t));break;
- case 'whoosh':noise(.4,400,'bandpass',.12,0,1.2,2200);break;
- case 'tick':tone(2200,.015,'square',.03);break;
  case 'pop':tone(520,.09,'sine',.12,0,880);break;
- case 'glug':for(let i=0;i<5;i++){tone(260+Math.random()*90,.07,'sine',.2,i*.11,420+Math.random()*120);noise(.05,900,'bandpass',.06,i*.11,4)}break;
  case 'bonk':tone(180,.35,'square',.08,0,90);tone(120,.4,'triangle',.12,.05,70);break;
- case 'fridge':noise(.08,1800,'highpass',.08);tone(140,.12,'sine',.08);break;
- case 'creak':{if(!AC)break;const a=AC,t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=190;l.frequency.value=13;lg.gain.value=35;l.connect(lg);lg.connect(o.frequency);f.type='bandpass';f.frequency.value=900;f.Q.value=5;env(g,t,.05,.6,.07);o.connect(f);f.connect(g);g.connect(master);o.start(t);l.start(t);o.stop(t+.7);l.stop(t+.7);break}
+ case 'latch':tone(620,.03,'square',.05);tone(380,.05,'square',.05,.05);break;
+ case 'swap':tone(480,.1,'sine',.12,0,760);tone(960,.16,'triangle',.08,.12);break;
  case 'thud':tone(70,.18,'sine',.25,0,40);noise(.1,300,'lowpass',.15);break;
- case 'flick':noise(.09,2500,'highpass',.2,0,.7);noise(.06,4000,'highpass',.12,.08,.7);break;
  case 'bell':[1760,2640,3520].forEach((f,i)=>tone(f,1.1-i*.2,'sine',.12/(i+1)));break;
  case 'whistle':{if(!AC)break;const a=AC,t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain();o.frequency.value=2300;l.frequency.value=28;lg.gain.value=90;l.connect(lg);lg.connect(o.frequency);env(g,t,.02,.55,.07);o.connect(g);g.connect(master);o.start(t);l.start(t);o.stop(t+.65);l.stop(t+.65);break}
  case 'right':[523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.14,i*.08));break;
@@ -548,27 +359,16 @@ function sfx(n){if(!AC||!soundOn||AC.state!=='running')return;switch(n){
  case 'stamp':tone(90,.2,'sine',.3,0,45);noise(.12,600,'lowpass',.25);break;
  case 'clink':tone(2400+Math.random()*600,.12,'sine',.08);tone(3800,.06,'sine',.04);break;
  case 'chime':tone(880,.3,'sine',.1);tone(1320,.4,'sine',.07,.08);break;
- case 'grumble':tone(130,.35,'sawtooth',.04,0,110);noise(.3,400,'bandpass',.08,0,2);break;
+ case 'grumble':tone(130,.35,'sawtooth',.04,0,110);break;
  case 'fanfare':[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.13,i*.12));break;
- case 'slide':noise(.5,300,'bandpass',.12,0,1,900);tone(60,.5,'sine',.1);break;
- case 'motorup':tone(70,.8,'sawtooth',.05,0,150);break;
- case 'motordown':tone(150,.8,'sawtooth',.05,0,60);break;
+ case 'slide':tone(60,.5,'sine',.1);break;
 }}
 function startBeds(){const a=AC;if(!a)return;
- // treadmill motor bed
- const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=48;o2.type='sine';o2.frequency.value=230;f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g);g.connect(master);o.start();o2.start();motor={g,o,o2};
- // crowd murmur
- const s=a.createBufferSource();s.buffer=noiseBuf();s.loop=true;const bf=a.createBiquadFilter();bf.type='bandpass';bf.frequency.value=520;bf.Q.value=.8;const cg=a.createGain();cg.gain.value=0;s.connect(bf);bf.connect(cg);cg.connect(master);s.start();crowd={g:cg};
  startMusic()}
-function seen(tm){if(!tm.s.vis)return 0;const x=tm.x0+(tm.dx||0)+130;if(x<cam.x-60||x>cam.x+cam.w+60)return 0;for(const p of MEMRUN)if(p.vis&&p.on===tm&&p.pose==='run')return tm.spd;return 0}
-const MEMRUN=[lily,sam,ella,max,ben,zoe,grace];
-function motorLevel(){if(!motor||!AC)return;const lv=Math.max(seen(T1),seen(T2));const t=AC.currentTime;motor.g.gain.setTargetAtTime(lv*.05,t,.15);motor.o.frequency.setTargetAtTime(40+lv*30,t,.2);motor.o2.frequency.setTargetAtTime(160+lv*120,t,.2);
- const n=Object.values(people).filter(p=>p.vis&&!p.staff).length;crowd.g.gain.setTargetAtTime(Math.min(.035,n*.0045),t,.5)}
 const BPM=112,SPB=60/BPM/4;let nextNote=0,stepN=0;
 const BASS=[55,0,0,55,0,0,65.4,0,49,0,0,49,0,0,41.2,0];
 function startMusic(){if(musicTimer||!AC)return;nextNote=AC.currentTime+.1;musicTimer=setInterval(()=>{if(!AC||!soundOn)return;while(nextNote<AC.currentTime+.12){const i=stepN%16,t=nextNote-AC.currentTime;
  if(i%4===0){tone(120,.16,'sine',.16,t,42,musicG)}
- if(i%4===2)noise(.035,7000,'highpass',.05,t,1,null,musicG);
  if(BASS[i])tone(BASS[i]*2,.18,'triangle',.07,t,null,musicG);
  if(i===0&&(stepN/16|0)%2===0){[220,261.6,329.6].forEach(f=>tone(f,.9,'sine',.018,t,null,musicG))}
  nextNote+=SPB;stepN++}},30)}
@@ -580,277 +380,311 @@ function showTip(){const t=$('sndtip');t.hidden=false;setTimeout(()=>t.hidden=tr
 $('snd').addEventListener('click',()=>setSound(!soundOn));
 setSound(soundOn,true);
 
-/* ---------- extra props ---------- */
-const rackTowel=el('g',{},gBG2);el('path',{d:'M 948 246 h 54 l -4 52 q -23 6 -46 0 z',fill:'#fff',stroke:INK,'stroke-width':2.5},rackTowel);el('path',{d:'M 950 284 h 50',stroke:RED,'stroke-width':5},rackTowel);
-gst.rackTowel=true;
-const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
-const DOOR=[78,456],KIT=[1124,456];
-const pt=(x,cy=470)=>({x,cy});
-const LNG=[1222,540];
-const Q=i=>[604+i*64,452], B=i=>[958+i*58,504], QF=(i,l)=>[l===2?652+i*60:262+i*60,574];
+/* ================= camera (spring, no overshoot) ================= */
+const VIEW={all:[0,0,1460,821],left:[-400,0,1460,821],two:[-110,0,1460,821],tread:[96,310,460,420],queue:[720,400,310,380],bench:[986,400,300,380],lounge:[1226,600,220,221],rack:[498,420,260,260],store:[1240,232,220,420],toilet:[886,232,240,440],rule:[806,34,244,164]};
+const cam={x:0,y:0,w:W,h:H},cvel={x:0,y:0,w:0},tg={x:0,y:0,w:W},spot={x:0,y:0,w:W,h:H,a:0};
+let view='all',sub=null,spotOn=false;
+const narrow=()=>cv.clientWidth/1460*190<72;
+function look(s,wide,snap){sub=s;if(wide)view=wide;spotOn=false;if(snap)camStep(0,true)}
+function lookAt(v){sub=null;view=v;spotOn=true}
+function aim(){const a=cv.clientWidth/Math.max(1,cv.clientHeight);let [x,y,w,h]=VIEW[view];
+ if(sub!==null&&narrow()){const o=typeof sub==='number'?{x:sub,y:646,dir:0}:sub;h=cl(cv.clientHeight*1.15,400,520);w=h*a;const low=o.y>760,atTM=!!(o.on||o.tm)||(o.dir===0&&o.x>250&&o.x<480&&RM_.room==='A');tg.w=w;tg.x=cl(o.x+(o.dir||0)*24-w/2,XL,W-w);tg.y=cl((low?821:atTM?Math.max(730,Math.min(782,325+h)):784)-h,0,H-h);return}
+ const cx=x+w/2,cy=y+h/2;if(w/h<a)w=h*a;else h=w/a;if(h>H){h=H;w=h*a}if(w>W-XL){w=W-XL;h=w/a}
+ tg.w=w;tg.x=cl(cx-w/2,XL,W-w);tg.y=spotOn||view==='tread'?cl(cy-h/2,0,H-h):cl(H-h,0,H-h)}
+function camStep(dt,snap){if(!cv.clientWidth)return;aim();const w0=4.6,e=Math.exp(-w0*dt);for(const k of['x','y','w']){if(snap){cam[k]=tg[k];cvel[k]=0;continue}const x=cam[k]-tg[k],t=(cvel[k]+w0*x)*dt;cvel[k]=(cvel[k]-w0*t)*e;cam[k]=tg[k]+(x+t)*e}cam.h=cam.w*cv.clientHeight/cv.clientWidth;
+ const k=snap?1:1-Math.exp(-6*dt),v=VIEW[view];spot.x+=(v[0]-spot.x)*k;spot.y+=(v[1]-spot.y)*k;spot.w+=(v[2]-spot.w)*k;spot.h+=(v[3]-spot.h)*k;spot.a+=((spotOn?.42:0)-spot.a)*k}
 
-/* ---------- helpers ---------- */
-function reset(){
- cancelAll();tapW=null;cap(null);tourMode(false);TS=1;stage.classList.remove('slow','shake');$('stamp').className='';$('card').className='';hideOver();
- for(const p of Object.values(people))Object.assign(p,{vis:false,on:null,pose:'stand',hold:null,tag:false,bub:null,band:null,follow:null,reach:0,drink:0,look:0,sweat:0,sad:0,wipe:0,phone:0,alpha:1,bdx:0,spdMul:1,dir:-1});
- for(const tm of[T1,T2])Object.assign(tm,{spd:0,min:0,col:'#6ee7a0',gl:0,text:null,dx:0});T1.s.vis=true;T2.s.vis=false;
- Object.assign(FR,{n:6,open:0,emptyA:0});gst.storeOpen=0;gst.clock=9*60+10;gst.rackTowel=true;
- DESK.s.vis=false;STA.s.vis=true;BEN.s.vis=true;
- for(const s of[swR,swS])Object.assign(s,{on:false,a:0,t:0,p:null,dx:0});swS.dx=0;
- for(const z of[ZR,ZQ,ZS,ZL])Object.assign(z,{a:0,gl:0});loop.a=0;
- for(const q of parts)q.e.remove();parts.length=0;flyB.style.display='none';
- put(kit,...KIT,{dir:-1});
-}
-function put(p,x,y,o={}){Object.assign(p,{vis:true,x,y,on:null,pose:'stand'},o);return p}
-function lounge(p,o={}){return put(p,...LNG,Object.assign({pose:'sit',dir:-1},o))}
-function sitAt(p,i,o={}){const [x,y]=B(i);return put(p,x,y,Object.assign({pose:'sit',dir:-1},o))}
-function inQ(p,i,o={}){const [x,y]=Q(i);return put(p,x,y,Object.assign({dir:-1},o))}
-function onTM(p,tm,min=0,o={}){put(p,tm.x0+118,440,Object.assign({dir:1,pose:'run',on:tm},o));tm.spd=1;tm.min=min;return p}
-function coach(t,p){t.vis=true;t.follow=p;t.homeX=t.homeX??140;t.homeY=t.homeY??470;if(p.on){t.x=p.on.x0-26;t.y=462}else if(p.pose==='sit'){t.x=p.x+30;t.y=p.y-22}else{t.x=p.x+40;t.y=p.y-8}}
-async function walkTo(p,x,y,{spd=160,face=null}={}){p.on=null;const x0=p.x,y0=p.y,dx=x-x0,dy=y-y0,d=Math.hypot(dx,dy);
- if(d>2){p.pose='walk';p.dir=dx>=0?1:-1;const o={k:0};let lx=x0,ly=y0;
-  await tween(o,'k',1,d/spd*1000,lin,k=>{p.x=x0+dx*k;p.y=y0+dy*k;const mv=Math.hypot(p.x-lx,p.y-ly);lx=p.x;ly=p.y;const pr=Math.floor(p.ph/Math.PI);p.ph+=mv*.085;if(Math.floor(p.ph/Math.PI)!==pr)stepSound(p,false)})}
- p.pose='stand';if(face)p.dir=face}
-async function hop(p,x,y,ms=420){const x0=p.x,y0=p.y,o={k:0};p.pose='stand';sfx('step');await tween(o,'k',1,ms,io,k=>{p.x=x0+(x-x0)*k;p.y=y0+(y-y0)*k-Math.sin(k*Math.PI)*20});sfx('thump')}
-async function mount(p,tm){await walkTo(p,tm.x0+(tm.dx||0)-14,452,{face:1});await hop(p,tm.x0+(tm.dx||0)+118,440);p.on=tm;p.pose='run';p.dir=1;tm.min=0;tm.col='#6ee7a0';sfx('motorup');await tween(tm,'spd',1,1000)}
-async function dismount(p,tm,slowMs=900){sfx('motordown');await tween(tm,'spd',.18,slowMs);p.on=null;await hop(p,tm.x0+(tm.dx||0)-16,454);tween(tm,'spd',0,500)}
-async function bub(p,t,ms=0){p.bub=t;sfx('pop');if(ms){await wait(ms);if(p.bub===t)p.bub=null}}
-function box(h,k){sayEl.className='';void sayEl.offsetWidth;sayEl.innerHTML=h;if(k)sayEl.classList.add(k);sayEl.classList.add(k==='bad'?'shake':'pop')}
-function stampIt(t,c){const s=$('stamp');s.className='';void s.offsetWidth;s.textContent=t;s.className='on'+(c?' '+c:'');sfx('stamp');if(!c){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}}
-async function card(t,sub,ms=1600){const c=$('card');c.innerHTML=t+(sub?`<small>${sub}</small>`:'');c.className='on';sfx('whoosh');await wait(ms);c.className=''}
+/* ================= the cast ================= */
+let T=0,TS=1,runId=0;
+const lily=person({name:'Lily',num:'52',top:'#d8465f',bot:'#2a2f4d',hair:'pony',hc:'#c98a3a',skin:0,fem:1,band_:1,long:1}),
+ sam=person({name:'Sam',num:'63',top:'#2f6fd0',bot:'#23283d',hc:'#1d1512',skin:3,shoe:'#f0b429',scale:1.05}),
+ ella=person({name:'Ella',num:'58',top:'#1f8f8a',bot:'#3c3560',hair:'bun',hc:'#5b2f1c',skin:1,shoe:'#e4572e',fem:1,long:1,scale:.97}),
+ max=person({name:'Max',num:'61',top:'#8b5bb5',bot:'#2b2f3d',hc:'#2b1d14',skin:1,shoe:'#2f6fd0',scale:1.06}),
+ ben=person({name:'Ben',num:'66',top:'#f0b429',bot:'#55617d',hair:'curly',hc:'#7a3b20',skin:2,shoe:'#fff'}),
+ zoe=person({name:'Zoe',num:'64',top:'#e4722e',bot:'#2a2f4d',hair:'pony',hc:'#1d1512',skin:2,shoe:'#2f9e74',fem:1,long:1,scale:.98}),
+ grace=person({name:'Grace',num:'72',top:'#e07a9a',bot:'#3c3560',hair:'bun',hc:'#c98a3a',skin:0,shoe:'#2f6fd0',fem:1,long:1,scale:.97}),
+ noah=person({name:'Staff',top:'#55617d',bot:'#23283d',hc:'#3a2418',skin:1,shoe:'#23283d',capc:'#e4572e',long:1}),
+ clerk=person({name:'',top:'#55617d',bot:'#23283d',hc:'#1d1512',skin:3,shoe:'#23283d',capc:'#e4572e',long:1,snd:false});
+const TR=Array.from({length:7},(_,i)=>person({name:'Trainer',top:'#f4f5f7',bot:'#1f3f36',hc:['#1d1512','#2b1d14','#6b3a1e'][i%3],skin:[1,2,0,3,1,2,0][i],shoe:'#1f3f36',capc:'#1f9d63',long:1,snd:false,scale:[1,.97,1.03,.98,1.02,1,.97][i]}));
+const VOX={x:1006,y:650,scale:1,bh:186},TMV={x:1040,y:646,dir:0,tm:1};
+const ALLP=people.slice(),SHOE0=new Map(ALLP.map(p=>[p,p.shoe]));SHOE0.set(lily,'#2f9e74');
+const QA=i=>772+i*78,QB=i=>250-i*78,QC=i=>820-i*78,seat=i=>RM_.bench+[54,124,194][i];
+
+/* ================= time, jobs ================= */
+const jobs=new Set();
+const step=f=>new Promise(r=>jobs.add({f,r,id:runId}));
+const wait=s=>{let t=0;return step(dt=>(t+=dt)>=s)};
+const lin=k=>k;
+function anim(s,f,e=ss){let t=0;return step(dt=>{t+=dt;f(e(cl(t/s,0,1)));return t>=s})}
+const fade=(o,k,to,s=.35)=>{const f=o[k];return anim(s,q=>o[k]=lerp(f,to,q))};
+const tick=(tm,to,s)=>{const f=tm.min;return anim(s,q=>tm.min=lerp(f,to,q),lin)};
+const all=a=>Promise.all(a);
+
+/* ================= moves ================= */
+function reset(){runId++;jobs.clear();TS=1;tapW=null;capShow(null);tourMode(false);stage.classList.remove('slow','shake');$('stamp').className='';$('card').className='';hideOver();
+ for(const p of ALLP)Object.assign(p,{vis:false,on:null,run:0,v:0,sit:0,phone:0,reach:0,mood:null,hold:null,inside:false,follow:null,band:null,tag:false,alpha:1,dir:-1,face:-1,shoe:SHOE0.get(p),seat:66});
+ lily.band=null;Object.assign(T1,newTM({}));Object.assign(T2,newTM({vis:false,c:'#2a8f8f'}));
+ Object.assign(RM_,{rack:true,bench:1074,sofa:true,desk:true,room:'A',dawn:0});TO.open=0;TO.occ=false;RACK.shoes=FULL.slice();RACK.hi=-1;RACK.hiA=0;
+ for(const l of Object.values(LAB))l.a=l.gl=0;say=[];parts=[];flyers.length=0;loop.a=0;swR.reset();swS.reset();put(noah,1404,640)}
+function put(p,x,y,o={}){Object.assign(p,{vis:true,x,y,on:null},o);if(o.dir)p.face=o.dir;return p}
+const inQ=(p,i,o={})=>put(p,QA(i),646,Object.assign({mood:i%2?'wait':'tap'},o));
+const sitAt=(p,i,o={})=>put(p,seat(i),647,Object.assign({sit:1},o));
+function onTM(p,tm,min=0,o={}){put(p,tm.x+128,beltY(tm),Object.assign({dir:1,run:1},o));p.on=tm;tm.v=1;tm.min=min;return p}
+const show_=(...k)=>k.forEach(q=>LAB[q].a=1);
+const glow=async(k,s=2)=>{LAB[k].a=1;await fade(LAB[k],'gl',1,.25);await wait(s);await fade(LAB[k],'gl',0,.25)};
+function walk(p,x,y,{max=205,face=null,direct=false}={}){const x0=p.x,y0=p.y,dx=x-x0,D0=Math.max(Math.abs(dx),Math.abs(y-y0)*1.3,1);p.mood=null;if(Math.abs(dx)>4)p.dir=Math.sign(dx);let d=0;const far=Math.abs(dx)>170&&!direct,lane=p.dir>0?704:676;
+ return step(dt=>{const acc=430;p.v=Math.min(p.v+acc*dt,max,Math.sqrt(2*acc*Math.max(D0-d,0))+7);d=Math.min(D0,d+p.v*dt);const k=d/D0;p.x=x0+dx*k;
+  if(far){const a=ss(d/75),b=ss((D0-d)/75);p.y=lerp(lerp(y0,lane,a),y,1-b)}else p.y=lerp(y0,y,ss(k));p.ph+=p.v*dt/(GAIT.walk.stride*p.scale);if(d>=D0-.5){p.v=0;p.x=x;p.y=y;if(face)p.dir=face;return true}})}
+async function getOn(p,tm){await walk(p,tm.x+150,tm.y+42,{face:1});const x0=p.x,y0=p.y;let done=false;sfx('step');await anim(.46,k=>{p.x=lerp(x0,tm.x+128,k);p.y=lerp(y0,beltY(tm),k)-Math.sin(k*Math.PI)*16;if(k>.45)p.on=tm;if(k>.9&&!done){done=true;sfx('thump')}});tm.min=0;await anim(1.3,k=>{p.run=k;tm.v=k})}
+async function getOff(p,tm,s=1.4){const r0=p.run;if(r0>0)await anim(s,k=>{p.run=lerp(r0,0,k);tm.v=p.run});tm.v=0;p.run=0;p.ph=.25;const x0=p.x,y0=p.y;let done=false;await anim(.46,k=>{p.x=lerp(x0,tm.x+152,k);p.y=lerp(y0,tm.y+42,k)-Math.sin(k*Math.PI)*14;if(k>.55)p.on=null;if(k>.9&&!done){done=true;sfx('thump')}})}
+async function sitDown(p,i){await walk(p,seat(i),652,{face:-1});await anim(.45,k=>{p.sit=k;p.y=lerp(652,647,k)})}
+async function standUp(p){const y=p.y;await anim(.4,k=>{p.sit=1-k;p.y=lerp(y,656,k)})}
+async function door(o){const f=TO.open;if(o)sfx('latch');await anim(.4,k=>TO.open=lerp(f,o,k));if(!o)sfx('thud')}
+async function goIn(p){await walk(p,1006,640);p.inside=false;await door(1);p.dir=1;await walk(p,1010,592,{direct:true,max:120});p.inside=true;await door(0);sfx('latch');TO.occ=true;p.vis=false}
+async function comeOut(p){TO.occ=false;put(p,1010,592,{inside:true,dir:-1});await door(1);p.inside=false;await walk(p,1000,650,{direct:true,max:130});door(0)}
+async function leave(p,x=1540){await walk(p,x,690);p.vis=false}
+async function bub(p,s,ms){hush(p);const b={p,s,a:0};say.push(b);sfx('pop');await anim(.16,k=>b.a=k);if(ms){await wait(ms);await anim(.16,k=>b.a=1-k);say=say.filter(q=>q!==b)}}
+const hush=p=>{say=say.filter(b=>b.p!==p)};
+async function swapShoes(p,i){const [sx,sy]=slotXY(i),c=RACK.shoes[i],f={x:sx,y:sy,c,r:0};flyers.push(f);const x0=sx,y0=sy;await anim(.75,k=>{const tx=p.x,ty=p.y-14;f.x=lerp(x0,tx,k);f.y=lerp(y0,ty,k)-Math.sin(k*Math.PI)*110;f.r=-k*TAU});flyers.splice(flyers.indexOf(f),1);p.shoe=c;sfx('swap');burst(p.x,p.y-16,[c,'#fff','#ffc93d'],10,190,4)}
+function coach(t,p){t.vis=true;t.follow=p;const [x,y]=coachSpot(p);t.x=x;t.y=y;t.v=0}
+function coachSpot(p){if(p.on)return[p.on.x-32,652];if(p===max&&(p.inside||TO.occ&&!p.vis))return[918,652];if(p.sit>.4)return[p.x+36,612];return[p.x+40*(p.dir<0?1:-1),p.y-16]}
 function slow(on){TS=on?.55:1;stage.classList.toggle('slow',on)}
-function confetti(){const cx=cam.x+cam.w/2,cy=cam.y+cam.h*.35;['#c8371e','#1d5bb8','#23724a','#f2b632','#7b3fa0'].forEach(c=>puff(cx,cy,c,6,cam.w*.5,-cam.h*.5,Math.max(4,cam.w/120),1.3))}
-async function tick(tm,to,ms){await tween(tm,'min',to,ms,lin)}
-async function leave(p){await walkTo(p,...DOOR);await tween(p,'alpha',0,300);p.vis=false;p.alpha=1}
-async function flyBottle(p){const x0=FR.g?502:502,y0=392;flyB.style.display='';const o={k:0};sfx('pop');
- await tween(o,'k',1,700,io,k=>{const hx=p.x+(p.hand?p.hand[0]*p.dir:20),hy=p.y-60+(p.hand?p.hand[1]:-70)+58;const cx=(x0+hx)/2,cy=Math.min(y0,hy)-110;const x=(1-k)**2*x0+2*(1-k)*k*cx+k*k*hx,y=(1-k)**2*y0+2*(1-k)*k*cy+k*k*hy;flyB.setAttribute('transform',`translate(${x} ${y}) rotate(${k*360})`)});
- flyB.style.display='none';p.hold='bottle'}
-async function drinkUp(p){await tween(p,'drink',1,350);sfx('glug');puff(p.x+p.dir*20,p.y-150,'#5fb0e8',5,50,-40,3,.6);await wait(900);await tween(p,'drink',0,300)}
-let tapW=null;
-function tap(){return new Promise((res,rej)=>{tapW={res,rej};timers.push({t:Infinity,res:()=>{},rej:e=>{if(tapW)tapW=null;rej(e)},id:run,tap:true})})}
-function tapGo(d){if(!tapW)return;const w=tapW;tapW=null;timers=timers.filter(x=>!x.tap);sfx('pop');w.res(d)}
-let capIdle=null;const WIDE=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');
-function capIn(){return WIDE.matches}
-function placeCap(){const c=$('tcap');if(capIn()){if(c.parentNode!==stage)stage.appendChild(c)}else if(c.parentNode!==$('app'))$('app').appendChild(c)}
-placeCap();WIDE.addEventListener('change',placeCap);
-function cap(t,i,n){const c=$('tcap');clearTimeout(capIdle);c.classList.remove('go');c.classList.remove('busy');if(!t){c.hidden=true;return}c.hidden=false;$('tcapT').innerHTML=t;$('tcapN').textContent=`Stop ${i+1} of ${n}`;$('tcapP').style.visibility=i?'':'hidden';$('tcapX').textContent=i===n-1?'Finish tour ›':'Next stop ›';c.style.animation='none';void c.offsetWidth;c.style.animation='';capIdle=setTimeout(()=>c.classList.add('go'),4000)}
-function capBusy(){const c=$('tcap');if(!c.hidden)c.classList.add('busy')}
+
+/* ================= page bits ================= */
+const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
+const mkSW=(el)=>{el.style.display='none';return {t:0,on:false,a:false,s:'',reset(){this.t=0;this.on=false;this.show(false)},show(v){if(v!==this.a){this.a=v;el.style.display=v?'':'none'}},go(t=0){this.t=t;this.on=true;this.show(true);el.classList.add('live')},stop(){this.on=false;el.classList.remove('live')},up(dt){if(this.on)this.t+=dt*3;if(!this.a)return;const s=`${Math.floor(this.t/60)}:${String(Math.floor(this.t%60)).padStart(2,'0')}`;if(s!==this.s){this.s=s;el.querySelector('b').textContent=s}}}};
+const swR=mkSW($('wR')),swS=mkSW($('wS'));
+function box_(h,k){sayEl.className='';void sayEl.offsetWidth;sayEl.innerHTML=h;sayEl.scrollTop=0;if(k)sayEl.classList.add(k);sayEl.classList.add(k==='bad'?'shake':'pop')}
+function stampIt(t,c){const s=$('stamp');s.className='';void s.offsetWidth;s.textContent=t;s.className='on'+(c?' '+c:'');sfx('stamp');if(!c){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}}
+async function card(t,s=1.5){const c=$('card');c.textContent=t;c.className='on';sfx('chime');await wait(s);c.className=''}
+const confetti=()=>burst(cam.x+cam.w/2,cam.y+cam.h*.42,['#e4572e','#2f6fd0','#2f9e74','#ffc93d','#8b5bb5'],38,cam.h*1.05,cam.w/130);
+let tapW=null,capIdle=null;
+const tap=()=>new Promise(r=>tapW=r);
+function tapGo(d){if(!tapW)return;const w=tapW;tapW=null;sfx('pop');w(d)}
+function capShow(t,i,n){const c=$('tcap');clearTimeout(capIdle);c.classList.remove('go','busy');if(!t){c.hidden=true;return}c.hidden=false;$('tcapT').innerHTML=t;$('tcapN').textContent=`Stop ${i+1} of ${n}`;$('tcapP').style.visibility=i?'':'hidden';$('tcapX').textContent=i===n-1?'Finish tour ›':'Next stop ›';capIdle=setTimeout(()=>c.classList.add('go'),4000)}
+const capBusy=()=>{const c=$('tcap');if(!c.hidden)c.classList.add('busy')};
 function tourMode(on){$('nav').style.display=on?'none':'';sayEl.style.display=on?'none':''}
 $('tcapX').onclick=()=>tapGo(1);$('tcapP').onclick=()=>tapGo(-1);
 function showOver(h){const o=$('over');o.innerHTML=h;o.className='on';o.scrollTop=0}
 function hideOver(){$('over').className=''}
 
-/* ---------- scenes ---------- */
-function gymA(){reset();onTM(lily,T1,6);[sam,ella,ben,zoe,grace].forEach((p,i)=>inQ(p,i))}
-function gymB(){reset();onTM(lily,T1,6);[sam,ella,ben,zoe].forEach((p,i)=>sitAt(p,i,{hold:'empty'}));FR.n=0;FR.emptyA=1;kit.vis=false}
-const CYC=`<div class="cyc"><div class="z" style="background:#23724a">RUNNING<span>on the treadmill</span></div><div class="z" style="background:#a8740a">RUNNABLE<span>in the queue, ready</span></div><div class="z" style="background:#1d5bb8">SUSPENDED<span>on the bench, waiting for something</span></div></div>`;
-const MOVES=`<table><tr><td>Treadmill → queue: turn is up</td><td>SOS_SCHEDULER_YIELD</td></tr><tr><td>Treadmill → bench: water from the store room</td><td>PAGEIOLATCH_SH</td></tr><tr><td>Treadmill → bench: waiting for the towel</td><td>LCK_M_X</td></tr><tr><td>Time on the bench</td><td>resource wait</td></tr><tr><td>Time back in the queue</td><td>signal wait</td></tr></table>`;
-const dots=(n,c)=>`<div class="dots">${Array.from({length:n},()=>`<span class="dot" style="background:${c}"></span>`).join('')||'<i style="font-size:13px">nobody</i>'}</div>`;
-const GYMS=`<h2>Two gyms, one new treadmill</h2><div class="gyms"><div class="gym"><b>Gym A</b><div>Queue</div>${dots(5,'#a8740a')}<div>Bench</div>${dots(0)}</div><div class="gym"><b>Gym B</b><div>Queue</div>${dots(0)}<div>Bench (waiting for water)</div>${dots(4,'#1d5bb8')}</div></div>`;
+/* ================= scenes ================= */
+function twoRoom(){Object.assign(RM_,{rack:false,sofa:false,bench:1240,room:'B',desk:false});noah.vis=false;T1.x=330;T2.x=900}
+function gymA(){reset();twoRoom();onTM(lily,T1,6,{tag:true});[sam,ella,ben,zoe,grace].forEach((p,i)=>put(p,QB(i),646,{dir:1,mood:i%2?'wait':'tap'}));show_('que')}
+function gymB(){reset();RACK.shoes=Array(9).fill(null);noah.vis=false;onTM(lily,T1,6,{tag:true});[sam,ella,ben].forEach((p,i)=>sitAt(p,i,{mood:'sad'}));put(zoe,1034,650,{mood:'tap'});show_('sus')}
+const CYC=`<div class="cyc"><div class="z" style="background:#23724a">RUNNING<span>on the treadmill</span></div><div class="z" style="background:#946506">RUNNABLE<span>in the queue, ready</span></div><div class="z" style="background:#1d5bb8">SUSPENDED<span>on the bench, waiting for something</span></div></div>`;
+const MOVES=`<table><tr><td>Treadmill → queue: the turn is up</td><td>SOS_SCHEDULER_YIELD</td></tr><tr><td>Treadmill → bench: shoes from the store room</td><td>PAGEIOLATCH_SH</td></tr><tr><td>Treadmill → bench: the toilet is locked</td><td>LCK_M_X</td></tr><tr><td>Time on the bench</td><td>resource wait</td></tr><tr><td>Time back in the queue</td><td>signal wait</td></tr></table>`;
+const LIFE=`<h2>The life of a query</h2>${CYC}${MOVES}<p>Round and round, until the workout (the query) is done.</p>`;
+const dots=(n,c)=>`<div class="dots">${Array.from({length:n},()=>`<span class="dot" style="background:${c}"></span>`).join('')||'nobody'}</div>`;
+const GYMS=`<h2>Two gyms, one new treadmill</h2><div class="gyms"><div class="gym"><b>Gym A</b><div>Queue</div>${dots(5,'#c98a10')}<div>Bench</div>${dots(0)}</div><div class="gym"><b>Gym B</b><div>Queue</div>${dots(0)}<div>Bench (waiting for shoes)</div>${dots(4,'#2f6fd0')}</div></div>`;
+const SAM_ELLA=()=>{inQ(sam,0,{tag:true});inQ(ella,1,{tag:true})};
+const ownSetup=min=>{twoRoom();T1.num=1;T2.num=2;T2.vis=true;const a={n:1,c:'#e4572e'},b={n:2,c:'#2a8f8f'};onTM(max,T1,min,{band:a});[sam,ella,zoe].forEach((p,i)=>put(p,236-i*112,646,{dir:1,band:a,tag:true,mood:i%2?'wait':'tap'}));return b};
+const jamSetup=()=>{onTM(lily,T1,5,{tag:true});clerkOn()};
+const clerkOn=()=>put(clerk,-112,664,{dir:-1});
 
 const S=[
 /* 0 tour */
-{ch:0,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(max,T1,4);inQ(sam,0);inQ(ella,1);sitAt(ben,0);lounge(grace,{phone:1})},
+{ch:0,s:330,setup(){onTM(max,T1,4);SAM_ELLA();sitAt(ben,1,{tag:true});put(grace,1352,777,{sit:1,seat:64,phone:1,tag:false});TO.occ=true},
  intro:'<b>Welcome, Gym Coach!</b> This gym shows how SQL Server shares a CPU between queries. Take the tour first.',
  watch:{label:'▶ Take the tour',async go(){
-  const stops=[['tread','This is the <b>treadmill</b>. Only one member can run on it at a time. In SQL Server it’s a <b>CPU</b>: one query at a time runs on it.',ZR],
-   ['queue','The <b>queue</b>: members who are ready to run and are only waiting for their turn on the treadmill. In SQL Server this is the <b>runnable queue</b>.',ZQ],
-   ['bench','The <b>bench</b>: members who can’t run yet, because they’re waiting for something else first (water, the towel). In SQL Server they’re <b>suspended</b>.',ZS],
-   ['lounge','The <b>lounge</b>: members who are still in the gym but not exercising at all, and not waiting for anything either. In SQL Server that’s a <b>sleeping</b> session: connected, but not running a query.',ZL],
-   ['fridge','The <b>mini fridge</b>: water right next to the treadmill, so grabbing a bottle takes no time. In SQL Server this is like <b>memory</b> (the buffer pool): data that’s already there is instant.'],
-   ['store','The <b>store room</b>: more water, but far away, and a staff member has to walk there and back. In SQL Server this is like the <b>disk</b> (or any other slow resource): fetching from it takes time.'],
-   ['towel','The <b>only towel</b>. While someone has it, everyone else who needs it waits. In SQL Server this is like a <b>lock</b> on a row: one query holds it, others that need it wait.'],
-   ['rule','The rule on the wall: each member may run for <b>10 minutes</b> at a time, but only when others are waiting in the queue. If nobody is waiting, they can keep going. (In SQL Server a turn is up to <b>4 milliseconds</b>.)']];
+  const stops=[['tread','This is the <b>treadmill</b>. Only one member can run on it at a time. In SQL Server it’s a <b>CPU</b>: one query at a time runs on it.','run'],
+   ['queue','The <b>queue</b>: members who are ready to run and are only waiting for their turn. In SQL Server this is the <b>runnable queue</b>.','que'],
+   ['bench','The <b>bench</b>: members who can’t run yet, because they’re waiting for something else first, like shoes or the toilet. In SQL Server they’re <b>suspended</b>.','sus'],
+   ['lounge','The <b>sofa</b>: members who are in the gym but not exercising, and not waiting for anything either. In SQL Server that’s a <b>sleeping</b> session: connected, but not running a query.','sle'],
+   ['rack','The <b>shoe rack</b>, right beside the treadmill. Each exercise needs its own pair of shoes, and a pair from the rack takes no time. In SQL Server this is like <b>memory</b> (the buffer pool): data that’s already there is instant.'],
+   ['store','The <b>store room</b> has every pair, but someone has to walk over and fetch it. In SQL Server this is like the <b>disk</b>: getting data from it takes time.'],
+   ['toilet','The <b>toilet</b>. One person at a time. While the door says Occupied, everyone else who needs it has to wait. In SQL Server this is like a <b>lock</b> on a row: one query holds it, the others wait.'],
+   ['rule','The rule on the wall: each turn is <b>10 minutes</b>, but only when others are in the queue. If nobody is waiting, you can keep going. (In SQL Server a turn is up to <b>4 milliseconds</b>.)']];
   tourMode(true);let i=0;
-  while(i<stops.length){const [k,t,z]=stops[i];for(const q of[ZR,ZQ,ZS,ZL]){q.a=0;q.gl=0}capBusy();const r=F[k];await look([r[0],r[1],r[2],r[3]+(capIn()?150:20)],1000,true,true);if(z){z.a=1;z.gl=1}cap(t,i,stops.length);const d=await tap();i=Math.max(0,i+d)}
-  cap(null);tourMode(false);for(const q of[ZR,ZQ,ZS,ZL])q.a=0;await look('all',1000,false)}},
+  while(i<stops.length){const [k,t,z]=stops[i];for(const l of Object.values(LAB))l.a=l.gl=0;capBusy();lookAt(k);await wait(.75);if(z){LAB[z].a=1;LAB[z].gl=1}capShow(t,i,stops.length);i=Math.max(0,i+await tap())}
+  capShow(null);tourMode(false);for(const l of Object.values(LAB))l.a=l.gl=0;look(330,'all');await wait(.7)}},
  after:'That’s the gym. You’re the Gym Coach: let’s follow one member, <b>Lily</b>.',next:'Lily walks in'},
-/* 1 lily in */
-{ch:0,cam:'tq',setup(){},
+/* 1 */
+{ch:0,s:()=>lily,wide:'left',setup(){put(lily,-320,650,{dir:1,tag:true});clerkOn()},
  intro:'Here comes <b>Lily</b> (member 52). The treadmill is free.',
- watch:{label:'▶ Watch Lily',async go(){put(lily,...DOOR,{tag:true,alpha:0,dir:1});await tween(lily,'alpha',1,300);await mount(lily,T1);ZR.a=1;ZR.gl=1;tick(T1,2.2,3200);await wait(3400);ZR.gl=0}},
+ watch:{label:'▶ Watch Lily',async go(){await wait(.2);await getOn(lily,T1);look(lily,'all');tick(T1,2.2,4);await glow('run',2.4)}},
  after:'Lily is on the treadmill, so she’s <b>RUNNING</b>. In SQL Server terms: her query has the CPU.',next:'Others arrive'},
-/* 2 queue */
-{ch:0,cam:'tq',subj:()=>sam,setup(){onTM(lily,T1,2.2,{tag:true});ZR.a=1},
+/* 2 */
+{ch:0,s:()=>sam,start:330,setup(){onTM(lily,T1,2.2,{tag:true});show_('run')},
  intro:'<b>Sam</b> (63) and <b>Ella</b> (58) arrive. The treadmill is taken.',
- watch:{label:'▶ Watch',async go(){tick(T1,4,6000);put(sam,1330,452,{tag:true,dir:-1});const w1=walkTo(sam,...Q(0),{face:-1});await wait(900);put(ella,1330,452,{tag:true,dir:-1});await all([w1,walkTo(ella,...Q(1),{face:-1})]);
-  bub(sam,'I’m next!',1800);await wait(600);ZQ.a=1;ZQ.gl=1;await wait(2200);ZQ.gl=0}},
+ watch:{label:'▶ Watch',async go(){look(sam);tick(T1,4,8);put(sam,1530,690,{tag:true});const w=walk(sam,QA(0),646,{face:-1,max:240});await wait(.8);put(ella,1530,690,{tag:true});const v=walk(ella,QA(1),646,{face:-1,max:240});await w;sam.mood='tap';await v;ella.mood='wait';await bub(sam,'I’m next!',1.4);await glow('que',1.8)}},
  after:'They’re ready to run, but the treadmill is busy, so they wait in the queue: <b>RUNNABLE</b>.',next:'Keep watching'},
-/* 3 time's up */
-{ch:0,cam:'tq',setup(){onTM(lily,T1,8.6,{tag:true});inQ(sam,0,{tag:true});inQ(ella,1,{tag:true});ZR.a=1;ZQ.a=1},
- intro:'Keep your eye on the <b>timer</b> on Lily’s treadmill.',
- watch:{label:'▶ Watch the timer',async go(){await look('tread',800);slow(true);T1.gl=1;await tick(T1,10,2600);T1.col='#ff8a73';sfx('beep');await bub(lily,'Time’s up!',1500);
-  await dismount(lily,T1,1200);T1.gl=0;lily.look=1;await wait(500);lily.look=0;look('tq',900);await walkTo(lily,...Q(2),{face:-1});slow(false);await bub(lily,'Back of the queue',1400)}},
+/* 3 */
+{ch:0,s:()=>lily,setup(){onTM(lily,T1,8.6,{tag:true});SAM_ELLA();show_('run','que')},
+ intro:'Keep your eye on the <b>timer</b> above Lily’s treadmill.',
+ watch:{label:'▶ Watch the timer',async go(){view='tread';slow(true);fade(T1,'gl',1);await tick(T1,10,1.9);sfx('beep');await bub(lily,'Time’s up!',.8);fade(T1,'gl',0);fade(LAB.run,'a',0);await getOff(lily,T1,1);view='all';slow(false);await walk(lily,QA(2),646,{face:-1});await bub(lily,'Back of the queue',1.4)}},
  after:'Nobody pulled Lily off. She stepped off <b>by herself</b> when her time was up and went to the back of the queue. In SQL Server this is called <b>cooperative scheduling</b>.',next:'Who’s next?'},
-/* 4 Q who */
-{ch:0,cam:'tq',subj:()=>pt(470),setup(){T1.min=10;T1.col='#ff8a73';inQ(sam,0,{tag:true});inQ(ella,1,{tag:true});inQ(lily,2,{tag:true});ZQ.a=1},
+/* 4 */
+{ch:0,s:760,setup(){T1.min=10;SAM_ELLA();inQ(lily,2,{tag:true,mood:null});show_('que')},
  intro:'The treadmill is free. <b>Who gets it now?</b>',
  q:[{t:'Sam',sub:'first in the queue',ok:true,why:'Right! First in the queue goes next, and Lily waits her turn. In SQL Server her wait in the queue is called <b>SOS_SCHEDULER_YIELD</b>. A real turn is up to <b>4 ms</b>, not 10 minutes.',
-   async go(){const m=mount(sam,T1);await wait(500);walkTo(ella,...Q(0),{face:-1});await wait(300);walkTo(lily,...Q(1),{face:-1});await m;ZR.a=1;tick(T1,1.5,2500);await wait(2600)}},
+   async go(){look(sam);const m=getOn(sam,T1);await wait(.8);walk(ella,QA(0),646,{face:-1});await wait(.3);walk(lily,QA(1),646,{face:-1});await m;tick(T1,1.4,3);await glow('run',2)}},
   {t:'Lily, again',sub:'she was just on it',stamp:'NOT HER TURN',why:'Lily just had her turn. She’s at the back of the queue now, behind Sam and Ella.',
-   async go(){walkTo(lily,520,470,{face:-1});await wait(500);bub(sam,'Hey, I’m first!');sfx('grumble');await wait(1500);await walkTo(lily,...Q(2),{face:-1})}},
+   async go(){look(lily);await walk(lily,712,690);sfx('grumble');await bub(sam,'Hey, I’m first!',1.6);await walk(lily,QA(2),646,{face:-1})}},
   {t:'Ella',sub:'second in the queue',stamp:'SAM WAS FIRST',why:'Sam is in front of Ella. The queue is first come, first served.',
-   async go(){walkTo(ella,520,470);await wait(500);bub(sam,'I was here first!');sfx('grumble');await wait(1600);await walkTo(ella,...Q(1),{face:-1})}}],
- next:'Lily gets thirsty'},
-/* 5 fridge full */
-{ch:0,cam:'tread',subj:()=>pt(380),setup(){onTM(lily,T1,3,{tag:true});inQ(sam,0);inQ(ella,1);FR.n=1;ZR.a=1},
- intro:'A bit later: Sam and Ella had their turns, and Lily is running again. She’s <b>thirsty</b>.',
- watch:{label:'▶ Watch Lily',async go(){tick(T1,5,7000);lily.sweat=1;await bub(lily,'Water!',1200);FR.open=0;sfx('fridge');await tween(FR,'open',1,350);FR.n=0;await flyBottle(lily);tween(FR,'open',0,400);await drinkUp(lily);lily.hold=null;lily.sweat=0;await bub(lily,'Didn’t even stop!',1800)}},
- after:'She grabbed the water <b>without stopping</b>: it was right next to her. In SQL Server terms: the data was already <b>in memory</b>, so no waiting.',next:'Thirsty again'},
-/* 6 fridge empty */
-{ch:0,cam:'tread',subj:()=>pt(380),setup(){onTM(lily,T1,6,{tag:true});inQ(sam,0);inQ(ella,1);FR.n=0;ZR.a=1},
- intro:'A few minutes later, Lily is thirsty again. That was the last bottle in the fridge…',
- watch:{label:'▶ Watch Lily',async go(){tick(T1,7,6000);lily.sweat=1.6;await bub(lily,'Water!',1100);sfx('fridge');await tween(FR,'open',1,350);await tween(FR,'emptyA',1,250);sfx('bonk');lily.sad=1;await wait(500);tween(FR,'open',0,400);
-  bub(lily,'No water! I can’t keep going…');await tween(T1,'spd',.15,1500);T1.spd=0;lily.on=null;lily.pose='stand';await wait(1200)}},
- after:'There’s no water nearby, and Lily can’t carry on until some comes from the <b>store room</b>.',next:'What should she do?'},
-/* 7 Q where */
-{ch:0,cam:'tb',subj:()=>pt(470),setup(){put(lily,T1.x0+118,440,{dir:1,tag:true,sad:1,bub:'Need water…'});T1.min=7;FR.n=0;FR.emptyA=1;inQ(sam,0,{tag:true});inQ(ella,1,{tag:true});ZR.a=1;ZQ.a=1;ZS.a=1},
- intro:'Lily can’t run until water comes from the far-away store room. <b>Where should she wait?</b>',
+   async go(){await walk(ella,712,690);sfx('grumble');await bub(sam,'I was here first!',1.6);await walk(ella,QA(1),646,{face:-1})}}],
+ next:'Lily needs other shoes'},
+/* 5 */
+{ch:0,s:400,setup(){onTM(lily,T1,3,{tag:true});SAM_ELLA();show_('run')},
+ intro:'A bit later, Lily is running again. Her next exercise is <b>sprints</b>, and for that she needs the orange <b>sprint shoes</b>.',
+ watch:{label:'▶ Watch Lily',async go(){look(470);tick(T1,5,7);await bub(lily,'Sprint shoes, please!',1);RACK.hi=0;await fade(RACK,'hiA',1,.3);await wait(.8);await swapShoes(lily,0);fade(RACK,'hiA',0,.4);await bub(lily,'Didn’t even stop!',1.8)}},
+ after:'The pair was on the rack, right beside her, so she swapped <b>without stopping</b>. In SQL Server terms: the data was already <b>in memory</b>, so there was nothing to wait for.',next:'The next exercise'},
+/* 6 */
+{ch:0,s:400,setup(){lily.shoe=SHOE.sprint;onTM(lily,T1,6,{tag:true});SAM_ELLA();RACK.shoes[5]=null;show_('run')},
+ intro:'Next exercise: a <b>hill run</b>. That needs the purple <b>hill shoes</b>. Look at the rack…',
+ watch:{label:'▶ Watch Lily',async go(){look(500);tick(T1,7,6);await bub(lily,'Hill shoes, please!',1);RACK.hi=5;await fade(RACK,'hiA',1,.3);sfx('bonk');await wait(.9);look(lily);lily.mood='sad';bub(lily,'They’re not here!');fade(LAB.run,'a',0);await anim(1.5,k=>{lily.run=1-k;T1.v=1-k});lily.ph=.25;await wait(1.3);fade(RACK,'hiA',0)}},
+ after:'The hill shoes aren’t on the rack, and Lily can’t carry on without them. They have to come from the <b>store room</b>.',next:'What should she do?'},
+/* 7 */
+{ch:0,s:400,setup(){lily.shoe=SHOE.sprint;onTM(lily,T1,7,{tag:true,run:0,mood:'sad'});T1.v=0;SAM_ELLA();RACK.shoes[5]=null;show_('que','sus');bub(lily,'I need my hill shoes…')},
+ intro:'Lily can’t run until her shoes come from the far-away store room. <b>Where should she wait?</b>',
  q:[{t:'On the bench',sub:'waiting for something',ok:true,why:'Right! She’s waiting for something, not for the treadmill: she’s <b>SUSPENDED</b>. And look: Sam got the treadmill, so it isn’t wasted. In SQL Server, waiting for data from disk is called <b>PAGEIOLATCH_SH</b>.',
-   async go(){lily.bub=null;await hop(lily,T1.x0-16,454);const w=walkTo(lily,...B(0),{face:-1});await wait(300);const m=mount(sam,T1);walkTo(ella,...Q(0),{face:-1});
-    const k=(async()=>{await walkTo(kit,1214,452,{face:1});sfx('creak');await tween(gst,'storeOpen',1,500);await tween(kit,'alpha',0,400);kit.vis=false;kit.alpha=1;await tween(gst,'storeOpen',0,500);sfx('thud')})();
-    look(lily,1);await w;lily.pose='sit';lily.dir=-1;swR.p=lily;swR.t=0;swR.on=true;await tween(swR,'a',1,300);ZS.gl=1;bub(lily,'Waiting for water');await wait(1400);look(pt(380),900);await m;await bub(sam,'My turn!',1400);ZS.gl=0;look(pt(1100),900);await k;await wait(600)}},
+   async go(){hush(lily);look(lily);await getOff(lily,T1);const w=sitDown(lily,0);await wait(.9);const m=getOn(sam,T1);walk(ella,QA(0),646,{face:-1});await w;lily.mood='sad';swR.go();bub(lily,'Waiting for my shoes');await glow('sus',1.5);look(sam);await m;fade(LAB.run,'a',1);await bub(sam,'My turn!',1.2);look(noah);noah.tag=true;await bub(noah,'Hill shoes? On my way!',1.1);await walk(noah,1367,612,{direct:true,max:110});await fade(noah,'alpha',0,.35);noah.vis=false;await wait(.5)}},
   {t:'On the treadmill',sub:'keep her spot',stamp:'TREADMILL WASTED',why:'The treadmill just sits there while Sam and Ella wait. Waiting for something should never hold up the treadmill.',
-   async go(){T1.gl=1;await wait(600);bub(sam,'Come on…');sfx('grumble');await tween(gst,'clock',gst.clock+25,2200,lin);bub(ella,'She’s not even running!');sfx('grumble');await wait(1800)}}],
- next:'The store room'},
-/* 8 water back */
-{ch:0,cam:'right',subj:()=>kit,setup(){sitAt(lily,0,{tag:true,sad:1,bub:'Waiting for water'});swR.p=lily;swR.t=34;swR.on=true;swR.a=1;onTM(sam,T1,2,{tag:true});inQ(ella,0,{tag:true});kit.vis=false;FR.n=0;FR.emptyA=1;ZS.a=1},
- intro:'Lily waits on the bench. Her <b>blue stopwatch</b> counts how long. Meanwhile, a staff member is fetching water from the far-away store room (the “disk”)…',
- watch:{label:'▶ Watch the staff member',async go(){tick(T1,4,9000);await wait(1200);sfx('creak');await tween(gst,'storeOpen',1,500);put(kit,1214,452,{alpha:0,hold:'crate',dir:-1});await tween(kit,'alpha',1,300);tween(gst,'storeOpen',0,600);
-  await walkTo(kit,560,470,{face:-1,spd:170});sfx('fridge');await tween(FR,'open',1,300);for(let i=0;i<6;i++){FR.n=i+1;sfx('clink');await wait(170)}tween(FR,'emptyA',0,250);kit.hold='bottle';await tween(FR,'open',0,300);
-  await walkTo(kit,1000,530,{face:-1,spd:190});kit.hold=null;lily.bub=null;lily.hold='bottle';sfx('pop');swR.on=false;lily.sad=0;await drinkUp(lily);bub(lily,'Got it!',1600);walkTo(kit,...KIT,{face:-1});await wait(1800)}},
- after:'Water at last! Lily’s blue stopwatch stopped: that’s how long she waited for the water.',next:'Where does she go?'},
-/* 9 Q next */
-{ch:0,cam:'tb',subj:()=>pt(810),setup(){sitAt(lily,0,{tag:true,hold:'bottle'});swR.p=lily;swR.t=58;swR.a=1;onTM(sam,T1,4,{tag:true});inQ(ella,0,{tag:true});ZR.a=1;ZQ.a=1;ZS.a=1},
- intro:'Lily has her water. Sam is running and Ella is waiting. <b>Where does Lily go now?</b>',
- q:[{t:'To the back of the queue',sub:'behind Ella',ok:true,why:'Right! Ready means back in the queue. She has two stopwatches now: <b>blue</b> = time on the bench waiting for water (<b>resource wait</b>), <b>amber</b> = time in the queue waiting for the treadmill (<b>signal wait</b>).',
-   async go(){lily.hold=null;swR.p=null;swR.x=lily.x;swR.y=lily.y-178;await walkTo(lily,...Q(1),{face:-1});swS.p=lily;swS.dx=0;swS.t=0;swS.on=true;swR.dx=0;await tween(swS,'a',1,300);
-    swR.p=lily;swR.dx=-64;swS.dx=64;ZQ.gl=1;await wait(3200);ZQ.gl=0}},
-  {t:'Straight onto the treadmill',sub:'she’s ready',stamp:'PUSHED IN!',why:'Having water means she’s <b>ready</b>, not that it’s her turn. Ella was waiting first.',
-   async go(){lily.hold=null;look(lily,1);await walkTo(lily,T1.x0-14,452,{face:1});bub(ella,'Hey! There’s a queue!');sfx('grumble');await wait(700);bub(sam,'I’m running here!');await wait(1800)}}],
- next:'Now the towel'},
-/* 10 towel */
-{ch:0,cam:'tb',setup(){onTM(lily,T1,3,{tag:true});inQ(sam,0,{tag:true});inQ(ella,1,{tag:true});put(max,980,470,{tag:true,hold:'towel',wipe:1,dir:-1});gst.rackTowel=false;ZR.a=1;ZQ.a=1;ZS.a=1},
- intro:'Lily’s turn again, and she’s really sweaty. She needs <b>the only towel</b>, but Max (61) has it.',
- watch:{label:'▶ Watch',async go(){tick(T1,5,5000);lily.sweat=2;await bub(lily,'Towel!',1200);look(max,1);await wait(700);await bub(max,'Still using it…',1500);look(lily,1);
-  await dismount(lily,T1);lily.sweat=0;const w=walkTo(lily,...B(0),{face:-1});await wait(300);const m=mount(sam,T1);walkTo(ella,...Q(0),{face:-1});await w;lily.pose='sit';swR.p=lily;swR.dx=0;swR.t=0;swR.on=true;await tween(swR,'a',1,300);bub(lily,'Waiting for the towel');await m;
-  await wait(2200);max.wipe=0;await walkTo(max,975,452,{face:1});max.hold=null;gst.rackTowel=true;sfx('flick');await bub(max,'All yours!',1000);leave(max);
-  lily.bub=null;swR.on=false;await walkTo(lily,975,456,{face:1});gst.rackTowel=false;lily.hold='towel';sfx('flick');await walkTo(lily,...Q(1),{face:-1});await bub(lily,'Back of the queue',1500)}},
- after:'Same circle: she waited on the bench for the towel (in SQL Server: waiting for a <b>lock</b>, called <b>LCK_M_X</b>). Once she had it, back of the queue.',next:'See the whole circle'},
-/* 11 circle */
-{ch:0,cam:'tb',dim:false,setup(){onTM(lily,T1,0,{tag:true});ZR.a=1;ZQ.a=1;ZS.a=1},
+   async go(){look(500);fade(T1,'gl',1);await wait(.5);sfx('grumble');await bub(sam,'Come on…',1.3);sfx('grumble');await bub(ella,'She’s not even running!',1.7)}}],
+ next:'Inside the store room'},
+/* 8 */
+{ch:0,s:1180,setup(){lily.shoe=SHOE.sprint;sitAt(lily,0,{tag:true,mood:'sad'});swR.go(34);onTM(sam,T1,2,{tag:true});inQ(ella,0,{tag:true});noah.vis=false;RACK.shoes[5]=null;show_('sus')},
+ intro:'Lily waits on the bench. The <b>blue stopwatch</b> counts how long. Meanwhile, a staff member is looking for her shoes in the store room (the “disk”)…',
+ watch:{label:'▶ Watch the staff member',async go(){tick(T1,4,11);await wait(.8);put(noah,1367,612,{alpha:0,hold:'#b48ad8',tag:true});fade(noah,'alpha',1,.35);look(noah);await bub(noah,'Found them!',.8);await walk(noah,726,690,{face:-1});await anim(.35,k=>noah.reach=k);RACK.hi=5;fade(RACK,'hiA',1,.3);noah.hold=null;RACK.shoes[5]=SHOE.hill;sfx('clink');await wait(.35);await anim(.35,k=>noah.reach=1-k);await bub(noah,'Hill shoes are on the rack!',1.2);fade(RACK,'hiA',0);look(lily);swR.stop();lily.mood=null;walk(noah,1404,640,{face:-1});await bub(lily,'They’re here!',1.7)}},
+ after:'The blue stopwatch stopped: that’s how long Lily waited for her shoes. And now that pair is <b>on the rack</b>, so the next member who needs it won’t have to wait at all.',next:'Where does she go?'},
+/* 9 */
+{ch:0,s:940,setup(){sitAt(lily,0,{tag:true});swR.t=64;swR.show(true);onTM(sam,T1,4,{tag:true});inQ(ella,0,{tag:true});show_('run','que','sus')},
+ intro:'Lily’s shoes are here. Sam is running and Ella is waiting. <b>Where does Lily go now?</b>',
+ q:[{t:'To the back of the queue',sub:'behind Ella',ok:true,why:'Right! Ready means back in the queue. She has two stopwatches now: <b>blue</b> = time on the bench waiting for her shoes (<b>resource wait</b>), <b>amber</b> = time in the queue waiting for the treadmill (<b>signal wait</b>).',
+   async go(){look(lily);await standUp(lily);await walk(lily,QA(1),646,{face:-1});swS.go();lily.mood='wait';await glow('que',2.6)}},
+  {t:'Straight onto the treadmill',sub:'she’s ready',stamp:'PUSHED IN!',why:'Having her shoes means she’s <b>ready</b>, not that it’s her turn. Ella was waiting first.',
+   async go(){look(lily);await standUp(lily);await walk(lily,T1.x+330,690);sfx('grumble');await bub(ella,'Hey! There’s a queue!',1.2);await bub(sam,'I’m running here!',1.4)}}],
+ next:'Now the toilet'},
+/* 10 */
+{ch:0,s:()=>lily,setup(){lily.shoe=SHOE.hill;onTM(lily,T1,3,{tag:true});SAM_ELLA();TO.occ=true;show_('run','que','sus')},
+ intro:'Lily’s turn again. Halfway through, she needs the <b>toilet</b>, but someone is already in there.',
+ watch:{label:'▶ Watch',async go(){tick(T1,5,5);await bub(lily,'I need the toilet!',1.1);look(1006);await wait(.8);await bub(VOX,'Someone’s in here!',1.3);look(lily);fade(LAB.run,'a',0);await getOff(lily,T1);const w=sitDown(lily,0);await wait(.9);const m=getOn(sam,T1);walk(ella,QA(0),646,{face:-1});await w;lily.mood='sad';swR.go();bub(lily,'Waiting for the toilet');await m;fade(LAB.run,'a',1);await wait(1);await comeOut(max);max.tag=true;await bub(max,'All yours!',.8);leave(max);hush(lily);swR.stop();lily.mood=null;await standUp(lily);await goIn(lily);await wait(1.1);await comeOut(lily);await walk(lily,QA(1),646,{face:-1});await bub(lily,'Back of the queue',1.4)}},
+ after:'Same circle: she waited on the bench until the toilet was free. In SQL Server that’s waiting for a <b>lock</b>, called <b>LCK_M_X</b>. After that: back of the queue.',next:'See the whole circle'},
+/* 11 */
+{ch:0,s:()=>lily,setup(){onTM(lily,T1,0,{tag:true});show_('run','que','sus')},
  intro:'That’s the whole life of a query. Watch Lily go round it.',
- watch:{label:'▶ Watch the circle',async go(){loop.a=0;await tween(loop,'a',1,500);TS=1.4;ZR.gl=1;await tick(T1,10,1800);T1.col='#ff8a73';sfx('beep');ZR.gl=0;
-  await dismount(lily,T1,500);ZQ.gl=1;await walkTo(lily,...Q(0),{face:-1});await wait(900);ZQ.gl=0;await mount(lily,T1);ZR.gl=1;await wait(1200);sfx('bonk');await bub(lily,'Water?',800);ZR.gl=0;
-  await dismount(lily,T1,500);ZS.gl=1;await walkTo(lily,...B(1),{face:-1});lily.pose='sit';await wait(1400);sfx('pop');await bub(lily,'Got it!',700);ZS.gl=0;ZQ.gl=1;await walkTo(lily,...Q(0),{face:-1});await wait(800);ZQ.gl=0;await mount(lily,T1);ZR.gl=1;TS=1;await wait(1000);
-  showOver(`<h2>The life of a query</h2>${CYC}${MOVES}<p>Round and round, until the workout (the query) is done.</p>`)}},
- after:'Round and round these three places until her workout is done.',next:'Edge case: nobody waiting',
- post(){showOver(`<h2>The life of a query</h2>${CYC}${MOVES}<p>Round and round, until the workout (the query) is done.</p>`)}},
-/* 12 nobody */
-{ch:1,cam:'tq',subj:()=>pt(450),setup(){gst.clock=6*60+58;onTM(lily,T1,10,{tag:true});T1.col='#ff8a73';ZQ.a=1},
- intro:'Early morning. Lily is alone and her 10 minutes are up. Read the rule on the wall. <b>Does she have to get off?</b>',
+ watch:{label:'▶ Watch the circle',async go(){fade(loop,'a',1);TS=1.35;LAB.run.gl=1;await tick(T1,10,2);sfx('beep');LAB.run.gl=0;await getOff(lily,T1,.8);LAB.que.gl=1;await walk(lily,QA(0),646,{face:-1});await wait(.9);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;await wait(.7);sfx('bonk');await bub(lily,'Shoes?',.8);LAB.run.gl=0;await getOff(lily,T1,.8);LAB.sus.gl=1;await sitDown(lily,1);await wait(1);await bub(lily,'Got them!',.8);LAB.sus.gl=0;LAB.que.gl=1;await standUp(lily);await walk(lily,QA(0),646,{face:-1});await wait(.7);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;TS=1;await wait(1.2);showOver(LIFE)}},
+ after:'Round and round these three places until her workout is done.',next:'Edge case: nobody waiting',post(){showOver(LIFE)}},
+/* 12 */
+{ch:1,s:()=>lily,setup(){RM_.dawn=1;onTM(lily,T1,10,{tag:true});show_('que')},
+ intro:'Early morning. Lily is alone, and her 10 minutes are up. The rule only counts when others are in the queue. <b>Does she have to get off?</b>',
  q:[{t:'No',sub:'nobody is waiting',ok:true,why:'Right! The rule only matters when someone is waiting. In SQL Server she still gives up her turn, but with an empty queue she’s straight back on.',
-   async go(){lily.look=1;await bub(lily,'Anyone waiting? No!',1500);lily.look=0;T1.min=0;T1.col='#6ee7a0';sfx('chime');tick(T1,1,2500);await bub(lily,'Carry on!',1500)}},
+   async go(){await bub(lily,'Anyone waiting? No!',1.4);T1.min=0;sfx('chime');tick(T1,1,4);await bub(lily,'Then I’ll carry on!',1.7)}},
   {t:'Yes',sub:'rules are rules',stamp:'EMPTY TREADMILL',why:'She hopped off and back on for nothing. With nobody waiting, the treadmill just sat empty.',
-   async go(){await dismount(lily,T1,600);await wait(900);await bub(lily,'Hmm… nobody?',1400);await mount(lily,T1)}}],
+   async go(){await getOff(lily,T1,.9);await wait(.4);await bub(lily,'Hmm… nobody?',1.3);await getOn(lily,T1)}}],
  next:'Edge case: two treadmills'},
-/* 13 own */
-{ch:2,cam:'tread2',subj:()=>pt(470,500),setup(){T2.s.vis=true;STA.s.vis=false;DESK.s.vis=true;put(clerk,96,468,{dir:1});onTM(max,T1,5,{band:'T1'});[sam,ella,zoe].forEach((p,i)=>{const [x,y]=QF(i,1);put(p,x,y,{dir:-1,band:'T1'})});zoe.tag=true;onTM(grace,T2,9.2,{band:'T2'})},
- intro:'The gym now has <b>two treadmills</b>. At the front desk every member gets a <b>wristband</b> for one treadmill and only queues for that one.',
- watch:{label:'▶ Watch',async go(){tick(T1,6,6000);await tick(T2,10,1800);T2.col='#ff8a73';sfx('beep');await dismount(grace,T2,700);await bub(grace,'Done for today!',1000);leave(grace);await wait(1200);T2.gl=1;zoe.look=0;await bub(zoe,'Treadmill 2 is free…',1800)}},
+/* 13 */
+{ch:2,s:230,wide:'two',setup(){const b=ownSetup(5);onTM(grace,T2,9.2,{band:b,tag:true});show_('que')},
+ intro:'The gym now has <b>two treadmills</b>. At the entrance, every member gets a <b>wristband</b> for one of them, and only queues for that one.',
+ watch:{label:'▶ Watch',async go(){tick(T1,6,9);look(TMV);await tick(T2,10,1.8);sfx('beep');await getOff(grace,T2,.9);await bub(grace,'Done for today!',1);leave(grace);await wait(.6);T2.min=0;fade(T2,'gl',1);await wait(1);look(zoe);await bub(zoe,'Treadmill 2 is free…',1.9)}},
  after:'Treadmill 2 is free, and Zoe is third in line for treadmill 1.',next:'Can Zoe use it?'},
-/* 14 Q own */
-{ch:2,cam:'tread2',subj:()=>pt(470,500),setup(){T2.s.vis=true;STA.s.vis=false;DESK.s.vis=true;put(clerk,96,468,{dir:1});onTM(max,T1,6,{band:'T1'});[sam,ella,zoe].forEach((p,i)=>{const [x,y]=QF(i,1);put(p,x,y,{dir:-1,band:'T1'})});zoe.tag=true;T2.gl=1},
- intro:'Zoe’s band says <b>T1</b>. <b>Can she use treadmill 2?</b>',
- q:[{t:'No',sub:'her band says T1',ok:true,why:'Right. In SQL Server each query is given a <b>scheduler</b> (one CPU) when it starts, and it stays there. So one CPU can be busy while another sits idle. The front desk tries to hand out the shortest queue, so this isn’t common.',
-   async go(){zoe.sad=1;await bub(zoe,'My band says T1. I’ll wait.',2600);tick(T1,8,3000);await wait(1500)}},
+/* 14 */
+{ch:2,s:()=>zoe,wide:'two',setup(){ownSetup(6);T2.gl=1;show_('que')},
+ intro:'Zoe’s wristband is for <b>treadmill 1</b>. <b>Can she use treadmill 2?</b>',
+ q:[{t:'No',sub:'her band says 1',ok:true,why:'Right. In SQL Server each query is given a <b>scheduler</b> (one CPU) when it starts, and it stays there. So one CPU can be busy while another sits idle. SQL Server tries to pick a quiet one at the start, so this isn’t common.',
+   async go(){zoe.mood='sad';await bub(zoe,'My band says 1. I’ll wait.',2.4);tick(T1,8,3);await wait(1)}},
   {t:'Yes',sub:'it’s free',stamp:'WRONG BAND',why:'Not in this gym: each member only queues for the treadmill on their wristband.',
-   async go(){await walkTo(zoe,T2.x0-14,470,{face:1});sfx('whistle');await bub(clerk,'Your band says T1!',1600);await walkTo(zoe,...QF(2,1),{face:-1})}}],
+   async go(){look(zoe);await walk(zoe,T2.x+60,694,{max:300});T2.text='Band 2 only';sfx('whistle');await wait(1.8)}}],
  next:'Edge case: no trainers'},
-/* 15 trainers */
-{ch:3,cam:[0,170,1280,430],dim:false,subj:()=>pt(930),setup(){DESK.s.vis=true;put(clerk,96,468,{dir:1});onTM(lily,T1,2,{tag:true});inQ(sam,0);inQ(ella,1);inQ(ben,2);put(max,820,560,{tag:true,dir:1});
-  [[TR[0],lily],[TR[1],max],[TR[2],sam],[TR[3],ella],[TR[4],ben]].forEach(([t,p])=>coach(t,p))},
- intro:'New gym rule: every member has a <b>trainer</b> with them for the whole visit, even on the bench. The gym has <b>5 trainers</b>.',
- watch:{label:'▶ Watch',async go(){tick(T1,5,12000);look(max,1);await walkTo(max,975,456,{face:1});gst.rackTowel=false;max.hold='towel';sfx('flick');await walkTo(max,...LNG,{face:-1});max.pose='sit';max.phone=1;ZL.a=1;ZL.gl=1;await bub(max,'Just one more video…',1600);
-  await bub(sam,'I need the towel first',1200);walkTo(sam,...B(0),{face:-1}).then(()=>sam.pose='sit');await wait(400);walkTo(ella,...B(1),{face:-1}).then(()=>ella.pose='sit');await wait(400);await walkTo(ben,...B(2),{face:-1});ben.pose='sit';
-  look(pt(160,500),900);put(zoe,...DOOR,{tag:true,dir:1});put(grace,DOOR[0]-30,DOOR[1],{dir:1});await all([walkTo(zoe,70,588,{face:1}),walkTo(grace,150,592,{face:1})]);sfx('bell');await bub(zoe,'A trainer, please?',1400);await bub(clerk,'None free!',1600);
-  look(pt(200,500),900);await wait(900);stampIt('THREADPOOL','blue');await wait(1500)}},
- after:'Max went to the <b>lounge</b>: he’s <b>SLEEPING</b> (not exercising), but he still holds the towel, a lock. All 5 trainers are now busy, and Zoe and Grace can’t even start. In SQL Server trainers are <b>workers</b>, and waiting for a free one is called <b>THREADPOOL</b>.',next:'What helps?'},
-/* 16 Q trainers */
-{ch:3,cam:[0,170,1280,430],dim:false,subj:()=>pt(180,500),setup(){DESK.s.vis=true;put(clerk,96,468,{dir:1});gst.rackTowel=false;onTM(lily,T1,5,{tag:true});sitAt(sam,0);sitAt(ella,1);sitAt(ben,2);lounge(max,{tag:true,hold:'towel',phone:1});ZL.a=1;put(zoe,70,588,{tag:true,dir:1});put(grace,150,592,{dir:1});
-  [[TR[0],lily],[TR[1],max],[TR[2],sam],[TR[3],ella],[TR[4],ben]].forEach(([t,p])=>coach(t,p))},
+/* 15 */
+{ch:3,s:()=>max,start:850,setup(){jamSetup();[sam,ella].forEach((p,i)=>put(p,752+i*104,646,{mood:i%2?'wait':'tap',tag:true}));put(max,1140,690,{tag:true});[lily,max,sam,ella].forEach((p,i)=>coach(TR[i],p))},
+ intro:'New gym rule: every member has a <b>trainer</b> with them for the whole visit (the people in white shirts), even while they wait. The gym has <b>4 trainers</b>.',
+ watch:{label:'▶ Watch',async go(){tick(T1,8,30);look(max);await bub(max,'Done! Quick toilet stop.',1.1);await goIn(max);look(1006);LAB.sleT.a=1;await wait(.5);await bub(VOX,'Just one more video…',1.8);look(1040);await bub(sam,'I need the toilet too',1.1);const a=sitDown(sam,0);await wait(.7);await all([a,sitDown(ella,2)]);LAB.sus.a=1;sam.mood=ella.mood='sad';await wait(1);look(-190,'left');put(zoe,-330,650,{tag:true,dir:1});put(grace,-356,632,{tag:true,dir:1});const z=walk(zoe,-222,704,{face:1});await wait(.5);await all([z,walk(grace,-304,700,{face:1})]);sfx('bell');await bub(zoe,'A trainer, please?',1.4);await bub(clerk,'None free!',1.5);stampIt('THREADPOOL','blue');await wait(1.6)}},
+ after:'Max finished his workout, but he’s still in there on his phone: <b>SLEEPING</b>, and still holding the lock. All 4 trainers are stuck with members, so Zoe and Grace can’t even start. In SQL Server trainers are <b>workers</b>, and waiting for a free one is called <b>THREADPOOL</b>.',next:'What helps?'},
+/* 16 */
+{ch:3,s:-190,wide:'left',setup(){jamSetup();T1.min=8;TO.occ=true;LAB.sleT.a=1;LAB.sus.a=1;[sam,ella].forEach((p,i)=>sitAt(p,i*2,{mood:'sad',tag:true}));put(zoe,-222,704,{tag:true,dir:1});put(grace,-304,700,{tag:true,dir:1,mood:'wait'});[lily,max,sam,ella].forEach((p,i)=>coach(TR[i],p))},
  intro:'Zoe and Grace are stuck at the front desk. <b>What helps most?</b>',
- q:[{t:'Get the towel back from Max',ok:true,why:'Right! Fix the thing everyone is waiting for. In SQL Server: find the long-running or blocking query first. Bonus: the owner’s side door always keeps one trainer free, so a manager can get in and sort out a jam like this (the <b>DAC</b>, Dedicated Admin Connection).',
-   async go(){look(max,900);sfx('whistle');await bub(max,'Oops, sorry!',1000);max.phone=0;await walkTo(max,975,456,{face:1});max.hold=null;gst.rackTowel=true;sfx('flick');leave(max).then(()=>{TR[1].follow=zoe});
-    for(const p of[sam,ella,ben]){await walkTo(p,...Q([sam,ella,ben].indexOf(p)),{face:-1})}
-    look(zoe,900);await wait(600);await bub(zoe,'Got a trainer!',1200);await walkTo(zoe,...Q(3),{face:-1});await wait(800)}},
-  {t:'Hire more trainers',stamp:'SAME JAM',why:'More trainers let Zoe and Grace in, but they just join the wait for the towel. Max still has it. (Adding workers rarely fixes THREADPOOL.)',
-   async go(){look(zoe,1);put(TR[5],DOOR[0],DOOR[1],{dir:1});put(TR[6],DOOR[0]-30,DOOR[1],{dir:1});TR[5].follow=zoe;TR[6].follow=grace;await wait(1400);await all([walkTo(zoe,1000,590,{face:1}),walkTo(grace,1080,592,{face:1})]);bub(zoe,'Towel?');sfx('grumble');await wait(1800)}}],
+ q:[{t:'Get Max out of the toilet',ok:true,why:'Right! Fix the thing everyone is waiting for. In SQL Server: find the blocking session first. Bonus: one trainer is always kept free for the owner, so there’s a way in to sort out a jam like this (the <b>DAC</b>, Dedicated Admin Connection).',
+   async go(){look(1006,'all');await wait(.6);sfx('whistle');await bub(VOX,'Oops, sorry!',1);LAB.sleT.a=0;await comeOut(max);leave(max);sam.mood=null;await standUp(sam);const s=goIn(sam);TR[1].follow=zoe;await wait(1);look(zoe,'left');await s;await wait(1.6);await bub(zoe,'I’ve got a trainer!',1.3);await walk(zoe,60,700,{max:230})}},
+  {t:'Hire more trainers',stamp:'SAME JAM',why:'More trainers let Zoe and Grace in, but they just join the wait for the toilet. Max is still in there. (Adding workers rarely fixes THREADPOOL.)',
+   async go(){look(zoe);put(TR[5],-330,650);put(TR[6],-360,640);TR[5].follow=zoe;TR[6].follow=grace;await wait(1.5);view='all';put(zoe,560,700);put(grace,480,704);TR[5].x=520;TR[6].x=440;look(zoe,'all',true);await all([walk(zoe,960,712,{max:260}),walk(grace,860,712,{max:260})]);sfx('grumble');await bub(zoe,'I need the toilet too!',1.8)}}],
  next:'Last one: more treadmills?'},
-/* 17 two gyms */
-{ch:4,cam:'tq',dim:false,subj:()=>pt(620),setup(){gymA()},
+/* 17 */
+{ch:4,s:100,wide:'two',setup(){gymA()},
  intro:'Two gyms both feel slow, and you can buy <b>one</b> new treadmill. Look at each gym first.',
- watch:{label:'▶ Visit both gyms',async go(){await card('Gym A');box('<b>Gym A</b>: a long queue, and nobody on the bench.');await wait(3200);gymB();look(pt(960),0);await card('Gym B');box('<b>Gym B</b>: nobody in the queue, but the bench is full: they’re all waiting for <b>water</b>.');await wait(3400);showOver(GYMS)}},
- after:'Gym A has a long queue. Gym B has a full bench.',next:'Choose',post(){gymB();showOver(GYMS)}},
-/* 18 Q gyms */
-{ch:4,cam:'tb',dim:false,subj:()=>pt(900),setup(){gymB();showOver(GYMS)},
+ watch:{label:'▶ Visit both gyms',async go(){await card('Gym A');box_('<b>Gym A</b>: a long queue, and nobody on the bench.');await wait(3.2);gymB();look(1130,'all',true);await card('Gym B');box_('<b>Gym B</b>: nobody in the queue, but the bench is full. They’re all waiting for <b>shoes</b>, and the rack is empty.');await wait(3.6);showOver(GYMS)}},
+ after:'Gym A has a long queue. Gym B has a full bench.',next:'Choose',post(){gymB();look(1130,'all',true);showOver(GYMS)}},
+/* 18 */
+{ch:4,s:1130,setup(){gymB();showOver(GYMS)},
  intro:'<b>Which gym does a new treadmill help?</b>',
  q:[{t:'Gym A',sub:'long queue',ok:true,why:'Right! A long queue means members want treadmill time, so another treadmill helps. In SQL Server: lots of <b>runnable</b> queries (a high share of <b>signal wait</b>) means CPU pressure.',
-   async go(){hideOver();gymA();look(pt(560),0);STA.s.vis=false;[ella,ben,zoe,grace].forEach((p,i)=>walkTo(p,...QF(i%2,i<2?1:2),{face:-1}));await wait(900);T2.s.vis=true;T2.dx=900;sfx('slide');await tween(T2,'dx',0,1200,outb);sfx('thud');await mount(sam,T2);await bub(sam,'Finally!',1200);await wait(800)}},
-  {t:'Gym B',sub:'full bench',stamp:'STILL THIRSTY',why:'Nobody in Gym B is waiting for a treadmill. They need <b>water</b>: faster deliveries (a faster disk) or a bigger fridge (more memory).',
-   async go(){hideOver();gymB();look(pt(760),0);T2.s.vis=true;T2.dx=900;sfx('slide');await tween(T2,'dx',0,1200,outb);sfx('thud');await bub(sam,'We need water, not a treadmill!',2200)}},
-  {t:'Both',stamp:'ONLY ONE HELPS',why:'Only Gym A was waiting for treadmills. Gym B was waiting for water.',
-   async go(){hideOver();gymB();look(pt(760),0);T2.s.vis=true;T2.dx=900;sfx('slide');await tween(T2,'dx',0,1200,outb);sfx('thud');await bub(sam,'Still no water…',2000)}}],
+   async go(){hideOver();gymA();look(TMV,'two',true);T2.vis=true;T2.x=1800;sfx('slide');await anim(1.1,k=>T2.x=lerp(1800,900,k));sfx('thud');sam.tag=true;put(sam,sam.x,sam.y,{dir:1});look(sam);const m=getOn(sam,T2);[ella,ben,zoe,grace].forEach((p,i)=>setTimeout_(.3+i*.25,()=>walk(p,i%2?QC(i>>1):QB(i>>1),646,{face:1,max:240})));await m;await bub(sam,'Finally!',1.4)}},
+  {t:'Gym B',sub:'full bench',stamp:'STILL NO SHOES',why:'Nobody in Gym B is waiting for a treadmill. They need <b>shoes</b>: faster deliveries (a faster disk) or a bigger rack (more memory).',go:()=>wrongGym('We need shoes, not a treadmill!')},
+  {t:'Both',stamp:'ONLY ONE HELPS',why:'Only Gym A was waiting for a treadmill. Gym B was waiting for shoes.',go:()=>wrongGym('Still no shoes…')}],
  next:'Finish'},
-/* 19 end */
-{ch:4,cam:'all',dim:false,subj:()=>pt(560),setup(){onTM(lily,T1,3,{tag:true});inQ(sam,0);inQ(ella,1);sitAt(ben,0);
-  showOver(`<h2>Well done, Gym Coach!</h2>${CYC}${MOVES}<p><b>Sleeping (the lounge):</b> a session that’s connected but not running anything. Harmless, unless it still holds a lock, like Max with the towel.</p>
+/* 19 */
+{ch:4,s:330,setup(){onTM(lily,T1,3,{tag:true});SAM_ELLA();sitAt(ben,1);
+  showOver(`<h2>Well done, Gym Coach!</h2>${CYC}${MOVES}<p><b>Sleeping (the sofa):</b> a session that’s connected but not running anything. Harmless, unless it still holds a lock, like Max in the toilet.</p>
   <p><b>Edge cases.</b> Nobody waiting: she carries straight on. Own treadmill: a query stays on the scheduler it was given, so one CPU can be busy while another is idle. No trainers: when every worker is busy, new queries wait (<b>THREADPOOL</b>); fix the blocker, not the worker count. More treadmills only help a long <b>queue</b>, not a full <b>bench</b>.</p>
   <p><b>Good:</b> nobody hogs the CPU; everyone steps off after a short turn. <b>Bad:</b> a long queue means slow queries even with nothing blocked.</p>
-  <p><b>What this game simplifies:</b> a real turn is up to 4 ms; one member = one task; the queue is first come, first served (SQL Server 2016+ also nudges tasks that have had less CPU time ahead).</p>
-  <p><b>Own words:</b> gym, treadmill, queue, bench, store room, towel, trainer, wristband. <b>Real words:</b> RUNNING, RUNNABLE, SUSPENDED, SLEEPING, scheduler, worker, quantum, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, resource wait, signal wait, THREADPOOL, DAC.</p>
+  <p><b>What this game simplifies:</b> a real turn is up to 4 ms; one member = one task; Lily uses the toilet and leaves, while a real query keeps its lock and goes back to the queue with it; the queue is first come, first served (SQL Server 2016+ also nudges tasks that have had less CPU time ahead).</p>
+  <p><b>Own words:</b> gym, treadmill, queue, bench, sofa, shoe rack, store room, toilet, trainer, wristband. <b>Real words:</b> RUNNING, RUNNABLE, SUSPENDED, SLEEPING, scheduler, worker, quantum, SOS_SCHEDULER_YIELD, PAGEIOLATCH_SH, LCK_M_X, resource wait, signal wait, THREADPOOL, DAC.</p>
   <p><b>Read more:</b> <a href="https://learn.microsoft.com/sql/relational-databases/thread-and-task-architecture-guide">Thread and task architecture guide</a> · <a href="https://learn.microsoft.com/sql/relational-databases/system-dynamic-management-views/sys-dm-os-wait-stats-transact-sql">sys.dm_os_wait_stats</a></p>`)},
- intro:'<b>That’s the scheduler!</b> Members take short turns, wait in the queue when they’re ready, and wait on the bench when they need something.',next:'Play again',again:true}
+ intro:'<b>That’s the scheduler!</b> Members take short turns, wait in the queue when they’re ready, and wait on the bench when they need something.',next:'Play again'}
 ];
+const setTimeout_=(s,f)=>wait(s).then(f);
+async function wrongGym(t){hideOver();gymB();look(760,'all',true);T2.vis=true;T2.clock=false;T2.y=776;T2.x=1700;sfx('slide');await anim(1.1,k=>T2.x=lerp(1700,640,k));sfx('thud');look(1130);await wait(.6);await bub(sam,t,2.2)}
 const CH=['Life cycle','Nobody waiting','Own treadmill','No trainers','More treadmills?'];
 
-/* ---------- flow ---------- */
+/* ================= flow ================= */
 let si=0,st='intro',tried=[],okA=null,idle=null;
+const subOf=v=>typeof v==='function'?v():v;
+function stageStep(s){reset();s.setup();const v=subOf(s.start!==undefined?s.start:s.s);look(v,s.wide||'all',true)}
 $('chips').innerHTML=CH.map((c,i)=>`<button data-c="${i}">${c}</button>`).join('');
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(S.findIndex(s=>s.ch===+b.dataset.c))});
-function show(i){si=Math.max(0,Math.min(S.length-1,i));reset();const s=S[si];s.setup();subj=s.subj?s.subj():lily;refitNow(s);tried=[];okA=null;st='intro';box(s.intro);ui();try{h?.snapshot(()=>({si}))}catch(e){}}
-function refitNow(s){follow=null;subj=s.subj?s.subj():lily;look(s.cam||'all',0,s.dim!==false)}
-async function doWatch(){const s=S[si];st='watching';ui();try{await s.watch.go()}catch(e){if(e!==X)console.error(e);return}st='after';box(s.after);if(s.post&&!$('over').classList.contains('on'))s.post();ui()}
-async function answer(a){if(st==='watching')return;const s=S[si];reset();s.setup();refitNow(s);st='watching';ui();
- if(a.ok){okA=a;box(a.why,'ok');sfx('right');confetti();try{await a.go()}catch(e){if(e!==X)console.error(e);return}confetti();st='right';ui()}
- else{tried.push(a);box(a.why,'bad');sfx('wrong');stampIt(a.stamp||'NOT QUITE');try{await a.go?.();await wait(500)}catch(e){if(e!==X)console.error(e);return}
-  const keep=$('stamp').className;reset();s.setup();refitNow(s);$('stamp').className=keep;st='wrong';ui()}}
-async function again(){const s=S[si];if(st==='right'&&okA){const a=okA;reset();s.setup();refitNow(s);st='watching';ui();try{await a.go()}catch(e){if(e!==X)console.error(e);return}st='right';ui();return}
- if(s.watch){reset();s.setup();refitNow(s);box(s.intro);doWatch()}}
-function ui(){const s=S[si];
- [...$('chips').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===s.ch)));
+function show(i){si=cl(i,0,S.length-1);const s=S[si];stageStep(s);tried=[];okA=null;st='intro';box_(s.intro);if(si===S.length-1)sfx('fanfare');ui();try{h?.snapshot(()=>({si}))}catch(e){}}
+async function doWatch(){const s=S[si],i=si;st='watching';ui();await s.watch.go();if(si!==i||st!=='watching')return;st='after';box_(s.after);if(s.post&&!$('over').classList.contains('on'))s.post();ui()}
+async function answer(a){if(st==='watching')return;const s=S[si],i=si;stageStep(s);st='watching';ui();
+ if(a.ok){okA=a;box_(a.why,'ok');sfx('right');confetti();ui();await a.go();if(si!==i)return;confetti();st='right';ui()}
+ else{tried.push(a);box_(a.why,'bad');sfx('wrong');stampIt(a.stamp||'NOT QUITE');await a.go();await wait(.5);if(si!==i)return;const k=$('stamp').className;stageStep(s);$('stamp').className=k;st='wrong';ui()}}
+async function again(){const s=S[si],i=si;if(st==='right'&&okA){const a=okA;stageStep(s);st='watching';ui();await a.go();if(si!==i)return;st='right';ui();return}if(s.watch){stageStep(s);box_(s.intro);doWatch()}}
+function ui(){const s=S[si];[...$('chips').children].forEach((b,i)=>{const c=String(i===s.ch);if(b.getAttribute('aria-current')!==c){b.setAttribute('aria-current',c);if(c==='true')$('chips').scrollTo({left:b.offsetLeft-60,behavior:'smooth'})}});
  ansEl.innerHTML='';
- if(s.q&&(st==='intro'||st==='wrong'))s.q.forEach(a=>{const b=document.createElement('button');b.className='an'+(tried.includes(a)?' no':'');b.disabled=tried.includes(a);b.innerHTML=`${a.t}${tried.includes(a)?' ✗':''}${a.sub?`<span>${a.sub}</span>`:''}`;b.onclick=()=>answer(a);ansEl.appendChild(b)});
- if(s.q&&(st==='right'||(st==='watching'&&okA))){const b=document.createElement('button');b.className='an yes';b.disabled=true;b.innerHTML=`${okA.t} ✓${okA.sub?`<span>${okA.sub}</span>`:''}`;ansEl.appendChild(b)}
- bk.classList.toggle('hid',si===0);
- ag.classList.toggle('hid',!((st==='after'&&s.watch)||st==='right'));
- let lab=null;
- if(st==='intro'&&s.watch)lab=s.watch.label;
- else if(st==='after'||st==='right'||(st==='intro'&&!s.watch&&!s.q))lab=s.next+' →';
- else if(st==='watching')lab='Watching…';
- nx.textContent=lab||'';nx.classList.toggle('hid',!lab);nx.disabled=st==='watching';nx.classList.remove('go');
- clearTimeout(idle);if(lab&&st!=='watching')idle=setTimeout(()=>nx.classList.add('go'),3500);
- ag.textContent=innerWidth<380?'↻ Again':'↻ Watch again'}
+ if(s.q&&(st==='intro'||st==='wrong'))s.q.forEach(a=>{const b=document.createElement('button'),no=tried.includes(a);b.className='an'+(no?' no':'');b.disabled=no;b.innerHTML=`${a.t}${no?' ✗':''}${a.sub?`<span>${a.sub}</span>`:''}`;b.onclick=()=>answer(a);ansEl.appendChild(b)});
+ if(s.q&&okA){const b=document.createElement('button');b.className='an yes';b.disabled=true;b.innerHTML=`${okA.t} ✓${okA.sub?`<span>${okA.sub}</span>`:''}`;ansEl.appendChild(b)}
+ bk.classList.toggle('hid',si===0);ag.classList.toggle('hid',!((st==='after'&&s.watch)||st==='right'));
+ let lab=null;if(st==='intro'&&s.watch)lab=s.watch.label;else if(st==='after'||st==='right'||(st==='intro'&&!s.q))lab=s.next+' →';else if(st==='watching')lab='Watching…';
+ nx.textContent=lab||'';nx.classList.toggle('hid',!lab);nx.disabled=st==='watching';nx.classList.remove('go');clearTimeout(idle);if(lab&&st!=='watching')idle=setTimeout(()=>nx.classList.add('go'),3500);
+ ag.textContent=innerWidth<420?'↻ Again':'↻ Watch again'}
 nx.onclick=()=>{const s=S[si];if(st==='watching')return;if(st==='intro'&&s.watch)return doWatch();if(si===S.length-1)return show(0);show(si+1)};
 bk.onclick=()=>show(si-1);ag.onclick=()=>again();$('restart').onclick=()=>show(0);
-addEventListener('resize',()=>ui());
 
-/* ---------- phone layout: the picture keeps one size, text below it takes what's left ---------- */
-function sizeStage(){const app=$('app');const sh=Math.max(180,app.clientHeight-$('top').offsetHeight-$('chips').offsetHeight-222-110-40);app.style.setProperty('--sh',sh+'px')}
-sizeStage();addEventListener('resize',sizeStage);document.fonts?.ready?.then(sizeStage);
-/* ---------- start ---------- */
+/* ================= layout: picture on top, one fixed size ================= */
+function sizeStage(){const app=$('app'),c=document.documentElement.classList,w=app.clientWidth;c.toggle('roomy',w>=600);c.toggle('short',innerHeight<560);const roomy=w>=600;let sh;
+ if(c.contains('short'))sh=Math.max(210,Math.min(w*.55,innerHeight-110));else sh=Math.max(180,Math.min(roomy?w*.5625:1e4,app.clientHeight-$('top').offsetHeight-$('chips').offsetHeight-(roomy?198:352)-42));
+ app.style.setProperty('--sh',Math.round(sh)+'px')}
+let Rz=1;
+function size(){Rz=Math.min(devicePixelRatio||1,2.5);const w=Math.round(cv.clientWidth*Rz),h=Math.round(cv.clientHeight*Rz);if(!w||!h)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;camStep(0,true);draw()}}
+
+/* ================= frame ================= */
+let last=0;
+function update(dt){T+=dt;for(const j of[...jobs]){if(j.id!==runId){jobs.delete(j);continue}if(j.f(dt)){jobs.delete(j);j.r()}}
+ for(const tm of[T1,T2])tm.belt+=GAIT.run.stride*1.42*tm.v*dt;
+ for(const p of ALLP){if(!p.vis)continue;if(p.follow){const [x,y]=coachSpot(p.follow),dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d>5){p.v=Math.min(p.v+500*dt,d*4,330);const q=Math.min(1,p.v*dt/d);p.x+=dx*q;p.y+=dy*q;if(Math.abs(dx)>6)p.dir=Math.sign(dx);p.ph+=p.v*dt/(GAIT.walk.stride*p.scale)}else{p.v*=.8;const f=p.follow;p.dir=f===max&&!f.vis?1:f.x>=p.x?1:-1}}
+  const h0=Math.floor(p.ph*2);if(p.run>0)p.ph+=dt*lerp(.7,1.42,p.run)*Math.min(1,p.run*2);
+  const ph1=Math.floor(p.ph*2+.0001);if(p.st_===undefined)p.st_=ph1;if(ph1!==p.st_){p.st_=ph1;if(p.snd&&(p.run>.25||p.v>25)&&p.x>cam.x-20&&p.x<cam.x+cam.w+20)sfx(p.run>.25?'thump':'step')}
+  p.face+=(p.dir-p.face)*(1-Math.exp(-dt*13));
+  const amp=p.run>0?20*p.run:p.v>10?7:2,want=Math.sin(p.ph*TAU*2-1)*amp+(p.run>0?26*p.run:0);p.tv+=((want-p.tail)*130-p.tv*13)*dt;p.tail+=p.tv*dt}
+ for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=620*dt;q.vx*=1-.9*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t>q.L)parts.splice(i,1)}
+ swR.up(dt);swS.up(dt)}
+function draw(){const bg=BGS[RM_.room]||(BGS[RM_.room]=paint(RM_.room));const s=cv.width/cam.w;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(bg,(cam.x-XL)*bgS,cam.y*bgS,cam.w*bgS,cam.h*bgS,0,0,cv.width,cv.height);g.setTransform(s,0,0,s,-cam.x*s,-cam.y*s);
+ if(RM_.room==='A'){toiletBack();toiletDoor();const l=LAB.sleT;pill(1006,524,l.s,l.c,l.a,l.gl)}turnClock(T1);turnClock(T2);
+ const it=[];if(RM_.rack)it.push([632,rack]);it.push([646,()=>bench(RM_.bench)]);if(RM_.sofa)it.push([776,sofa]);if(RM_.desk)it.push([700,desk]);for(const tm of[T1,T2])if(tm.vis)it.push([tm.y,()=>treadmill(tm)]);
+ for(const p of ALLP)if(p.vis&&!p.on&&!p.inside&&p.x>cam.x-90&&p.x<cam.x+cam.w+90)it.push([p.y,()=>drawPerson(p,T)]);
+ it.sort((a,b)=>a[0]-b[0]);for(const i of it)i[1]();
+ for(const f of flyers){g.save();g.translate(f.x,f.y);g.rotate(f.r);shoeSide(g,0,8,f.c,1.1);g.restore()}
+ loopArrows();for(const k in LAB){if(k==='sleT')continue;const [x,y]=labXY(k);pill(x,y,LAB[k].s,LAB[k].c,LAB[k].a,LAB[k].gl)}
+ for(const p of ALLP)tag(p);
+ if(RM_.dawn){g.fillStyle='rgba(255,150,70,.16)';g.fillRect(cam.x,cam.y,cam.w,cam.h)}
+ if(spot.a>.01){g.fillStyle=`rgba(18,20,38,${spot.a})`;g.beginPath();g.rect(cam.x-9,cam.y-9,cam.w+18,cam.h+18);g.roundRect(spot.x,spot.y,spot.w,spot.h,26);g.fill('evenodd')}
+ for(const b of say)bubble(b);
+ for(const q of parts){g.globalAlpha=cl((q.L-q.t)*2.5,0,1);g.fillStyle=q.c;g.save();g.translate(q.x,q.y);g.rotate(q.q+q.t*6);g.fillRect(-q.r,-q.r*.6,q.r*2,q.r*1.2);g.restore()}g.globalAlpha=1}
+function frame(now){const dt=Math.min(.1,(now-last)/1000||0);last=now;const n=Math.max(1,Math.ceil(dt*TS/.034));for(let i=0;i<n;i++)update(dt*TS/n);const m=Math.max(1,Math.ceil(dt/.034));for(let i=0;i<m;i++)camStep(dt/m,RM.matches);draw();requestAnimationFrame(frame)}
+
+/* ================= start ================= */
 const h=null;
-function start(d){show(d&&typeof d.si==='number'?d.si:0);requestAnimationFrame(frame)}
+function start(d){sizeStage();new ResizeObserver(sizeStage).observe($('app'));new ResizeObserver(size).observe(cv);addEventListener('resize',()=>{sizeStage();ui()});document.fonts?.ready?.then(()=>{for(const k in BGS)delete BGS[k];sizeStage()});
+ show(d&&typeof d.si==='number'?d.si:0);size();requestAnimationFrame(frame)}
 h?.ready?h.ready(start):start(h?.data??{});
 
 }

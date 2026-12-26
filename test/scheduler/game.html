@@ -388,7 +388,7 @@ const narrow=()=>cv.clientWidth/1460*190<72;
 function look(s,wide,snap){sub=s;if(wide)view=wide;spotOn=false;if(snap)camStep(0,true)}
 function lookAt(v){sub=null;view=v;spotOn=true}
 function aim(){const a=cv.clientWidth/Math.max(1,cv.clientHeight);let [x,y,w,h]=VIEW[view];
- if(sub!==null&&narrow()){const o=typeof sub==='number'?{x:sub,y:646,dir:0}:sub;h=cl(cv.clientHeight*1.15,400,520);w=h*a;const low=o.y>760,atTM=!!(o.on||o.tm)||(o.dir===0&&o.x>250&&o.x<480&&RM_.room==='A');tg.w=w;tg.x=cl(o.x+(o.dir||0)*24-w/2,XL,W-w);tg.y=cl((low?821:atTM?Math.max(730,Math.min(782,325+h)):784)-h,0,H-h);return}
+ if(sub!==null&&narrow()){const o=typeof sub==='number'?{x:sub,y:646,dir:0}:sub;h=cl(cv.clientHeight*1.15,400,520);w=h*a;const low=o.y>760,atTM=!!(o.on||o.tm)||(o.dir===0&&o.x>250&&o.x<480&&RM_.room==='A');if(atTM&&swOn()){h=Math.max(h,455);w=h*a}tg.w=w;tg.x=cl(o.x+(o.dir||0)*24-w/2,XL,W-w);tg.y=cl((low?821:atTM?Math.max(730,Math.min(782,325+h)):784)-h,0,H-h);return}
  const cx=x+w/2,cy=y+h/2;if(w/h<a)w=h*a;else h=w/a;if(h>H){h=H;w=h*a}if(w>W-XL){w=W-XL;h=w/a}
  tg.w=w;tg.x=cl(cx-w/2,XL,W-w);tg.y=spotOn||view==='tread'?cl(cy-h/2,0,H-h):cl(H-h,0,H-h)}
 function camStep(dt,snap){if(!cv.clientWidth)return;aim();const w0=4.6,e=Math.exp(-w0*dt);for(const k of['x','y','w']){if(snap){cam[k]=tg[k];cvel[k]=0;continue}const x=cam[k]-tg[k],t=(cvel[k]+w0*x)*dt;cvel[k]=(cvel[k]-w0*t)*e;cam[k]=tg[k]+(x+t)*e}cam.h=cam.w*cv.clientHeight/cv.clientWidth;
@@ -446,6 +446,7 @@ async function leave(p,x=1540){await walk(p,x,690);p.vis=false}
 async function bub(p,s,ms){hush(p);const b={p,s,a:0};say.push(b);sfx('pop');await anim(.16,k=>b.a=k);if(ms){await wait(ms);await anim(.16,k=>b.a=1-k);say=say.filter(q=>q!==b)}}
 const hush=p=>{say=say.filter(b=>b.p!==p)};
 async function swapShoes(p,i){const [sx,sy]=slotXY(i),c=RACK.shoes[i],f={x:sx,y:sy,c,r:0};flyers.push(f);const x0=sx,y0=sy;await anim(.75,k=>{const tx=p.x,ty=p.y-14;f.x=lerp(x0,tx,k);f.y=lerp(y0,ty,k)-Math.sin(k*Math.PI)*110;f.r=-k*TAU});flyers.splice(flyers.indexOf(f),1);p.shoe=c;sfx('swap');burst(p.x,p.y-16,[c,'#fff','#ffc93d'],10,190,4)}
+async function wearFromRack(p,i){await walk(p,592,694,{face:1});RACK.hi=i;fade(RACK,'hiA',1,.25);await anim(.3,k=>p.reach=k);const w=swapShoes(p,i);await wait(.2);await anim(.3,k=>p.reach=1-k);await w;fade(RACK,'hiA',0,.4)}
 function coach(t,p){t.vis=true;t.follow=p;const [x,y]=coachSpot(p);t.x=x;t.y=y;t.v=0}
 function coachSpot(p){if(p.on)return[p.on.x-32,652];if(p===max&&(p.inside||TO.occ&&!p.vis))return[918,652];if(p.sit>.4)return[p.x+36,612];return[p.x+40*(p.dir<0?1:-1),p.y-16]}
 function slow(on){TS=on?.55:1;stage.classList.toggle('slow',on)}
@@ -453,7 +454,7 @@ function slow(on){TS=on?.55:1;stage.classList.toggle('slow',on)}
 /* ================= page bits ================= */
 const stage=$('stage'),sayEl=$('say'),ansEl=$('ans'),nx=$('nx'),bk=$('bk'),ag=$('ag');
 const mkSW=(el)=>{el.style.display='none';return {t:0,on:false,a:false,s:'',reset(){this.t=0;this.on=false;this.show(false)},show(v){if(v!==this.a){this.a=v;el.style.display=v?'':'none'}},go(t=0){this.t=t;this.on=true;this.show(true);el.classList.add('live')},stop(){this.on=false;el.classList.remove('live')},up(dt){if(this.on)this.t+=dt*3;if(!this.a)return;const s=`${Math.floor(this.t/60)}:${String(Math.floor(this.t%60)).padStart(2,'0')}`;if(s!==this.s){this.s=s;el.querySelector('b').textContent=s}}}};
-const swR=mkSW($('wR')),swS=mkSW($('wS'));
+const swR=mkSW($('wR')),swS=mkSW($('wS'));const swOn=()=>swR.a||swS.a;
 function box_(h,k){sayEl.className='';void sayEl.offsetWidth;sayEl.innerHTML=h;sayEl.scrollTop=0;if(k)sayEl.classList.add(k);sayEl.classList.add(k==='bad'?'shake':'pop')}
 function stampIt(t,c){const s=$('stamp');s.className='';void s.offsetWidth;s.textContent=t;s.className='on'+(c?' '+c:'');sfx('stamp');if(!c){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}}
 async function card(t,s=1.5){const c=$('card');c.textContent=t;c.className='on';sfx('chime');await wait(s);c.className=''}
@@ -545,25 +546,30 @@ const S=[
 /* 8 */
 {ch:0,s:1180,setup(){lily.shoe=SHOE.sprint;sitAt(lily,0,{tag:true,mood:'sad'});swR.go(34);onTM(sam,T1,2,{tag:true});inQ(ella,0,{tag:true});noah.vis=false;RACK.shoes[5]=null;show_('sus')},
  intro:'Lily waits on the bench. The <b>blue stopwatch</b> counts how long. Meanwhile, a staff member is looking for her shoes in the store room (the “disk”)…',
- watch:{label:'▶ Watch the staff member',async go(){tick(T1,4,11);await wait(.8);put(noah,1367,612,{alpha:0,hold:'#b48ad8',tag:true});fade(noah,'alpha',1,.35);look(noah);await bub(noah,'Found them!',.8);await walk(noah,726,690,{face:-1});await anim(.35,k=>noah.reach=k);RACK.hi=5;fade(RACK,'hiA',1,.3);noah.hold=null;RACK.shoes[5]=SHOE.hill;sfx('clink');await wait(.35);await anim(.35,k=>noah.reach=1-k);await bub(noah,'Hill shoes are on the rack!',1.2);fade(RACK,'hiA',0);look(lily);swR.stop();lily.mood=null;walk(noah,1404,640,{face:-1});await bub(lily,'They’re here!',1.7)}},
- after:'The blue stopwatch stopped: that’s how long Lily waited for her shoes. And now that pair is <b>on the rack</b>, so the next member who needs it won’t have to wait at all.',next:'Where does she go?'},
+ watch:{label:'▶ Watch the staff member',async go(){tick(T1,4,11);await wait(.8);put(noah,1367,612,{alpha:0,hold:'#b48ad8',tag:true});fade(noah,'alpha',1,.35);look(noah);await bub(noah,'Found them!',.8);await walk(noah,726,690,{face:-1});await anim(.35,k=>noah.reach=k);RACK.hi=5;fade(RACK,'hiA',1,.3);noah.hold=null;RACK.shoes[5]=SHOE.hill;sfx('clink');await wait(.35);await anim(.35,k=>noah.reach=1-k);await bub(noah,'Hill shoes are on the rack!',1.2);fade(RACK,'hiA',0);look(lily);swR.stop();lily.mood=null;walk(noah,1404,640,{face:-1});await bub(lily,'They’re here!',1);await standUp(lily);await wearFromRack(lily,5);await bub(lily,'Hill shoes on!',1.5)}},
+ after:'Lily has her hill shoes on. The blue stopwatch stopped when they arrived: that’s how long she waited. And hill shoes are now <b>on the rack</b>, so the next member who needs them won’t have to wait.',next:'Where does she go?'},
 /* 9 */
-{ch:0,s:940,setup(){sitAt(lily,0,{tag:true});swR.t=64;swR.show(true);onTM(sam,T1,4,{tag:true});inQ(ella,0,{tag:true});show_('run','que','sus')},
- intro:'Lily’s shoes are here. Sam is running and Ella is waiting. <b>Where does Lily go now?</b>',
+{ch:0,s:690,setup(){lily.shoe=SHOE.hill;put(lily,592,694,{tag:true,dir:1});swR.t=64;swR.show(true);onTM(sam,T1,4,{tag:true});inQ(ella,0,{tag:true});show_('run','que')},
+ intro:'Lily has her hill shoes on. Sam is running and Ella is waiting. <b>Where does Lily go now?</b>',
  q:[{t:'To the back of the queue',sub:'behind Ella',ok:true,why:'Right! Ready means back in the queue. She has two stopwatches now: <b>blue</b> = time on the bench waiting for her shoes (<b>resource wait</b>), <b>amber</b> = time in the queue waiting for the treadmill (<b>signal wait</b>).',
-   async go(){look(lily);await standUp(lily);await walk(lily,QA(1),646,{face:-1});swS.go();lily.mood='wait';await glow('que',2.6)}},
+   async go(){look(lily);await walk(lily,QA(1),646,{face:-1});swS.go();lily.mood='wait';await glow('que',2.6)}},
   {t:'Straight onto the treadmill',sub:'she’s ready',stamp:'PUSHED IN!',why:'Having her shoes means she’s <b>ready</b>, not that it’s her turn. Ella was waiting first.',
-   async go(){look(lily);await standUp(lily);await walk(lily,T1.x+330,690);sfx('grumble');await bub(ella,'Hey! There’s a queue!',1.2);await bub(sam,'I’m running here!',1.4)}}],
- next:'Now the toilet'},
+   async go(){look(lily);await walk(lily,T1.x+215,692);sfx('grumble');await bub(ella,'Hey! There’s a queue!',1.2);await bub(sam,'I’m running here!',1.4)}}],
+ next:'Watch her turn come'},
+/* 10 her turn */
+{ch:0,s:()=>lily,setup(){lily.shoe=SHOE.hill;onTM(sam,T1,9,{tag:true});inQ(ella,0,{tag:true});inQ(lily,1,{tag:true,mood:'wait'});swR.t=64;swR.show(true);swS.go(9);show_('run','que')},
+ intro:'Lily is <b>RUNNABLE</b>: hill shoes on, second in the queue. The <b>amber stopwatch</b> is counting.',
+ watch:{label:'▶ Watch her turn come',async go(){TS=1.3;await tick(T1,10,1.2);sfx('beep');await getOff(sam,T1,.8);const e=getOn(ella,T1);await wait(.9);walk(lily,QA(0),646,{face:-1});await walk(sam,QA(1),646,{face:-1});sam.mood='wait';await e;await tick(T1,10,2);sfx('beep');await getOff(ella,T1,.8);const m=getOn(lily,T1);await wait(1);walk(sam,QA(0),646,{face:-1});const q=walk(ella,QA(1),646,{face:-1});await m;swS.stop();TS=1;sfx('chime');tick(T1,2,5);await bub(lily,'Hill run!',1.6);await glow('run',1.6);await q}},
+ after:'Lily is <b>RUNNING</b> again, in her hill shoes. That’s one full round: treadmill → bench → queue → treadmill. The query took <b>resource wait</b> (blue) plus <b>signal wait</b> (amber) before it could carry on.',next:'Now the toilet'},
 /* 10 */
 {ch:0,s:()=>lily,setup(){lily.shoe=SHOE.hill;onTM(lily,T1,3,{tag:true});SAM_ELLA();TO.occ=true;show_('run','que','sus')},
- intro:'Lily’s turn again. Halfway through, she needs the <b>toilet</b>, but someone is already in there.',
+ intro:'Lily is on her hill run. Halfway through, she needs the <b>toilet</b>, but someone is already in there.',
  watch:{label:'▶ Watch',async go(){tick(T1,5,5);await bub(lily,'I need the toilet!',1.1);look(1006);await wait(.8);await bub(VOX,'Someone’s in here!',1.3);look(lily);fade(LAB.run,'a',0);await getOff(lily,T1);const w=sitDown(lily,0);await wait(.9);const m=getOn(sam,T1);walk(ella,QA(0),646,{face:-1});await w;lily.mood='sad';swR.go();bub(lily,'Waiting for the toilet');await m;fade(LAB.run,'a',1);await wait(1);await comeOut(max);max.tag=true;await bub(max,'All yours!',.8);leave(max);hush(lily);swR.stop();lily.mood=null;await standUp(lily);await goIn(lily);await wait(1.1);await comeOut(lily);await walk(lily,QA(1),646,{face:-1});await bub(lily,'Back of the queue',1.4)}},
  after:'Same circle: she waited on the bench until the toilet was free. In SQL Server that’s waiting for a <b>lock</b>, called <b>LCK_M_X</b>. After that: back of the queue.',next:'See the whole circle'},
 /* 11 */
 {ch:0,s:()=>lily,setup(){onTM(lily,T1,0,{tag:true});show_('run','que','sus')},
  intro:'That’s the whole life of a query. Watch Lily go round it.',
- watch:{label:'▶ Watch the circle',async go(){fade(loop,'a',1);TS=1.35;LAB.run.gl=1;await tick(T1,10,2);sfx('beep');LAB.run.gl=0;await getOff(lily,T1,.8);LAB.que.gl=1;await walk(lily,QA(0),646,{face:-1});await wait(.9);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;await wait(.7);sfx('bonk');await bub(lily,'Shoes?',.8);LAB.run.gl=0;await getOff(lily,T1,.8);LAB.sus.gl=1;await sitDown(lily,1);await wait(1);await bub(lily,'Got them!',.8);LAB.sus.gl=0;LAB.que.gl=1;await standUp(lily);await walk(lily,QA(0),646,{face:-1});await wait(.7);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;TS=1;await wait(1.2);showOver(LIFE)}},
+ watch:{label:'▶ Watch the circle',async go(){fade(loop,'a',1);TS=1.35;LAB.run.gl=1;await tick(T1,10,2);sfx('beep');LAB.run.gl=0;await getOff(lily,T1,.8);LAB.que.gl=1;await walk(lily,QA(0),646,{face:-1});await wait(.9);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;await wait(.7);sfx('bonk');await bub(lily,'Shoes?',.8);LAB.run.gl=0;await getOff(lily,T1,.8);LAB.sus.gl=1;await sitDown(lily,1);await wait(1);await bub(lily,'They’re here!',.8);LAB.sus.gl=0;await standUp(lily);await wearFromRack(lily,5);LAB.que.gl=1;await walk(lily,QA(0),646,{face:-1});await wait(.7);LAB.que.gl=0;await getOn(lily,T1);LAB.run.gl=1;TS=1;await wait(1.2);showOver(LIFE)}},
  after:'Round and round these three places until her workout is done.',next:'Edge case: nobody waiting',post(){showOver(LIFE)}},
 /* 12 */
 {ch:1,s:()=>lily,setup(){RM_.dawn=1;onTM(lily,T1,10,{tag:true});show_('que')},

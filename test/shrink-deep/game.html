@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a shrink, step by step</title>
+<meta name="claude:search" content="A long, click-through simulation with sound that explains every part of a SQL Server data file shrink in nine chapters: pages, links and map pages, why a dropped table leaves a hole, moving one page, what goes in the transaction log and why, a power cut, the cut, fragmentation, rebuild or reorganize. Every step has a why, and everything in the picture can be tapped for an explanation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--cell:light-dark(#dcd7cf,#3a3530);--old:light-dark(#a39a8e,#6d655c);--red:light-dark(#c8371e,#f0694f);--link:light-dark(#1d5bb8,#6ba4f5);--line:light-dark(#aaa196,#6d655c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(23px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:600 17px/1.1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.85}button:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+button[hidden]{display:none}button:disabled{opacity:.3;cursor:default}
+.c{display:inline-block;background:#141210;color:#fff;border-radius:5px;padding:0 7px;font-weight:700;line-height:1.3;white-space:nowrap}
+.c.good{background:#23724a}.c.bad{background:#c8371e}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#head{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hb{display:flex;gap:8px;flex:none}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#head #snd{width:44px;padding:0;display:grid;place-items:center}#snd svg{width:22px;height:22px}#snd[aria-pressed=false]{opacity:.6}
+#say{background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,21px);line-height:1.35;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}
+#say .tip{display:block;margin-top:5px;font-weight:600}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.015);box-shadow:0 0 0 6px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say code{font:600 .9em ui-monospace,Menlo,Consolas,monospace}
+#probe{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
+</style>
+<style>
+#chap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:relative}#chap::-webkit-scrollbar{display:none}
+#chap button{flex:none;min-height:44px;padding:0 13px;font-size:15px;border:0;background:var(--panel);color:var(--ink);border-radius:22px}
+#chap button[aria-current]{background:#1d2b4d;color:#ffe27a}#chap .was{background:#23724a;color:#fff}
+</style>
+<div id="head"><h1>Inside a shrink, step by step</h1><div class="hb"><button id="snd" aria-pressed="true" aria-label="Sound on"></button><button id="top">Start over</button></div></div>
+<div id="chap" role="group" aria-label="Chapters"></div>
+<p id="say" aria-live="polite">A shrink makes a data file smaller.</p>
+<style>
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who div{background:var(--panel);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.3;transition:background .3s,color .3s}
+.who b{display:block;font-size:16px}
+.who .ok{background:#23724a;color:#fff}.who .no{background:#c8371e;color:#fff}
+#stage{background:var(--panel);border-radius:8px;padding:8px 12px 12px;overflow:hidden}
+#pic{display:block;width:100%;max-width:700px;height:auto;margin:auto;overflow:visible;font-family:inherit}
+#pic text{font-weight:700;text-anchor:middle}
+#stage.quake{animation:quake .45s}
+@keyframes quake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.lt{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin:2px 0 4px;white-space:nowrap}.lt b{color:var(--ink);white-space:nowrap}
+#log{display:flex;height:22px;border-radius:5px;background:var(--cell);overflow:hidden}
+#log i{display:grid;place-items:center;font:700 13px/1 inherit;font-style:normal;color:#141210;border-right:1.5px solid var(--panel);flex:none}
+#log .rows{width:17%;background:#ee8f3a}#log .ptr{width:2.2%;background:#1d5bb8}#log .map{width:2.2%;background:#f2b632}#log .fix{width:12%;background:#b98ad6}
+#log .new{animation:grow .5s}
+@keyframes grow{0%{transform:scaleY(.1)}60%{transform:scaleY(1.25)}}
+.end .who,.end #stage{display:none}
+#recap{display:none;gap:14px;align-content:center;background:var(--panel);border-radius:8px;padding:18px 16px;line-height:1.35;flex:1}
+.end #recap{display:grid}
+#recap p{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:start}
+#recap .c{text-align:center;padding:2px 6px;font-size:15px}
+#recap p .c:not(.good,.bad){background:var(--ink);color:var(--bg)}
+</style>
+<style>
+#stage{position:relative}
+#pic text.k{font-weight:600}
+[data-k]{cursor:help}
+#log i{border:0}#log .rows{width:16.4%}#log .map{width:1.3%}#log .ptr{width:1.6%}#log .ok{width:1.2%;background:#23724a}#log .fix{width:11%}
+#stage.alt{display:grid}#alt{display:none;gap:4px;align-content:center}.alt #alt{display:grid}.alt #pic,.alt .lt,.alt #log{display:none}
+#alt .r{display:grid;grid-template-columns:22px 1fr minmax(0,30%);gap:8px;align-items:center;font-size:15px;line-height:1.2;min-height:22px}
+#alt .r>b{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:13px;color:#fff}
+#alt .r>span:last-child{font-size:13px;color:var(--soft);display:grid;gap:2px}#alt .r i{display:block;height:9px;border-radius:3px}
+#alt .r.sep{border-top:2px dashed var(--line);padding-top:6px;margin-top:2px}
+#alt .trip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+#alt .trip div{position:relative;background:var(--bg);border-radius:8px;padding:12px 8px;text-align:center;font-size:14px;line-height:1.25}
+#alt .trip b{display:block;font-size:15px;margin-bottom:8px}#alt .trip i{display:grid;place-items:center;height:26px;border-radius:5px;background:#ee8f3a;color:#141210;font-style:normal;font-weight:700;margin-bottom:8px}
+#alt .trip div+div::before{content:"→";position:absolute;left:-20px;top:42%;font-weight:700;font-size:18px}
+.pop{animation:grow .5s}
+#dark{position:absolute;inset:0;background:#0b0d14;color:#ffe27a;display:grid;place-items:center;text-align:center;font-weight:700;font-size:24px;opacity:0;pointer-events:none;border-radius:8px;transition:opacity .15s}#dark.on{opacity:1}
+#tip{position:absolute;left:8px;right:8px;bottom:8px;background:#ffe27a;color:#141210;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.35;box-shadow:0 3px 14px #0006;z-index:3}#tip[hidden]{display:none}
+</style>
+<section class="who">
+<div id="c1" data-k="c1"><b>Data file</b><span id="t1"></span></div>
+<div id="c2" data-k="c2"><b>Reading 1 to 6</b><span id="t2"></span></div>
+</section>
+<section id="stage">
+<svg id="pic" viewBox="0 0 480 208" role="img" aria-label="A data file drawn as a row of pages, with an index page above it, links between pages and a small map below"></svg>
+<div class="lt" data-k="log"><b>Transaction log</b><span id="lt"></span></div>
+<div id="log" aria-hidden="true"></div>
+<div id="alt"></div>
+<div id="dark" aria-hidden="true">Power cut!</div>
+<div id="tip" role="status" hidden></div>
+</section>
+<section id="recap">
+<p><span class="c">What</span><span><b>Shrink:</b> pages at the end of the file move to empty spots nearer the front, then the empty end is cut off.</span></p>
+<p><span class="c">How</span><span>For each page: claim a spot, copy the rows, repoint, commit, free the old spot.</span></p>
+<p><span class="c">Log</span><span>The rows themselves are logged, so a power cut can’t lose them. In the lab: 1.3 MB of log for each MB moved.</span></p>
+<p><span class="c good">Good</span><span>The disk gets its space back. You can stop halfway and keep the pages already moved.</span></p>
+<p><span class="c bad">Bad</span><span>Lots of log, lots of reading and writing, and an index left in the wrong order.</span></p>
+<p><span class="c">Use it</span><span>Once, after a big cleanup, when that space won’t be needed again. Try <code>TRUNCATEONLY</code> first. Leave spare room.</span></p>
+<p><span class="c">After</span><span>Reorganize the indexes. A rebuild can make the file grow again.</span></p>
+</section>
+<style>
+nav{display:flex;gap:10px;align-items:center;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+button.main{background:var(--ink);color:var(--bg);flex:1}
+#o1,#o2{background:#1d5bb8;border-color:#1d5bb8;color:#fff}
+small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+#low{display:flex;gap:14px;justify-content:space-between}#num{flex:none;font-variant-numeric:tabular-nums}
+@media(max-width:560px){main{gap:7px;padding:8px 12px}#head h1{font-size:20px}.who div{font-size:14px;padding:7px 10px}.who b{font-size:15px}#stage{padding:6px 8px 10px}nav{gap:8px}nav button{min-height:48px;padding:0 13px;font-size:16px}#recap{font-size:16px;padding:14px 12px}#recap p{gap:10px;grid-template-columns:70px 1fr}}
+@media(max-width:350px){#head h1{font-size:18px}.hb{gap:6px}#head #top{font-size:14px;padding:0 9px}nav button{padding:0 9px;font-size:15px}.who b{font-size:14px}}
+@media(max-height:480px) and (min-width:560px){#pic{max-width:440px}}
+</style>
+<style>
+#o1,#o2{line-height:1.15;padding-block:6px}
+#more{display:grid;gap:10px}
+#why,#key{background:var(--panel);border-radius:8px;padding:12px 14px;font-size:16px;line-height:1.45}
+#more h2{font-size:18px;line-height:1.2;margin:0 0 6px}
+#why p{margin:0 0 10px;max-width:70ch}#why p:last-child{margin:0}
+.src{display:inline-block;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:700;margin-right:4px;color:#fff;background:#1d5bb8}.src.lab{background:#7b3fa0}.src.own{background:#5d5750}
+#why a{color:var(--link);font-weight:600}
+#key ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:9px 20px}
+#key li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.4}
+.sw{width:32px;height:24px;margin-top:-1px;display:block}
+#tip .sw{float:left;margin:0 10px 0 0}
+#more code,#recap code{font:600 .9em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.end #recap{gap:11px}
+</style>
+<nav>
+<button id="back">Back</button>
+<button id="replay" hidden>Watch again</button>
+<button id="next" class="main">Start</button>
+<button id="o1" class="main" hidden></button>
+<button id="o2" class="main" hidden></button>
+</nav>
+<div id="more">
+<section id="why"><h2>Why?</h2><div id="wt"></div></section>
+<section id="key"><h2>What’s on the screen</h2><ul id="kl"></ul></section>
+</div>
+<div id="low"><small>Simplified: a real file has thousands of pages or millions. Lab numbers are from one run on a 1 GB test database, SQL Server 2022, with one big row per page.</small><small id="num"></small></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)');
+const SND=(()=>{
+ let ac=null,out=null,nz=null,ok=true;
+ try{ok=localStorage.getItem('shrink-sound')!=='off'}catch(e){}
+ const wake=()=>{if(!ok)return;try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.6;out.connect(g);g.connect(ac.destination);
+   nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+ ['pointerdown','touchend','click','keydown'].forEach(e=>addEventListener(e,wake,true));
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+ function tone(f,d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),g=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);env(g,t,o.a||.008,o.v||.2,d);s.connect(g);g.connect(out);s.start(t);s.stop(t+d+.06)}
+ function noise(d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz;s.loop=true;f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;env(g,t,o.a||.01,o.v||.2,d);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.06)}
+ const run=(a,o)=>a.forEach((f,i)=>tone(f,o.d||.14,{...o,at:(o.at||0)+i*(o.gap||.1)}));
+ // one note per spot in the file: further along = higher, so pages in order sound like a rising scale
+ const scale=[262,294,330,392,440,523,587,659,784,880,1047,1175];
+ const S={
+  pop:()=>tone(520,.07,{to:820,type:'triangle',v:.08}),
+  note:i=>tone(scale[i]||262,.34,{type:'triangle',v:.2}),
+  back:()=>{tone(300,.3,{to:110,type:'sawtooth',v:.07});noise(.12,{f:500,v:.25})},
+  fly:()=>noise(.7,{type:'bandpass',f:400,to:2200,q:1.1,v:.22,a:.2}),
+  plop:()=>tone(700,.14,{to:180,v:.24}),
+  write:()=>{for(let i=0;i<7;i++)noise(.03,{type:'highpass',f:2200+i*150,v:.2,at:i*.055})},
+  link:()=>{tone(880,.12,{type:'triangle',v:.14});tone(1319,.22,{type:'triangle',v:.13,at:.1})},
+  poof:()=>noise(.4,{f:2400,to:200,v:.4}),
+  drop:()=>{for(let i=0;i<5;i++)noise(.16,{type:'bandpass',f:900-i*120,v:.3,at:i*.09});tone(110,.4,{to:45,v:.35,at:.2})},
+  line:()=>{tone(196,.18,{type:'square',v:.06});tone(196,.18,{type:'square',v:.06,at:.24})},
+  snip:()=>[0,.2].forEach(at=>{noise(.05,{type:'highpass',f:3200,v:.4,at});tone(2300,.05,{to:1500,type:'square',v:.05,at:at+.04})}),
+  fall:()=>{tone(1200,.45,{to:260,v:.09});tone(120,.25,{to:50,v:.5,at:.45});noise(.12,{f:600,v:.4,at:.45})},
+  stretch:()=>{tone(110,1,{to:330,type:'sawtooth',v:.06,a:.1});noise(1,{type:'bandpass',f:300,to:1400,q:3,v:.2,a:.2})},
+  stamp:()=>{tone(150,.3,{to:45,v:.5});noise(.14,{f:500,v:.32})},
+  power:()=>{tone(420,.9,{to:38,type:'sawtooth',v:.12});noise(.5,{f:700,to:80,v:.45});tone(60,.5,{to:30,v:.4,at:.1})},
+  boot:()=>run([196,262,330,392,523],{type:'triangle',v:.12,d:.2,gap:.16}),
+  right:()=>run([523,659,784,1047],{type:'triangle',v:.17,d:.18,gap:.085}),
+  wrong:()=>run([392,370,349,262],{type:'sawtooth',v:.06,d:.2,gap:.14}),
+  sad:()=>run([330,262],{type:'triangle',v:.14,d:.35,gap:.24}),
+  fanfare:()=>{run([392,523,659],{type:'triangle',v:.14,d:.12,gap:.11});tone(784,.6,{type:'triangle',v:.15,at:.33});tone(1047,.6,{v:.06,at:.33})}
+ };
+ return{get on(){return ok},
+  set(v){ok=v;try{localStorage.setItem('shrink-sound',v?'on':'off')}catch(e){}if(v)wake();else if(ac)ac.suspend().catch(()=>{})},
+  play(n,a){if(!ok||!ac||ac.state==='closed')return;try{S[n](a)}catch(e){}},
+  buzz(p){if(ok)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}}
+})();
+const ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const paintSnd=()=>{const b=$('snd');b.innerHTML=SND.on?ON:OFF;b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Sound on':'Sound off');b.title=SND.on?'Sound on':'Sound off'};
+
+
+// ---------- the picture ----------
+const W=38,X=i=>13+i*W,M=i=>X(i)+17,Y=66,H=48,Y2=Y+H+5,YM=183;
+const shade=['','#4583d6','#3672c6','#2861b2','#1d5099','#143f7e','#0d2f62'];
+const start=[,0,1,7,8,9,10],one=[,0,1,7,8,9,2],mixed=[,0,1,5,4,3,2],tidy=[,0,1,2,3,4,5],copy2=[,6,7,8,9,10,11];
+const page=(p,x,y,o='')=>`<g transform="translate(${x} ${y})" data-k="page" ${o}><rect width="34" height="${H}" rx="5" fill="${shade[p]}"/><text x="17" y="31" font-size="21" fill="#fff">${p}</text></g>`;
+const ghost=(p,x,y)=>`<g transform="translate(${x} ${y})" data-k="mem"><rect x="1.5" y="1.5" width="31" height="${H-3}" rx="5" fill="var(--panel)" stroke="${shade[2]}" stroke-width="3" stroke-dasharray="5 4"/><text x="17" y="31" font-size="21" fill="var(--link)">${p}</text></g>`;
+const arc=(a,b)=>{const d=Math.abs(b-a);return{x0:M(a),x1:M(b),cx:(M(a)+M(b))/2,cy:Y+H+14+d*9}};
+let cur={};
+// where: spot of each page. link: what the pointers still say. from: old copy. claim: spot marked used but empty. mem: page only in memory. hl: part to light up. line: cut before this spot
+function draw(o){
+ cur=o;const link=o.link||o.where,size=o.size||12,hl=o.hl||'',ring='stroke="#f2b632" stroke-width="4"';let s='';
+ s+=`<rect data-k="file" x="8" y="${Y-6}" width="${size*W+6}" height="${H+12}" rx="8" fill="var(--panel)" ${hl==='file'?ring:'stroke="var(--line)" stroke-width="2"'}/>`;
+ for(let p=1;p<=6;p++){const on=o.act===p&&o.ptr!==0||hl==='index';s+=`<line data-k="ptr" x1="240" y1="28" x2="${M(link[p])}" y2="${Y-1}" stroke="${on?(hl==='index'?'#f2b632':'var(--red)'):'var(--line)'}" stroke-width="${on?3.5:1.3}"/>`}
+ s+=`<g data-k="index"><rect x="172" y="3" width="136" height="27" rx="6" fill="${o.act&&o.ptr!==0?'#c8371e':'#5d5750'}" ${hl==='index'?ring:''}/><text x="240" y="22" font-size="16" fill="#fff">Index page</text></g>`;
+ for(let i=0;i<size;i++)s+=`<rect data-k="empty" x="${X(i)}" y="${Y}" width="34" height="${H}" rx="5" fill="var(--cell)"/>`;
+ if(o.fill)s+=`<g data-k="old" class="fill"><rect x="${X(2)}" y="${Y}" width="${4*W+34}" height="${H}" rx="5" fill="#756c61"/><text x="${M(4)}" y="${Y+30}" font-size="16" fill="#fff">Old table</text></g>`;
+ if(o.from!=null)s+=page(o.act||o.fp,X(o.from),Y,'opacity=".4"').replace('"page"','"faded"');
+ for(let p=1;p<=6;p++)if(o.gone!==p)s+=o.mem===p?ghost(p,X(o.where[p]),Y):page(p,X(o.where[p]),Y,`class="p${p}"`);
+ if(hl==='pages'||hl==='empty'){const used=Object.values(o.where);for(let i=0;i<size;i++)if(used.includes(i)===(hl==='pages'))s+=`<rect x="${X(i)-1}" y="${Y-1}" width="36" height="${H+2}" rx="6" fill="none" ${ring}/>`}
+ for(let p=1;p<6;p++){const a=arc(link[p],link[p+1]),back=link[p+1]<link[p],hot=(o.act===p||o.act===p+1)&&o.ptr!==0,seen=(o.read||0)>p;
+  s+=`<path data-k="link" d="M${a.x0} ${Y2} Q${a.cx} ${a.cy+5} ${a.x1} ${Y2}" fill="none" stroke="${hot||seen&&back?'var(--red)':hl==='links'?'#f2b632':'var(--link)'}" stroke-width="${seen||hot||hl==='links'?3.5:1.8}" stroke-linecap="round"/>`}
+ if(size===7)s+=`<text x="376" y="${Y+30}" font-size="15" fill="var(--soft)">Back to the disk</text>`;
+ if(o.map){const full=i=>Object.values(o.where).includes(i)&&!(o.gone&&o.where[o.gone]===i)||o.fill&&i>1&&i<7||o.from===i||o.claim===i;
+  s+=`<g data-k="map"><rect x="8" y="${YM-5}" width="${size*W+6}" height="24" rx="6" fill="${hl==='map'?'#ffe27a':'transparent'}" ${hl==='map'?ring:''}/>`;
+  for(let i=0;i<size;i++)s+=`<rect x="${X(i)}" y="${YM}" width="34" height="14" rx="3" fill="${full(i)?'#f2b632':'none'}" stroke="${o.flip===i?'var(--red)':'#b98700'}" stroke-width="${o.flip===i?4:1.6}"/>`;s+='</g>'}
+ if(o.line){const l=o.line;s+=`<g class="cut" data-k="cut"><line x1="${X(l)-2}" y1="${Y-22}" x2="${X(l)-2}" y2="${Y+H+14}" stroke="var(--red)" stroke-width="4" stroke-dasharray="7 5"/><text x="${l>9?X(l)-8:X(l)+4}" y="${Y-13}" font-size="15" style="text-anchor:${l>9?'end':'start'};paint-order:stroke" stroke="var(--panel)" stroke-width="5" fill="var(--red)">Cut here</text></g>`}
+ if(o.new!=null)s+=`<rect data-k="spot" x="${X(o.new)-2}" y="${Y-2}" width="38" height="${H+4}" rx="7" fill="none" ${ring}/>`;
+ $('pic').innerHTML=s;
+ const used=6+(o.fill?5:0)+(o.from!=null?1:0);
+ $('t1').textContent=`${size} pages, ${size-used} empty`;$('c1').className=o.k1||'';
+}
+const card=(w,n=6)=>{const j=[1,2,3,4,5].filter(p=>p<n&&w[p+1]<w[p]).length;$('t2').textContent=j===1?'1 jump back':j+' jumps back';$('c2').className=j?'no':n===6?'ok':''};
+// log chunks. The widths are to scale: about 75% rows, 25% everything else, as measured
+const claim=['map','','new spot is used'],rows=p=>['rows',p,`rows of page ${p}`],ptr=['ptr','','new pointers'],ok=['ok','','commit'],free=['map','','old spot freed'];
+const set=(p,n=5)=>[claim,rows(p),ptr,ok,free].slice(0,n),all=[...set(6),...set(5),...set(4),...set(3)];
+const kind={rows:'rows',ptr:'ptrlog',map:'maplog',ok:'oklog',fix:'fixlog'};
+function log(a,fresh=0){$('log').innerHTML=a.map((c,i)=>`<i data-k="${kind[c[0]]}" class="${c[0]}${i>=a.length-fresh?' new':''}">${c[1]}</i>`).join('');
+ $('lt').textContent=a.length?'Logged: '+a[a.length-1][2]:'Nothing logged yet'}
+const LIST=[['#5d5750','1','Start a small transaction','',4],['#b98700','2','Mark the new spot as used','',5],['#ee8f3a','3','<b>The rows of page 6</b>','7.9 KB',100],['#1d5bb8','4','Fix the neighbours’ links','',6],['#1d5bb8','5','Fix the index page','',6],['#23724a','6','Commit: the move counts','',4],['#b98700','7','Free the old spot, on its own','',8,1]];
+const listView=()=>LIST.map(r=>`<div class="r${r[5]?' sep':''}"><b style="background:${r[0]}">${r[1]}</b><span>${r[2]}</span><span><i style="width:${r[4]}%;background:${r[0]}"></i>${r[3]}</span></div>`).join('');
+const tripView=()=>'<div class="trip"><div><b>Log file</b><i>6</i>Stays until it’s backed up</div><div><b>Log backup</b><i>6</i>The backup grows too</div><div><b>Other servers</b><i>6</i>Every copy redoes the move</div></div>';
+
+// ---------- everything on the screen, explained ----------
+const sw=x=>`<svg class="sw" viewBox="0 0 32 24" aria-hidden="true">${x}</svg>`,box=(f,t='',c='#fff')=>sw(`<rect x="4" width="24" height="24" rx="4" fill="${f}"/><text x="16" y="17" font-size="14" font-weight="700" text-anchor="middle" fill="${c}">${t}</text>`),sliver=f=>sw(`<rect x="12" width="8" height="24" fill="${f}"/>`);
+const KEY={
+ file:[sw('<rect x="1.5" y="4" width="29" height="16" rx="4" fill="none" stroke="var(--line)" stroke-width="2.5"/>'),'<b>The data file.</b> One long row of pages. A 1 GB file has 131,072 of them; we draw 12 so you can count along.',o=>1],
+ page:[box('#2861b2','3'),'<b>A page of our table,</b> 8 KB, full of rows. The number is its place in the index order. Darker means later, so you can see at a glance whether the order is right.',o=>1],
+ empty:[box('var(--cell)'),'<b>An empty spot:</b> room for one page. It’s free to use again, but it’s still part of the file. (“Spot” is our word.)',o=>1],
+ old:[box('#756c61'),'<b>The old table</b> that nobody needs any more. It fills five pages.',o=>o.fill],
+ index:[sw('<rect y="5" width="32" height="14" rx="4" fill="#5d5750"/>'),'<b>The index page.</b> It sits one level above our six pages and says where each one lives. It’s a page in the file too, but we draw it on top so you can see it work.',o=>1],
+ ptr:[sw('<path d="M30 3 3 21" stroke="var(--line)" stroke-width="2.5"/>'),'<b>Thin lines:</b> the index page’s pointers, one for each page.',o=>1],
+ link:[sw('<path d="M3 5Q16 30 29 5" fill="none" stroke="var(--link)" stroke-width="3"/>'),'<b>Curved lines:</b> the links from each page to the next one. Every page also knows the previous one; we draw one line for both.',o=>1],
+ hot:[sw('<path d="M3 5Q16 30 29 5" fill="none" stroke="var(--red)" stroke-width="4"/>'),'<b>Red lines:</b> pointers that this page move has to fix.',o=>o.act&&o.ptr!==0],
+ backarc:[sw('<path d="M3 5Q16 30 29 5" fill="none" stroke="var(--red)" stroke-width="4"/>'),'<b>Red curves:</b> here the reader had to jump back in the file.',o=>o.read&&JSON.stringify(o.where)===JSON.stringify(mixed)],
+ map:[sw('<rect x="1.5" y="6" width="13" height="12" rx="3" fill="#f2b632" stroke="#b98700" stroke-width="1.5"/><rect x="17.5" y="6" width="13" height="12" rx="3" fill="none" stroke="#b98700" stroke-width="1.5"/>'),'<b>The map:</b> one box for each spot. Yellow means used, hollow means empty.',o=>o.map],
+ cut:[sw('<path d="M16 0V24" stroke="var(--red)" stroke-width="4" stroke-dasharray="6 3"/>'),'<b>The red line:</b> where the file will end. Everything to the right of it has to be empty before SQL Server can cut.',o=>o.line],
+ spot:[sw('<rect x="5" y="2" width="22" height="20" rx="4" fill="var(--cell)" stroke="#f2b632" stroke-width="3.5"/>'),'<b>Yellow outline:</b> the spot this page is moving to.',o=>o.new!=null],
+ faded:[sw('<rect x="4" width="24" height="24" rx="4" fill="#0d2f62" opacity=".4"/>'),'<b>The faded page:</b> the old copy. For a short moment both copies exist.',o=>o.from!=null],
+ mem:[sw('<rect x="5" y="1.5" width="22" height="21" rx="4" fill="none" stroke="#3672c6" stroke-width="3" stroke-dasharray="5 3"/>'),'<b>The dashed page</b> is only in memory. It hasn’t been written to the data file yet.',o=>o.mem],
+ ball:[sw('<circle cx="16" cy="12" r="8" fill="#f2b632" stroke="#141210" stroke-width="2.5"/>'),'<b>The yellow ball</b> reads the pages in index order. It plays one note for each spot, and further along sounds higher. So pages in order sound like a rising scale.',(o,s)=>s.ball],
+ c1:[sw('<rect y="4" width="32" height="16" rx="4" fill="var(--cell)"/>'),'<b>Data file:</b> how big the file is, and how many of its pages are empty. The size on disk counts the empty ones too.',o=>1],
+ c2:[sw('<rect y="4" width="32" height="16" rx="4" fill="#23724a"/>'),'<b>Reading 1 to 6:</b> how often the reader has to go backwards. SQL Server doesn’t count jumps, it reports a fragmentation percentage. Jumps are easier to see.',o=>1],
+ log:[sw('<rect y="6" width="32" height="12" rx="3" fill="var(--cell)"/>'),'<b>The transaction log:</b> SQL Server’s diary, kept in a file of its own. Every change is written here, in order.',o=>1],
+ rows:[box('#ee8f3a','6','#141210'),'<b>Orange:</b> the rows of a page, written out in full. About three quarters of the log, as measured in the lab.',(o,s)=>s.log.length],
+ maplog:[sliver('#f2b632'),'<b>Yellow sliver:</b> a change to the map. A spot is now used, or free.',(o,s)=>s.log.length],
+ ptrlog:[sliver('#1d5bb8'),'<b>Blue sliver:</b> pointers that changed.',(o,s)=>s.log.length>2],
+ oklog:[sliver('#23724a'),'<b>Green sliver:</b> the commit. From here on the move counts.',(o,s)=>s.log.length>3],
+ fixlog:[box('#b98ad6'),'<b>Purple:</b> the log written by the rebuild or the reorganize. We haven’t measured how much, so the size is only a drawing.',(o,s)=>s.log.some(c=>c[0]==='fix')],
+ bars:[sw('<rect y="7" width="32" height="10" rx="3" fill="#ee8f3a"/>'),'<b>The bars:</b> how much log each entry takes. Number 3 and the total are measured in the lab. How the rest is split between the small ones is only a drawing.',(o,s)=>s.view==='list'],
+ trip:[box('#ee8f3a','6','#141210'),'<b>The orange blocks:</b> the rows of page 6. The same rows are written again in every place the log goes.',(o,s)=>s.view==='trip'],
+ arrows:[sw('<text x="16" y="19" font-size="22" font-weight="700" text-anchor="middle" fill="var(--ink)">→</text>'),'<b>The arrows:</b> the log being copied. Other servers get it directly, or from the log backups, depending on the setup.',(o,s)=>s.view==='trip']
+};
+
+// ---------- the steps ----------
+const U={chain:['Microsoft: what are pages?','https://techcommunity.microsoft.com/blog/SQLServer/fragmentation-part-2-what-are-pages/383112'],shrink:['DBCC SHRINKFILE','https://learn.microsoft.com/sql/t-sql/database-console-commands/dbcc-shrinkfile-transact-sql'],pages:['Pages and extents guide','https://learn.microsoft.com/sql/relational-databases/pages-and-extents-architecture-guide'],log:['Transaction log guide','https://learn.microsoft.com/sql/relational-databases/sql-server-transaction-log-architecture-and-management-guide'],index:['Index maintenance','https://learn.microsoft.com/sql/relational-databases/indexes/reorganize-and-rebuild-indexes'],paul:['Paul Randal on shrinking','https://www.sqlskills.com/blogs/paul/why-you-should-not-shrink-your-data-files/']};
+const docs=(t,u)=>`<p><span class="src">Docs</span> ${t} <a href="${U[u][1]}" target="_blank" rel="noopener">${U[u][0]}</a></p>`,lab=t=>`<p><span class="src lab">Measured in the lab</span> ${t}</p>`,note=t=>`<p>${t}</p>`,own=t=>`<p><span class="src own">Not measured yet</span> ${t}</p>`;
+const G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ';
+const CH=['The file','The hole','The plan','Move one page','Open the log','Move the rest','The price','Tidy up','Recap'];
+const A={where:start,map:1},P={where:one,map:1,line:7},D={where:mixed,size:7,map:1},NR='Not read yet',MV='Moving pages…';
+const steps=[
+ // 1 the file
+ {c:0,st:{where:start,fill:1},log:[],r:NR,next:'Start',say:'A <b>shrink</b> makes a data file smaller. It moves pages from the end to empty spots nearer the front, then cuts off the end.',tip:'Let’s take it apart, one small step at a time.',
+  why:note('Every step has a <b>Why?</b> down here, with where it comes from: <span class="src">Docs</span> for Microsoft or a known expert, <span class="src lab">Measured in the lab</span> for our own test.')+note('Below that, <b>What’s on the screen</b> explains every part of the picture. You can also tap any part of the picture itself.')},
+ {c:0,st:{where:start,fill:1,hl:'pages'},log:[],r:NR,say:'This is a <b>data file</b>. It’s one long row of <b>pages</b>, 8 KB each. Your rows live inside the pages.',tip:'Our table has six: page 1 to page 6.',sound:'pop',
+  why:docs('SQL Server reads and writes a data file in whole pages, never in single rows. That’s why a shrink also works page by page.','pages')+note('Our six pages belong to a table with a clustered index, so the rows are kept in key order: the lowest keys on page 1, the highest on page 6.')},
+ {c:0,st:{where:start,fill:1,hl:'index'},log:[],r:NR,say:'On top sits the <b>index page</b>. It knows where every page of the table is.',tip:'Looking for one row? Ask the index page, then go straight there.',sound:'link',
+  why:note('This is why you can’t just pick up a page and drop it somewhere else. The index page would still point to the old spot, and the rows would be lost to everyone who looks for them.')+note('Remember these lines. Each time a page moves, one of them has to be fixed.')},
+ {c:0,st:{where:start,fill:1,hl:'links'},log:[],r:NR,say:'The pages also know each other. Page 3 has a <b>link</b> to page 4, and one back to page 2.',tip:'So you can read page after page without asking the index page again.',sound:'link',
+  why:docs('In an index, the pages of each level are chained in both directions, in key order.','chain')+note('The chain follows the <b>key order</b>, not the place in the file. Page 2 and page 3 are far apart here, and the link simply crosses the gap. That difference becomes the big problem later on.')},
+ {c:0,st:{where:start,fill:1,map:1,hl:'map'},log:[],r:NR,say:'How does SQL Server know which spots are empty? It keeps a <b>map</b>.',tip:'Yellow is used, hollow is empty.',sound:'write',
+  why:docs('In real life the map is a few special pages in the same file. The Global Allocation Map (GAM) tracks blocks of 8 pages, one map page for about 4 GB. Page Free Space (PFS) pages track single pages. Index Allocation Map (IAM) pages say which blocks belong to which table.','pages')+note('We draw them as one simple map. A shrink uses it for two things: to find the last used page, and to find an empty spot near the front.')},
+ // 2 the hole
+ {c:1,st:A,log:[],r:NR,play:dropOld,say:'Now a big old table gets dropped. Its five pages are empty, <b>but the file is still just as big.</b>',tip:'Look at the map: five boxes went hollow.',
+  why:note('Dropping a table only clears it from the map. SQL Server keeps the space, because databases usually grow again, and reusing an empty spot is much cheaper than growing the file.')+lab('We dropped a table of about 400 MB. Used space went from 505.9 MB to 104.5 MB. The file stayed at 1,024 MB.')},
+ {c:1,st:{...A,read:6},log:[],r:start,ball:1,play:readIt,say:'Before we touch anything, let’s read our table in order, page 1 to page 6.',tip:G+'The next page is always further ahead. It even sounds right.',
+  why:note('This is what happens when a query wants many rows in a row, like “all orders of March”. SQL Server follows the links from page to page.')+docs('When the order in the file matches the order in the index, SQL Server can fetch many neighbouring pages in one go. That makes big reads faster.','index')+note('There’s a gap in the middle, but the reader never has to go back. Remember this sound for later.')},
+ {c:1,st:A,log:[],r:start,ask:['Yes, all six','No, only one'],yes:1,sound:'pop',say:'The file has six empty spots now. We want that space back.',tip:'Can SQL Server just cut all six off?',
+  why:note('Think of the file as a strip of paper. What can you do with scissors, if you’re only allowed one straight cut, and only from the end?')},
+ {c:1,st:{...A,line:11},log:[],r:start,guess:1,play:showTail,say:'<b>Only one.</b> A file can only be cut from the end, and page 6 is in the way.',tip:'The five empty spots in the middle are stuck.',
+  why:docs('There’s a command for exactly this cut: <code>DBCC SHRINKFILE (name, TRUNCATEONLY)</code>. It gives back the empty end and moves nothing. No pages move, so no order is lost. <b>Always try this one first.</b>','shrink')+lab('Our file had about 920 MB free, but only 52.7 MB of it was at the end.')},
+ // 3 the plan
+ {c:2,st:{...A,line:7},log:[],r:start,sound:'line',say:'So we ask for more: <code>DBCC SHRINKFILE</code> with a target of 7 pages. The red line shows where the file will end.',tip:'Everything past the line has to move first.',
+  why:note('Why 7 and not 6? Our table needs six pages, and one spare spot leaves a little room to work in. In real life leave more, or the file has to grow again tomorrow.')+docs('You can’t go too far by accident. SQL Server never shrinks a file below the space that’s in use.','shrink')+lab('We ran <code>DBCC SHRINKFILE (N\'ShrinkLab\', 169)</code>. The number is the target size in MB: the used space, plus some room.')},
+ {c:2,st:{...A,line:7},log:[],r:start,ask:['Page 3','Page 6'],yes:1,sound:'pop',say:'Pages 3, 4, 5 and 6 are past the red line, and there are five empty spots in front of it.',tip:'Which page moves first?',
+  why:note('Page 3 is the closest to the line. Page 6 is the last one in the file. SQL Server doesn’t look at what’s inside a page here, only at where it sits.')},
+ // 4 move one page
+ {c:3,st:{...A,line:7,act:6,ptr:0,new:2},log:[],r:start,guess:1,play:pick,say:'<b>1. Pick.</b> The very last page goes first: page 6. It gets the first empty spot at the front.',tip:'From the back, to the front.',
+  why:docs('A shrink looks for the highest used page in the file, moves it as far to the front as it can, and does that again and again.','paul')+lab('The last row of our table (id 12,800) moved first, from page 104,814 to page 416. The next page went to 417, right behind it.')+note('Working from the end makes sense for the goal: every page moved makes the empty end a bit longer. But nobody is thinking about the order of the pages…')},
+ {c:3,st:{...A,line:7,act:6,ptr:0,new:2,claim:2,flip:2},log:set(6,1),r:MV,play:claimIt,say:'<b>2. Claim.</b> Before anything is copied, the new spot is marked as used in the map.',tip:'And our first entry lands in the transaction log.',
+  why:note('Other people keep working while a shrink runs. If the spot wasn’t claimed first, a new row from someone else could land in the same place.')+note('The map is data too, so even this tiny change is logged. That’s the thin yellow sliver.')},
+ {c:3,st:{where:one,map:1,link:start,line:7,from:10,act:6,ptr:0,new:2},log:set(6,2),r:MV,play:copyOne,say:'<b>3. Copy.</b> The rows of page 6 are written into the new spot. For a moment there are two copies.',tip:'And all of those rows go into the log too!',
+  why:lab('We opened the log and found all 12,800 of our rows in it, in full. The move is logged as rows being inserted into a new page (<code>LOP_INSERT_ROWS</code>).')+note('That’s why the orange block is so big. A bit later we’ll open the log and see why SQL Server does this.')+note('The old copy is still the one that counts, because all the pointers still go there.')},
+ {c:3,st:{where:one,map:1,line:7,from:10,act:6},log:set(6,3),r:MV,play:repoint,say:'<b>4. Repoint.</b> The index page and the neighbour, page 5, still point to the old spot. Now they point to the new one.',tip:'Follow the red lines.',
+  why:note('Page 6 can be reached in two ways: from the index page, and from its neighbour. Both have to change, or somebody ends up at the old copy. A page in the middle has two neighbours to fix.')+lab('We moved 12,800 pages and counted 12,850 changes on the index pages: about one for each page.')+note('A pointer is just a small number, so this takes little log. That’s the blue sliver.')},
+ {c:3,st:{where:one,map:1,line:7,from:10,act:6,ptr:0},log:set(6,4),r:MV,play:commitIt,say:'<b>5. Commit.</b> Claim, copy and repoint were one small transaction. Now it’s saved.',tip:'From here on, page 6 lives in its new spot.',
+  why:note('A <b>transaction</b> is all or nothing. If something goes wrong before the commit, the whole move is undone and the old copy is still there, untouched.')+docs('Each page gets its own small transaction, so you can stop a shrink at any moment and keep all the pages that were already moved.','shrink')+lab('In the log this transaction has a name: <code>SwapPage</code>.')},
+ {c:3,st:P,log:set(6),r:MV,play:freeOne,say:'<b>6. Free.</b> Nobody points to the old copy any more, so its spot is emptied and marked as free.',tip:'One page done. Three to go.',
+  why:note('This happens after the commit, as a small job of its own. If it came first, there would be a moment with no safe copy at all.')+lab('This second transaction is called <code>DeallocTempSwapPage</code>. We counted about 26,180 transactions for 12,800 pages: about two for each page.')+note('The page isn’t wiped clean. The map just says the spot is free, and whoever needs it next writes over it.')},
+ // 5 open the log
+ {c:4,st:P,view:'list',log:set(6),r:MV,sound:'write',say:'Let’s open the log. This is everything SQL Server wrote down to move <b>one</b> page.',tip:'Number 3 is about three quarters of it.',
+  why:lab('Moving one 8 KB page wrote about 10.6 KB of log. 7.9 KB of that, about three quarters, was the rows. All the bookkeeping together was the rest.')+note('The dashed line in the list is the border between the two transactions: the move itself (1 to 6), and freeing the old spot (7).')+note('Every entry also has a small header of its own. So the log comes out bigger than the rows that were moved.')},
+ {c:4,st:{...P,mem:6},log:set(6),r:MV,sound:'pop',say:'But why write down all the rows? Wouldn’t “page 6 moved to spot 3” be enough?',tip:'Here’s a secret: the new page 6 isn’t in the data file yet. It’s only in memory.',
+  why:docs('SQL Server changes pages in memory, because that’s fast. The data file gets the changed pages a bit later, for example at the next checkpoint.','log')+docs('There’s one strict rule, called <b>write-ahead logging</b>: the log goes to disk first, the changed page only after that. So the log is always ahead of the data file.','log')},
+ {c:4,st:{...P,mem:6},log:set(6),r:MV,ask:['It’s lost forever','It comes back'],yes:1,sound:'pop',say:'The move is committed and the log is safe on disk. The new page 6 is only in memory, and the old spot is already free.',tip:'Now the power goes out. What happens to page 6?',
+  why:note('Memory forgets everything without power. The data file and the log file are on disk, so they survive.')+note('Think about where a full copy of those rows can still be found.')},
+ {c:4,st:P,log:set(6),r:MV,guess:1,play:power,say:'<b>It comes back!</b> SQL Server starts, reads the log, and builds page 6 again from the rows in it.',tip:G+'This is why the rows are logged. The log was the only safe copy left.',
+  why:docs('This is called <b>crash recovery</b>. Committed work that didn’t reach the data file is done again (redo). Work that wasn’t committed is undone (undo).','log')+note('With only a note saying “page 6 moved”, SQL Server would have to go back to the old spot for the rows. But that spot is free, and somebody else may have written over it by now.')},
+ {c:4,st:P,view:'trip',log:set(6),r:MV,sound:'fly',say:'And those rows travel on. The log is copied into your <b>log backups</b>, and sent to every <b>other server</b> that keeps a copy of the database.',tip:B+'One shrink, paid for in many places.',
+  why:docs('In the full recovery model, log space can only be used again after a log backup. Until then a big shrink makes the log file grow.','log')+note('Servers in an availability group replay the same log, so they repeat every page move. If the network or the disks can’t keep up, they fall behind.')+note('So before a big shrink, check three things: free space on the log disk, how often log backups run, and how far behind the other servers are.')},
+ // 6 the rest
+ {c:5,st:{where:mixed,map:1,line:7},log:all,r:MV,play:rest,next:'Cut the file',say:'Pages 5, 4 and 3 go the same way: pick, claim, copy, repoint, commit, free.',tip:B+'In the lab, moving about 100 MB wrote about 132 MB of log.',
+  why:docs('Everything a data file shrink does is fully logged, and it uses a lot of disk and processor time.','paul')+lab('That’s about 1.3 MB of log for every MB moved. If that rate held, moving 500 GB would write about 650 GB of log. Your number will differ: we had one big row on each page.')+note('It took 2.8 seconds in an empty lab. On a busy server, a page may be <b>locked</b> by someone (a lock means “I’m using this, please wait”), and then the shrink waits too.')},
+ {c:5,st:{...D,k1:'ok'},log:all,r:MV,play:cutIt,say:'<b>Cut.</b> Nothing is left past the red line, so the end of the file is cut off.',tip:G+'The file went from 12 pages to 7, and the disk gets its space back.',
+  why:note('This is the quick part. All the slow work was moving the pages out of the way. The file simply gets a new, earlier end.')+lab('Our file went from 1,024 MB to 169 MB.')+note('Careful: this is only the <b>data</b> file. If the log file grew during the shrink, it stays big.')},
+ // 7 the price
+ {c:6,st:D,log:all,r:'Not read again yet',ask:['It jumps around','It’s smooth again'],yes:0,sound:'pop',say:'The file is small and looks tidy. Let’s read page 1 to page 6 again, like we did before.',tip:'What will it sound like?',
+  why:note('Look at the colours first. Before the shrink they went from light to dark, from left to right.')+note('The links are all correct. Every page is still found, and no row is lost. The only question is <b>where</b> the next page is.')},
+ {c:6,st:{...D,read:6},log:all,r:mixed,guess:1,ball:1,play:readIt,next:'Can we fix it?',say:'<b>This is fragmentation.</b> The last page moved first, so pages 3 to 6 now sit backwards.',tip:B+'In the lab, one shrink took it from 0.01% to 99.99%.',
+  why:docs('Fragmentation means the order in the index doesn’t match the order in the file any more.','index')+lab('We measured it with <code>sys.dm_db_index_physical_stats</code>. 12,800 pages were in 7 pieces before the shrink, and in 12,800 pieces after it.')+note('Who feels it? Mostly big reads that come from disk, because SQL Server can’t fetch many neighbouring pages in one go. Looking up a single row is as quick as before.')},
+ // 8 tidy up
+ {c:7,st:D,log:all,r:mixed,ask:['Yes, still 7 pages','No, it grows'],yes:1,sound:'pop',say:'One way to fix the order is to <b>rebuild</b> the index: write all pages again, in the right order.',tip:'Will the file stay small?',
+  why:note('Count the empty spots: there’s one. Now think about what SQL Server needs to do, if the table has to stay safe the whole time.')},
+ {c:7,st:{where:copy2,size:12,read:6,k1:'no',map:1},log:[...all,['fix','','the rebuild']],r:copy2,guess:1,ball:1,play:rebuild,next:'Try another way',say:'<b>It grows, right back to 12 pages.</b> A rebuild writes a whole new copy before it removes the old one.',tip:B+'In order again, but the shrink was for nothing.',
+  why:docs('A rebuild needs room for a complete second copy of the index. After a shrink that room is gone, so the file has to grow again.','index')+note('This is how people end up in a circle: shrink the file, rebuild the indexes, the file grows, shrink it again…')+own('We haven’t run this part in our lab. There, the file had about 65 MB free for a copy of about 100 MB, so we expect it to grow.')},
+ {c:7,st:{where:tidy,size:7,read:6,k1:'ok',map:1},log:[...all,['fix','','the reorganize']],r:tidy,tone:'good',ball:1,play:reorg,next:'Show me the recap',say:'<b>Reorganize instead.</b> <code>ALTER INDEX … REORGANIZE</code> swaps the pages inside the space they already have.',tip:G+'In order again, and the file stays small.',
+  why:docs('Reorganize needs only one 8 KB page of extra space. It takes two pages that are in the wrong order, swaps them, and goes on.','paul')+note('It isn’t free. Every swap is logged, so on a big table it writes a lot of log too. But like a shrink, it works in small steps and you can stop it at any time.')+own('How much log each one writes, and how low the fragmentation gets. A nice next experiment.')},
+ // 9 recap
+ {c:8,st:{where:tidy,size:7,map:1},log:all,r:tidy,end:1,tone:'good',next:'Start again',sound:'fanfare',say:'That’s a shrink, from the first page to the last: good for the disk, hard on the log, and bad for the order of your pages.',why:''}
+];
+
+// ---------- moving things ----------
+let s=0,tok=0,guess='';
+const STOP={};
+const ctx=my=>({
+ wait:ms=>new Promise((r,x)=>setTimeout(()=>my===tok?r():x(STOP),ms)),
+ tween:(ms,f)=>new Promise((r,x)=>{let t0;const go=t=>{if(my!==tok)return x(STOP);t0??=t;const k=Math.min(1,(t-t0)/ms);f(k<.5?2*k*k:1-(2-2*k)**2/2);k<1?requestAnimationFrame(go):r()};requestAnimationFrame(go)})
+});
+const add=h=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=h;$('pic').appendChild(g);return g};
+const hop=(g,a,b,k,lift=52)=>g.setAttribute('transform',`translate(${X(a)+(X(b)-X(a))*k} ${Y-Math.sin(k*Math.PI)*lift})`);
+const shake=()=>{const e=$('stage');e.classList.remove('quake');void e.getBoundingClientRect();e.classList.add('quake')};
+async function dropOld(o,c){
+ draw({where:start,fill:1,map:1});await c.wait(700);SND.play('drop');const f=document.querySelector('.fill');
+ await c.tween(1000,k=>f.setAttribute('opacity',1-k));draw(o.st);SND.play('write');await c.wait(500);
+}
+async function readIt(o,c,quick){
+ const w=o.st.where,base={...o.st,read:0};draw(base);$('c2').className='';$('t2').textContent='Reading…';
+ const ball='<circle r="8" fill="#f2b632" stroke="#141210" stroke-width="2.5" data-k="ball"/>';
+ let b=add(ball);b.setAttribute('transform',`translate(${M(w[1])} ${Y2})`);await c.wait(quick?200:500);SND.play('note',w[1]);await c.wait(quick?140:260);
+ for(let p=1;p<6;p++){
+  const a=arc(w[p],w[p+1]),back=w[p+1]<w[p],cy=a.cy+5;if(back)SND.play('back');
+  await c.tween(quick?230:back?620:400,k=>{const u=1-k;b.setAttribute('transform',`translate(${u*u*a.x0+2*u*k*a.cx+k*k*a.x1} ${u*u*Y2+2*u*k*cy+k*k*Y2})`)});
+  SND.play('note',w[p+1]);draw({...base,read:p+1});card(w,p+1);b=add(ball);b.setAttribute('transform',`translate(${M(w[p+1])} ${Y2})`);
+  if(back){shake();SND.buzz(40)}
+  await c.wait(quick?60:back?330:130);
+ }
+ await c.wait(300);
+}
+async function showTail(o,c){
+ draw(A);await c.wait(600);SND.play('line');draw(o.st);await c.wait(700);
+ const g=add(`<rect x="${X(11)-1}" y="${Y-1}" width="36" height="${H+2}" rx="6" fill="none" stroke="#23724a" stroke-width="4"/>`);SND.play('snip');await c.wait(900);
+ SND.play('back');shake();const q=add(`<rect x="${X(10)-1}" y="${Y-1}" width="36" height="${H+2}" rx="6" fill="none" stroke="#c8371e" stroke-width="5"/>`);await c.wait(900);
+}
+async function pick(o,c){
+ draw({...A,line:7});await c.wait(400);const g=add('');
+ for(const i of[11,10]){g.innerHTML=`<rect x="${X(i)-1}" y="${Y-1}" width="36" height="${H+2}" rx="6" fill="none" stroke="#c8371e" stroke-width="5"/>`;SND.play(i===10?'link':'pop');await c.wait(550)}
+ const h=add('');for(const i of[0,1,2]){h.innerHTML=`<rect x="${X(i)-1}" y="${Y-1}" width="36" height="${H+2}" rx="6" fill="none" stroke="#f2b632" stroke-width="5"/>`;SND.play(i===2?'link':'pop');await c.wait(400)}
+ await c.wait(300);
+}
+async function claimIt(o,c){draw({...o.st,claim:null,flip:null});log([]);await c.wait(700);SND.play('plop');draw(o.st);await c.wait(700);SND.play('write');log(o.log,1);await c.wait(700)}
+async function fly(p,from,to,c,ms){SND.play('fly');const g=add(page(p,0,0));await c.tween(ms,k=>hop(g,from,to,k));SND.play('plop');g.remove()}
+async function copyOne(o,c){
+ draw({...A,line:7,act:6,ptr:0,new:2,claim:2});log(set(6,1));await c.wait(600);await fly(6,10,2,c,1300);draw(o.st);await c.wait(400);SND.play('write');log(o.log,1);await c.wait(800);
+}
+async function repoint(o,c){
+ const a={...o.st,link:start};draw(a);log(set(6,2));await c.wait(900);SND.play('fly');const w=start.slice();
+ await c.tween(1500,k=>{w[6]=10-8*k;draw({...a,link:w})});SND.play('link');draw(o.st);await c.wait(400);SND.play('write');log(o.log,1);await c.wait(600);
+}
+async function commitIt(o,c){
+ draw(o.st);log(set(6,3));await c.wait(600);SND.play('stamp');SND.buzz(50);log(o.log,1);
+ const g=add(`<g><rect x="${M(2)-38}" y="${Y-26}" width="76" height="26" rx="6" fill="#23724a" stroke="#fff" stroke-width="2"/><text x="${M(2)}" y="${Y-8}" font-size="16" fill="#fff">Saved</text></g>`);
+ await c.tween(260,k=>g.setAttribute('transform',`translate(${M(2)*(1-(2-k))} ${(Y-13)*(1-(2-k))}) scale(${2-k})`));await c.wait(1300);
+}
+async function freeOne(o,c){draw({...P,from:10,fp:6});log(set(6,4));await c.wait(700);SND.play('poof');draw({...o.st,flip:10});await c.wait(450);SND.play('write');log(o.log,1);await c.wait(800)}
+async function power(o,c){
+ const d=$('dark');draw({...P,mem:6});await c.wait(700);SND.play('power');SND.buzz([80,60,200]);d.classList.add('on');draw({...P,gone:6});await c.wait(1900);
+ d.classList.remove('on');SND.play('boot');await c.wait(1500);
+ const i=document.querySelector('#log .rows');i.classList.add('new');SND.play('write');await c.wait(500);SND.play('fly');
+ const g=add(`<rect width="34" height="${H}" rx="5" fill="#ee8f3a"/><text x="17" y="31" font-size="21" fill="#141210">6</text>`),x0=20,y0=205;
+ await c.tween(1300,k=>g.setAttribute('transform',`translate(${x0+(X(2)-x0)*k} ${y0+(Y-y0)*k})`));SND.play('right');draw(o.st);await c.wait(900);
+}
+async function rest(o,c){
+ const w=one.slice();let l=set(6);draw(P);log(l);await c.wait(400);
+ for(const[p,from,to]of[[5,9,3],[4,8,4],[3,7,5]]){
+  draw({where:w,map:1,line:7,act:p,ptr:0,new:to,claim:to});await c.wait(260);await fly(p,from,to,c,680);
+  const old=w.slice();w[p]=to;draw({where:w,link:old,map:1,line:7,from,act:p});SND.play('write');l=[...l,...set(p)];log(l,5);await c.wait(380);
+  SND.play('link');draw({where:w,map:1,line:7,from,act:p});await c.wait(320);draw({where:w,map:1,line:7});await c.wait(230);
+ }
+}
+async function cutIt(o,c){
+ draw({where:mixed,map:1,line:7});await c.wait(600);SND.play('snip');await c.wait(500);draw({...D,line:7});
+ const g=add(Array.from({length:5},(_,i)=>`<rect x="${X(i+7)}" y="${Y}" width="34" height="${H}" rx="5" fill="var(--cell)" stroke="var(--line)" stroke-width="1.5"/>`).join(''));
+ SND.play('fall');SND.buzz([30,300,60]);await c.tween(850,k=>{g.setAttribute('transform',`translate(${k*14} ${k*110}) rotate(${k*7} ${X(9)} ${Y})`);g.setAttribute('opacity',1-k*k)});draw(o.st);await c.wait(400);
+}
+async function rebuild(o,c){
+ draw(D);log(all);card(mixed);await c.wait(700);SND.play('stretch');
+ for(let n=8;n<=12;n++){draw({...D,size:n,k1:'no'});await c.wait(190)}
+ await c.wait(350);for(let p=1;p<=6;p++){SND.play('note',copy2[p]);add(page(p,X(copy2[p]),Y));await c.wait(190)}
+ $('t1').textContent='12 pages, 0 empty';await c.wait(700);SND.play('poof');log(o.log,1);draw({...o.st,read:0});await c.wait(500);await readIt(o,c,1);SND.play('sad');
+}
+async function reorg(o,c){
+ const w=mixed.slice();draw(D);log(all);card(mixed);await c.wait(700);
+ for(const[a,b]of[[6,3],[5,4]]){
+  const x=w[a],y=w[b];draw({...D,where:w});document.querySelectorAll(`#pic .p${a},#pic .p${b}`).forEach(e=>e.remove());
+  const g=add(page(a,0,0)),h=add(page(b,0,0));SND.play('fly');
+  await c.tween(900,k=>{hop(g,x,y,k,46);h.setAttribute('transform',`translate(${X(y)+(X(x)-X(y))*k} ${Y+Math.sin(k*Math.PI)*46})`)});
+  SND.play('plop');w[a]=y;w[b]=x;draw({...D,where:w});await c.wait(350);
+ }
+ log(o.log,1);await c.wait(200);await readIt(o,c,1);SND.play('right');
+}
+
+// ---------- the flow ----------
+const words=(o,g='')=>(g?`<b>${g}</b> `:'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'');
+$('chap').innerHTML=CH.map((c,i)=>`<button data-c="${i}">${i+1}. ${c}</button>`).join('');
+let seenSay=true;new IntersectionObserver(e=>seenSay=e[e.length-1].intersectionRatio>.85,{threshold:[0,.85,1]}).observe($('say'));
+function show(i,jump){
+ const my=++tok;s=i;const o=steps[i],say=$('say'),right=guess==='You got it!';
+ $('tip').hidden=true;$('dark').classList.remove('on');
+ say.innerHTML=words(o,o.guess?guess:'');say.className=o.guess&&guess?(right?'good':'bad'):o.tone||'';void say.offsetWidth;say.classList.add('in');
+ document.querySelector('main').className=o.end?'end':'';$('stage').className=o.view?'alt':'';$('alt').innerHTML=o.view==='list'?listView():o.view==='trip'?tripView():'';
+ [...$('chap').children].forEach((b,n)=>{b.className=n<o.c?'was':'';n===o.c?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');if(n===o.c)$('chap').scrollLeft=b.offsetLeft-40});
+ $('back').disabled=!i;$('num').textContent=`Step ${i+1} of ${steps.length}`;
+ $('next').hidden=!!o.ask;$('next').textContent=o.next||'Next';$('next').disabled=false;
+ $('o1').hidden=$('o2').hidden=!o.ask;if(o.ask){$('o1').textContent=o.ask[0];$('o2').textContent=o.ask[1]}
+ $('replay').hidden=!o.play;$('replay').disabled=false;
+ $('more').hidden=!!o.end;$('more').style.display=o.end?'none':'';$('wt').innerHTML=o.why;
+ $('kl').innerHTML=Object.entries(KEY).filter(([k,v])=>v[2](o.st,o)&&!(o.view&&!['bars','trip','arrows','c1','c2'].includes(k))).map(([k,v])=>`<li>${v[0]}<span>${v[1]}</span></li>`).join('');
+ if(!seenSay)$('head').scrollIntoView({block:'start',behavior:still.matches?'auto':'smooth'});
+ const settle=()=>{draw(o.st);log(o.log);if(Array.isArray(o.r))card(o.r);else{$('t2').textContent=o.r;$('c2').className=''}};
+ settle();if(o.sound&&!jump)SND.play(o.sound);
+ if(!o.play||jump||still.matches)return;
+ $('next').disabled=$('replay').disabled=true;
+ o.play(o,ctx(my)).then(()=>{if(my!==tok)return;settle();$('next').disabled=$('replay').disabled=false;if(document.activeElement===document.body)$('next').focus({preventScroll:true})}).catch(e=>{if(e!==STOP)throw e});
+}
+const go=d=>{const t=s+d;if(t<0)return;if(t>=steps.length){guess='';show(0,1)}else show(t,d<0)};
+const answer=k=>{const ok=steps[s].yes===k;guess=ok?'You got it!':'Surprise!';SND.play(ok?'right':'wrong');if(!ok)SND.buzz([60,40,120]);go(1);if(!ok)shake()};
+$('next').onclick=()=>{SND.play('pop');go(1)};$('back').onclick=()=>{SND.play('pop');go(-1)};
+$('replay').onclick=()=>show(s);$('top').onclick=()=>{guess='';SND.play('pop');show(0,1)};
+$('o1').onclick=()=>answer(0);$('o2').onclick=()=>answer(1);
+$('chap').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;guess='';SND.play('pop');show(steps.findIndex(o=>o.c===+b.dataset.c),1)};
+// tap anything in the picture to see what it is
+document.addEventListener('click',e=>{const t=$('tip');if(e.target.closest('#tip'))return void(t.hidden=true);const el=e.target.closest('#stage [data-k],.who [data-k]');if(!el){if(e.target.closest('#stage'))t.hidden=true;return}
+ let k=el.dataset.k;if(k==='link'&&el.getAttribute('stroke')==='var(--red)')k=cur.act?'hot':'backarc';if(k==='ptr'&&el.getAttribute('stroke')==='var(--red)')k='hot';
+ t.innerHTML=KEY[k][0]+KEY[k][1];t.hidden=false;SND.play('pop')});
+$('snd').onclick=()=>{SND.set(!SND.on);paintSnd();setTimeout(()=>SND.play('link'),60)};paintSnd();
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!$('next').disabled&&!steps[s].ask&&s<steps.length-1)$('next').click();if(e.key==='ArrowLeft'&&s)$('back').click();if(e.key==='Escape')$('tip').hidden=true});
+// the text box and the stage keep one size, so the picture and buttons never move between steps
+let wide=0;function room(){const say=$('say'),p=document.createElement('p');p.id='say';p.style.cssText=`position:absolute;visibility:hidden;width:${say.offsetWidth}px`;say.after(p);let m=0;steps.forEach(o=>{p.innerHTML=words(o,o.guess?'You got it!':'');m=Math.max(m,p.offsetHeight)});p.remove();say.style.minHeight=m+'px';
+ const st=$('stage'),c=st.className,m0=document.querySelector('main').className;document.querySelector('main').className='';st.style.minHeight='';$('alt').style.minHeight='';st.className='';const h=st.offsetHeight;st.style.minHeight=h+'px';st.className=c;document.querySelector('main').className=m0}
+addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;room()}});
+show(0,1);wide=innerWidth;room();document.fonts?.ready.then(room);
+}
+</script>
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

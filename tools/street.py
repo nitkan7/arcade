@@ -264,23 +264,26 @@ var row=box.querySelector('[data-row]'),tile=row.querySelector('svg'),pk=box.que
 var bub=box.querySelector('[data-bubble]'),pause=box.querySelector('[data-pause]'),toast=box.querySelector('[data-toast]');
 var OPEN=__OPEN__,INFO=__INFO__,SW=__SW__,sel=0,gp=document.querySelector('[data-gp]');
 var calm=matchMedia('(prefers-reduced-motion: reduce)').matches,stopped=calm,user=0,last=0,ph=0,pos=0,lit=-2;
-function W(){return row.scrollWidth/2}  // one copy, in the same units as scrollLeft (the page zoom on laptops changes getBoundingClientRect)
+function tiles(){return row.querySelectorAll(':scope>svg')}
+function W(){return row.scrollWidth/tiles().length}  // one copy, in the same units as scrollLeft (the page zoom on laptops changes getBoundingClientRect)
+// the view can only slide to scrollWidth - clientWidth; on a wide screen with a short street one copy is narrower than the screen, so the view hit the end and stopped. Add copies until there is always a full copy of room to slide.
+function more(){var n=tiles().length;while(n<12&&row.scrollWidth-row.clientWidth<W()+4){var c=tiles()[n-1].cloneNode(true);c.setAttribute('aria-hidden','true');row.appendChild(c);n++}}
 function k(){return W()/SW}
 function size(){var h=row.clientHeight;pk.style.height=(h*104/360)+'px';pk.style.bottom=(h*14/360)+'px';bub.style.bottom=(h*118/360)+'px'}
 function px(){return row.clientWidth*.38}  // where the packet stands, in the row
 // never taller than the screen below its top edge, so the road and the packet always show (big zoom, short screens)
-var svgs=row.querySelectorAll('svg'),baseH=svgs[0].style.height;
-function fitH(){var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+var baseH=tile.style.height;
+function fitH(){var z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,svgs=tiles();
  svgs.forEach(function(s){s.style.setProperty('height',baseH)});
  // positions come back in screen pixels; the page is drawn at zoom z (80% on laptops), so a CSS height of n shows as n*z
  var top=row.getBoundingClientRect().top+scrollY,room=innerHeight-top-6,h=svgs[0].getBoundingClientRect().height;
  if(room<h&&room/z>=200)svgs.forEach(function(s){s.style.setProperty('height',(room/z)+'px','important')})}  // only when that makes it fit; on phones the heading fills the screen anyway
-function start(){fitH();size();pos=1300*k()-px();row.scrollLeft=pos}
+function start(){fitH();more();size();pos=1300*k()-px();row.scrollLeft=pos}
 start();
 // a phone's address bar sliding away while you scroll the page also counts as a resize: ignore it (same width, touch screen).
 // on a real resize (rotation, a laptop window) refit, and keep the packet at the same spot on the street
 var spot=1300,wide=innerWidth,touch=matchMedia('(pointer: coarse)').matches;
-addEventListener('resize',function(){if(touch&&innerWidth===wide)return;wide=innerWidth;var at=spot;fitH();size();pos=at*k()-px();if(pos<1)pos+=W();row.scrollLeft=pos});
+addEventListener('resize',function(){if(touch&&innerWidth===wide)return;wide=innerWidth;var at=spot;fitH();more();size();pos=at*k()-px();if(pos<1)pos+=W();row.scrollLeft=pos});
 function wrap(){var w=W();if(row.scrollLeft>=w){row.scrollLeft-=w}else if(row.scrollLeft<1){row.scrollLeft+=w}pos=row.scrollLeft}
 function hold(ms){user=Math.max(user,performance.now()+(ms||1500))}
 // only a sideways swipe takes over; a tap, or scrolling the page past the street, leaves the packet walking

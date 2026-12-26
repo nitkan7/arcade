@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What happens during a shrink?</title>
+<meta name="claude:search" content="A click-through simulation with sound that teaches what a SQL Server data file shrink does. The reader watches pages get copied to the front of a file, repointed and freed, sees the end cut off, hears and sees the fragmentation it leaves behind, then compares an index rebuild with a reorganize and gets a short recap.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--soft:light-dark(#5d5750,#b3aba1);--cell:light-dark(#dcd7cf,#3a3530);--old:light-dark(#a39a8e,#6d655c);--red:light-dark(#c8371e,#f0694f);--link:light-dark(#1d5bb8,#6ba4f5);--line:light-dark(#aaa196,#6d655c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:860px;margin:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:clamp(23px,4.4vw,34px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:600 17px/1.1 "Schibsted Grotesk",system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{opacity:.85}button:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+button[hidden]{display:none}button:disabled{opacity:.3;cursor:default}
+.c{display:inline-block;background:#141210;color:#fff;border-radius:5px;padding:0 7px;font-weight:700;line-height:1.3;white-space:nowrap}
+.c.good{background:#23724a}.c.bad{background:#c8371e}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#head{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hb{display:flex;gap:8px;flex:none}
+#head button{flex:none;min-height:44px;font-size:15px;padding:0 12px;border-width:1.5px}
+#head #snd{width:44px;padding:0;display:grid;place-items:center}#snd svg{width:22px;height:22px}#snd[aria-pressed=false]{opacity:.6}
+#say{background:#ffe27a;color:#141210;border-radius:10px;padding:10px 14px;font-size:clamp(17px,2.9vw,21px);line-height:1.35;text-wrap:pretty}
+#say.good{background:#c9eed6}#say.bad{background:#ffd0c4}
+#say .tip{display:block;margin-top:5px;font-weight:600}
+#say.in{animation:sayin .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes sayin{0%{transform:scale(.93);box-shadow:0 0 0 0 #f2b632}45%{transform:scale(1.015);box-shadow:0 0 0 6px #f2b632}100%{transform:none;box-shadow:0 0 0 0 #f2b632}}
+#say code{font:600 .9em ui-monospace,Menlo,Consolas,monospace}
+#probe{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
+</style>
+<div id="head"><h1>What happens during a shrink?</h1><div class="hb"><button id="snd" aria-pressed="true" aria-label="Sound on"></button><button id="top">Start over</button></div></div>
+<p id="say" aria-live="polite">A shrink moves data to the front of a file, then cuts off the empty end. Let’s watch it happen.</p>
+
+<style>
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who div{background:var(--panel);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.3;transition:background .3s,color .3s}
+.who b{display:block;font-size:16px}
+.who .ok{background:#23724a;color:#fff}.who .no{background:#c8371e;color:#fff}
+#stage{background:var(--panel);border-radius:8px;padding:8px 12px 12px;overflow:hidden}
+#pic{display:block;width:100%;max-width:700px;height:auto;margin:auto;overflow:visible;font-family:inherit}
+#pic text{font-weight:700;text-anchor:middle}
+#stage.quake{animation:quake .45s}
+@keyframes quake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.lt{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin:2px 0 4px;white-space:nowrap}.lt b{color:var(--ink);white-space:nowrap}
+#log{display:flex;height:22px;border-radius:5px;background:var(--cell);overflow:hidden}
+#log i{display:grid;place-items:center;font:700 13px/1 inherit;font-style:normal;color:#141210;border-right:1.5px solid var(--panel);flex:none}
+#log .rows{width:17%;background:#ee8f3a}#log .ptr{width:2.2%;background:#1d5bb8}#log .map{width:2.2%;background:#f2b632}#log .fix{width:12%;background:#b98ad6}
+#log .new{animation:grow .5s}
+@keyframes grow{0%{transform:scaleY(.1)}60%{transform:scaleY(1.25)}}
+.end .who,.end #stage{display:none}
+#recap{display:none;gap:14px;align-content:center;background:var(--panel);border-radius:8px;padding:18px 16px;line-height:1.35;flex:1}
+.end #recap{display:grid}
+#recap p{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:start}
+#recap .c{text-align:center;padding:2px 6px;font-size:15px}
+#recap p .c:not(.good,.bad){background:var(--ink);color:var(--bg)}
+</style>
+<section class="who">
+<div id="c1"><b>Data file</b><span id="t1"></span></div>
+<div id="c2"><b>Reading 1 to 6</b><span id="t2"></span></div>
+</section>
+<section id="stage">
+<svg id="pic" viewBox="0 0 480 196" role="img" aria-label="A data file drawn as a row of pages, with an index page above it pointing to the table's pages"></svg>
+<div class="lt"><b>Transaction log</b><span id="lt"></span></div>
+<div id="log" aria-hidden="true"></div>
+</section>
+<section id="recap">
+<p><span class="c">What</span><span><b>Shrink:</b> pages at the end of the file are moved to empty spots at the front, then the end is cut off.</span></p>
+<p><span class="c good">Good</span><span>The disk gets its space back.</span></p>
+<p><span class="c bad">Bad</span><span>Every moved row goes through the log, and the pages end up out of order (fragmentation).</span></p>
+<p><span class="c">Use it</span><span>Once, after a big cleanup, when that space won’t be needed again. Not as a regular job.</span></p>
+<p><span class="c">After</span><span>Reorganize the indexes. A rebuild can make the file grow again.</span></p>
+</section>
+
+<style>
+nav{display:flex;gap:10px;align-items:center;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0}
+button.main{background:var(--ink);color:var(--bg);flex:1}
+#o1,#o2{background:#1d5bb8;border-color:#1d5bb8;color:#fff}
+small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+#low{display:flex;gap:14px;justify-content:space-between}#num{flex:none;font-variant-numeric:tabular-nums}
+@media(max-width:560px){main{gap:7px;padding:8px 12px}#head h1{font-size:20px}.who div{font-size:14px;padding:7px 10px}.who b{font-size:15px}#stage{padding:6px 8px 10px}nav{gap:8px}nav button{min-height:48px;padding:0 13px;font-size:16px}#recap{font-size:16px;padding:14px 12px}#recap p{gap:10px;grid-template-columns:70px 1fr}}
+@media(max-width:350px){#head h1{font-size:18px}.hb{gap:6px}#head #top{font-size:14px;padding:0 9px}nav button{padding:0 9px;font-size:15px}.who b{font-size:14px}}
+@media(max-height:480px) and (min-width:560px){#pic{max-width:440px}}
+</style>
+<nav>
+<button id="back">Back</button>
+<button id="replay" hidden>Watch again</button>
+<button id="next" class="main">Start</button>
+<button id="o1" class="main" hidden></button>
+<button id="o2" class="main" hidden></button>
+</nav>
+<div id="low"><small>Simplified: a real file has thousands of pages, and the log is not to scale. Lab numbers are from one run with one big row per page.</small><small id="num"></small></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)');
+
+// ---------- sound: made in the browser with Web Audio, no files (same engine as the Lock Manager) ----------
+const SND=(()=>{
+ let ac=null,out=null,nz=null,ok=true;
+ try{ok=localStorage.getItem('shrink-sound')!=='off'}catch(e){}
+ const wake=()=>{if(!ok)return;try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.6;out.connect(g);g.connect(ac.destination);
+   nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+ ['pointerdown','touchend','click','keydown'].forEach(e=>addEventListener(e,wake,true));
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+ function tone(f,d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),g=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);env(g,t,o.a||.008,o.v||.2,d);s.connect(g);g.connect(out);s.start(t);s.stop(t+d+.06)}
+ function noise(d,o={}){const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz;s.loop=true;f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;env(g,t,o.a||.01,o.v||.2,d);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.06)}
+ const run=(a,o)=>a.forEach((f,i)=>tone(f,o.d||.14,{...o,at:(o.at||0)+i*(o.gap||.1)}));
+ // one note per spot in the file: further along = higher, so pages in order sound like a rising scale
+ const scale=[262,294,330,392,440,523,587,659,784,880,1047,1175];
+ const S={
+  pop:()=>tone(520,.07,{to:820,type:'triangle',v:.08}),
+  note:i=>tone(scale[i]||262,.34,{type:'triangle',v:.2}),
+  back:()=>{tone(300,.3,{to:110,type:'sawtooth',v:.07});noise(.12,{f:500,v:.25})},
+  fly:()=>noise(.7,{type:'bandpass',f:400,to:2200,q:1.1,v:.22,a:.2}),
+  plop:()=>tone(700,.14,{to:180,v:.24}),
+  write:()=>{for(let i=0;i<7;i++)noise(.03,{type:'highpass',f:2200+i*150,v:.2,at:i*.055})},
+  link:()=>{tone(880,.12,{type:'triangle',v:.14});tone(1319,.22,{type:'triangle',v:.13,at:.1})},
+  poof:()=>noise(.4,{f:2400,to:200,v:.4}),
+  drop:()=>{for(let i=0;i<5;i++)noise(.16,{type:'bandpass',f:900-i*120,v:.3,at:i*.09});tone(110,.4,{to:45,v:.35,at:.2})},
+  line:()=>{tone(196,.18,{type:'square',v:.06});tone(196,.18,{type:'square',v:.06,at:.24})},
+  snip:()=>[0,.2].forEach(at=>{noise(.05,{type:'highpass',f:3200,v:.4,at});tone(2300,.05,{to:1500,type:'square',v:.05,at:at+.04})}),
+  fall:()=>{tone(1200,.45,{to:260,v:.09});tone(120,.25,{to:50,v:.5,at:.45});noise(.12,{f:600,v:.4,at:.45})},
+  stretch:()=>{tone(110,1,{to:330,type:'sawtooth',v:.06,a:.1});noise(1,{type:'bandpass',f:300,to:1400,q:3,v:.2,a:.2})},
+  right:()=>run([523,659,784,1047],{type:'triangle',v:.17,d:.18,gap:.085}),
+  wrong:()=>run([392,370,349,262],{type:'sawtooth',v:.06,d:.2,gap:.14}),
+  sad:()=>run([330,262],{type:'triangle',v:.14,d:.35,gap:.24}),
+  fanfare:()=>{run([392,523,659],{type:'triangle',v:.14,d:.12,gap:.11});tone(784,.6,{type:'triangle',v:.15,at:.33});tone(1047,.6,{v:.06,at:.33})}
+ };
+ return{get on(){return ok},
+  set(v){ok=v;try{localStorage.setItem('shrink-sound',v?'on':'off')}catch(e){}if(v)wake();else if(ac)ac.suspend().catch(()=>{})},
+  play(n,a){if(!ok||!ac||ac.state==='closed')return;try{S[n](a)}catch(e){}},
+  buzz(p){if(ok)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}}
+})();
+const ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const paintSnd=()=>{const b=$('snd');b.innerHTML=SND.on?ON:OFF;b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Sound on':'Sound off');b.title=SND.on?'Sound on':'Sound off'};
+
+// ---------- the picture ----------
+// where: spot of each page 1 to 6. link: spot the index and neighbours point to (if it differs). from: old copy still in the file
+const W=38,X=i=>13+i*W,M=i=>X(i)+17,Y=66,H=48,LINE=7;
+const shade=['','#4583d6','#3672c6','#2861b2','#1d5099','#143f7e','#0d2f62']; // light to dark, so the order shows at a glance
+const start=[,0,1,7,8,9,10],mixed=[,0,1,5,4,3,2],tidy=[,0,1,2,3,4,5],copy2=[,6,7,8,9,10,11];
+const page=(p,x,y,o='')=>`<g transform="translate(${x} ${y})" ${o}><rect width="34" height="${H}" rx="5" fill="${shade[p]}"/><text x="17" y="31" font-size="21" fill="#fff">${p}</text></g>`;
+const arc=(a,b)=>{const d=Math.abs(b-a);return{x0:M(a),x1:M(b),cx:(M(a)+M(b))/2,cy:Y+H+14+d*11}};
+const Y2=Y+H+5;
+function draw(o){
+ const link=o.link||o.where,size=o.size||12;let s='';
+ s+=`<rect x="8" y="${Y-6}" width="${size*W+6}" height="${H+12}" rx="8" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+ for(let p=1;p<=6;p++){const on=o.act===p;s+=`<line x1="240" y1="28" x2="${M(link[p])}" y2="${Y-1}" stroke="${on?'var(--red)':'var(--line)'}" stroke-width="${on?3.5:1.3}"/>`}
+ s+=`<rect x="172" y="3" width="136" height="27" rx="6" fill="${o.act?'#c8371e':'#5d5750'}"/><text x="240" y="22" font-size="16" fill="#fff">Index page</text>`;
+ for(let i=0;i<size;i++)s+=`<rect x="${X(i)}" y="${Y}" width="34" height="${H}" rx="5" fill="var(--cell)"/>`;
+ if(o.fill)s+=`<rect class="fill" x="${X(2)}" y="${Y}" width="${4*W+34}" height="${H}" rx="5" fill="#756c61"/>`;
+ if(o.fill)s+=`<text x="${M(4)}" y="${Y+30}" font-size="16" fill="#fff" class="fill">Old table</text>`;
+ if(o.from!=null)s+=page(o.act||o.fp,X(o.from),Y,'opacity=".4"');
+ for(let p=1;p<=6;p++)if(o.hide!==p)s+=page(p,X(o.where[p]),Y,`class="p${p}"`);
+ for(let p=1;p<6;p++){const a=arc(link[p],link[p+1]),back=link[p+1]<link[p],hot=o.act===p||o.act===p+1,seen=(o.read||0)>p;
+  const col=seen&&back?'var(--red)':hot?'var(--red)':'var(--link)';
+  s+=`<path d="M${a.x0} ${Y2} Q${a.cx} ${a.cy+Y2-Y-H} ${a.x1} ${Y2}" fill="none" stroke="${col}" stroke-width="${seen||hot?3.5:1.8}" stroke-linecap="round"/>`}
+ if(size===7)s+=`<text x="376" y="${Y+30}" font-size="15" fill="var(--soft)">Back to the disk</text>`;
+ if(o.line)s+=`<g class="cut"><line x1="${X(LINE)-2}" y1="${Y-22}" x2="${X(LINE)-2}" y2="${Y+H+14}" stroke="var(--red)" stroke-width="4" stroke-dasharray="7 5"/><text x="${X(LINE)+4}" y="${Y-13}" font-size="15" style="text-anchor:start;paint-order:stroke" stroke="var(--panel)" stroke-width="5" fill="var(--red)">Cut here</text></g>`;
+ if(o.new!=null)s+=`<rect x="${X(o.new)-2}" y="${Y-2}" width="38" height="${H+4}" rx="7" fill="none" stroke="#f2b632" stroke-width="4"/>`;
+ $('pic').innerHTML=s;
+ const used=6+(o.fill?5:0)+(o.from!=null?1:0);
+ $('t1').textContent=o.t1||`${size} pages, ${size-used} empty`;
+ $('c1').className=o.k1||'';
+}
+const jumps=w=>[1,2,3,4,5].filter(p=>w[p+1]<w[p]).length;
+const card=(w,n=6)=>{const j=[1,2,3,4,5].filter(p=>p<n&&w[p+1]<w[p]).length;$('t2').textContent=j===1?'1 jump back':j+' jumps back';$('c2').className=j?'no':n===6?'ok':''};
+const chunk={rows:p=>['rows',p,`rows of page ${p}`],ptr:()=>['ptr','','the new links'],map:()=>['map','','old spot freed']};
+const set=(p,n=3)=>[chunk.rows(p),chunk.ptr(),chunk.map()].slice(0,n);
+function log(a,fresh=0){$('log').innerHTML=a.map((c,i)=>`<i class="${c[0]}${i>=a.length-fresh?' new':''}">${c[1]}</i>`).join('');
+ $('lt').textContent=a.length?'Logged: '+a[a.length-1][2]:'Nothing logged yet'}
+
+// ---------- the steps ----------
+const G='<span class="c good">Good</span> ',B='<span class="c bad">Bad</span> ';
+const all=[...set(6),...set(5),...set(4),...set(3)],done={where:mixed,size:7};
+const steps=[
+ {st:{where:start,fill:1},log:[],say:'A <b>shrink</b> moves data to the front of a file, then cuts off the empty end. Let’s watch it happen.',next:'Start'},
+ {st:{where:start,k1:''},log:[],say:'A big old table gets dropped. Its pages are empty now, <b>but the file is still just as big.</b>',tip:'So we want that space back.',play:dropOld,next:'Next'},
+ {st:{where:start,read:6},log:[],seen:1,say:'Before we shrink, let’s read our table in order, page 1 to page 6.',tip:G+'The next page is always further ahead. It even sounds right.',play:readIt},
+ {st:{where:start,line:1},log:[],seen:1,say:'Now we run <code>DBCC SHRINKFILE</code> and ask for a smaller file. Everything past the red line has to move.',tip:'Which page goes first?',ask:['Page 3','Page 6'],sound:'line'},
+ {st:{where:[,0,1,7,8,9,2],link:start,line:1,from:10,act:6,new:2},log:set(6,1),seen:1,guess:1,say:'<b>1. Copy.</b> Shrink works from the end, so page 6 goes first, into the first empty spot.',tip:'Its rows are written to the transaction log too.',play:copyOne},
+ {st:{where:[,0,1,7,8,9,2],line:1,from:10,act:6},log:set(6,2),seen:0,say:'<b>2. Repoint.</b> The index page and the neighbours still pointed to the old spot. Now they point to the new one.',play:repoint},
+ {st:{where:[,0,1,7,8,9,2],line:1},log:set(6),say:'<b>3. Free.</b> Nobody points to the old spot any more, so it’s emptied.',tip:'One page done, three to go.',play:freeOne,next:'Move the rest'},
+ {st:{where:mixed,line:1},log:all,say:'Pages 5, 4 and 3 go the same way: copy, repoint, free.',tip:B+'Every moved row is logged. In the lab, moving about 100 MB wrote about 132 MB of log.',play:rest,next:'Cut the file'},
+ {st:{...done,k1:'ok'},log:all,say:'<b>Cut.</b> Nothing is left past the red line, so the end of the file is cut off.',tip:G+'The disk gets its space back.',play:cutIt},
+ {st:done,log:all,say:'The file is small and looks tidy. Let’s read page 1 to page 6 again, like we did before.',tip:'What happens?',ask:['It jumps around','It’s smooth again'],yes:0,sound:'pop'},
+ {st:{...done,read:6},log:all,seen:1,guess:1,say:'<b>This is fragmentation.</b> The last page moved first, so the pages now sit backwards.',tip:B+'In the lab, one shrink took it from 0.01% to 99.99%.',play:readIt,next:'Can we fix it?'},
+ {st:{where:copy2,size:12,read:6,k1:'no'},log:[...all,['fix','','the rebuild']],seen:1,tone:'bad',say:'<b>Rebuild the index?</b> The order is back. But a rebuild writes a new copy before it removes the old one…',tip:B+'…so the file had to grow, right back to 12 pages.',play:rebuild,next:'Try another way'},
+ {st:{where:tidy,size:7,read:6,k1:'ok'},log:[...all,['fix','','the reorganize']],seen:1,tone:'good',say:'<b>Reorganize instead.</b> It swaps the pages inside the space they already have.',tip:G+'In order again, and the file stays small. It’s logged too, so it isn’t free.',play:reorg,next:'Show me the recap'},
+ {st:{where:tidy,size:7},log:[],end:1,tone:'good',say:'That’s a shrink: good for the disk, bad for the order of your pages.',next:'Start again',sound:'fanfare'}
+];
+
+// ---------- moving things ----------
+let s=0,tok=0,guess='';
+const STOP={};
+const ctx=my=>({
+ wait:ms=>new Promise((r,x)=>setTimeout(()=>my===tok?r():x(STOP),ms)),
+ // f(0..1), eased
+ tween:(ms,f)=>new Promise((r,x)=>{let t0;const go=t=>{if(my!==tok)return x(STOP);t0??=t;const k=Math.min(1,(t-t0)/ms);f(k<.5?2*k*k:1-(2-2*k)**2/2);k<1?requestAnimationFrame(go):r()};requestAnimationFrame(go)})
+});
+const add=h=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=h;$('pic').appendChild(g);return g};
+const hop=(g,a,b,k,lift=52)=>g.setAttribute('transform',`translate(${X(a)+(X(b)-X(a))*k} ${Y-Math.sin(k*Math.PI)*lift})`);
+
+async function dropOld(o,c){
+ draw({...steps[0].st});log([]);await c.wait(450);SND.play('drop');
+ const f=[...document.querySelectorAll('.fill')];
+ await c.tween(900,k=>f.forEach((e,i)=>e.setAttribute('opacity',Math.max(0,1-k*1.6+(i%6)*.1))));
+}
+// a ball reads page 1 to 6: one note per page, a red jump whenever it has to go back
+async function readIt(o,c,quick){
+ const w=o.st.where,base={...o.st,read:0};draw(base);card(w,1);$('t2').textContent='Reading…';
+ const ball='<circle r="8" fill="#f2b632" stroke="#141210" stroke-width="2.5"/>';
+ let b=add(ball);b.setAttribute('transform',`translate(${M(w[1])} ${Y2})`);await c.wait(quick?200:500);SND.play('note',w[1]);await c.wait(quick?140:260);
+ for(let p=1;p<6;p++){
+  const a=arc(w[p],w[p+1]),back=w[p+1]<w[p],cy=a.cy+Y2-Y-H;
+  if(back)SND.play('back');
+  await c.tween(quick?230:back?620:400,k=>{const u=1-k;b.setAttribute('transform',`translate(${u*u*a.x0+2*u*k*a.cx+k*k*a.x1} ${u*u*Y2+2*u*k*cy+k*k*Y2})`)});
+  SND.play('note',w[p+1]);draw({...base,read:p+1});card(w,p+1);b=add(ball);b.setAttribute('transform',`translate(${M(w[p+1])} ${Y2})`);
+  if(back){shake();SND.buzz(40)}
+  await c.wait(quick?60:back?330:130);
+ }
+ await c.wait(300);
+}
+const shake=()=>{const e=$('stage');e.classList.remove('quake');void e.getBoundingClientRect();e.classList.add('quake')};
+async function fly(p,from,to,c,ms){
+ SND.play('fly');const g=add(page(p,0,0));await c.tween(ms,k=>hop(g,from,to,k));SND.play('plop');g.remove();
+}
+async function copyOne(o,c){
+ draw({where:start,line:1,act:6});log([]);await c.wait(700);
+ draw({where:start,line:1,new:2,act:6});SND.play('pop');await c.wait(500);
+ await fly(6,10,2,c,1300);draw(o.st);await c.wait(350);SND.play('write');log(o.log,1);await c.wait(700);
+}
+async function repoint(o,c){
+ const a=steps[4].st;draw({...a,new:null});log(set(6,1));await c.wait(600);
+ SND.play('fly');const w=start.slice();
+ await c.tween(1200,k=>{w[6]=10+(2-10)*k;draw({...a,new:null,link:w})});
+ SND.play('link');draw(o.st);await c.wait(300);SND.play('write');log(o.log,1);await c.wait(500);
+}
+async function freeOne(o,c){
+ const a=steps[5].st;draw({...a,act:0,fp:6});log(set(6,2));await c.wait(500);SND.play('poof');draw(o.st);log(o.log,1);await c.wait(700);
+}
+async function rest(o,c){
+ const w=steps[6].st.where.slice();let l=set(6);draw({where:w,line:1});log(l);await c.wait(400);
+ for(const[p,from,to]of[[5,9,3],[4,8,4],[3,7,5]]){
+  draw({where:w,line:1,act:p,new:to});await c.wait(180);await fly(p,from,to,c,620);
+  w[p]=to;draw({where:w,line:1,from,act:p});SND.play('write');l=[...l,...set(p)];log(l,3);await c.wait(330);
+  SND.play('link');draw({where:w,line:1});await c.wait(230);
+ }
+}
+async function cutIt(o,c){
+ draw({where:mixed,line:1});await c.wait(600);SND.play('snip');await c.wait(500);
+ draw({...done,line:1});let g=add('');for(let i=7;i<12;i++)g.innerHTML+=`<rect x="${X(i)}" y="${Y}" width="34" height="${H}" rx="5" fill="var(--cell)" stroke="var(--line)" stroke-width="1.5"/>`;
+ SND.play('fall');SND.buzz([30,300,60]);
+ await c.tween(850,k=>{g.setAttribute('transform',`translate(${k*14} ${k*110}) rotate(${k*7} ${X(9)} ${Y})`);g.setAttribute('opacity',1-k*k)});
+ draw(o.st);await c.wait(400);
+}
+async function rebuild(o,c){
+ draw(done);log(all);card(mixed);await c.wait(700);SND.play('stretch');
+ for(let n=8;n<=12;n++){draw({...done,size:n,k1:'no'});await c.wait(190)}
+ await c.wait(350);
+ const g=[];
+ for(let p=1;p<=6;p++){SND.play('note',copy2[p]);g.push(page(p,X(copy2[p]),Y));add(g[p-1]);await c.wait(190)}
+ $('t1').textContent='12 pages, 0 empty';await c.wait(650);SND.play('poof');log(o.log,1);draw({...o.st,read:0});await c.wait(500);
+ await readIt(o,c,1);SND.play('sad');
+}
+async function reorg(o,c){
+ const w=mixed.slice();draw({...done,where:w});log(all);card(mixed);await c.wait(700);
+ for(const[a,b]of[[6,3],[5,4]]){
+  const x=w[a],y=w[b];draw({...done,where:w});document.querySelectorAll(`#pic .p${a},#pic .p${b}`).forEach(e=>e.remove());
+  const g=add(page(a,0,0)),h=add(page(b,0,0));SND.play('fly');
+  await c.tween(900,k=>{hop(g,x,y,k,46);h.setAttribute('transform',`translate(${X(y)+(X(x)-X(y))*k} ${Y+Math.sin(k*Math.PI)*46})`)});
+  SND.play('plop');w[a]=y;w[b]=x;draw({...done,where:w});await c.wait(350);
+ }
+ log(o.log,1);await c.wait(200);await readIt(o,c,1);SND.play('right');
+}
+
+// ---------- the flow ----------
+const words=(o,g='')=>(g?`<b>${g}</b> `:'')+o.say+(o.tip?`<span class="tip">${o.tip}</span>`:'');
+function show(i,jump){
+ const my=++tok;s=i;const o=steps[i],say=$('say'),right=guess==='You got it!';
+ say.innerHTML=words(o,o.guess?guess:'');
+ say.className=o.guess&&guess?(right?'good':'bad'):o.tone||'';void say.offsetWidth;say.classList.add('in');
+ document.querySelector('main').className=o.end?'end':'';$('stage').classList.remove('quake');
+ $('back').disabled=!i;$('num').textContent=`Step ${i+1} of ${steps.length}`;
+ $('next').hidden=!!o.ask;$('next').textContent=o.next||'Next';$('next').disabled=false;
+ $('o1').hidden=$('o2').hidden=!o.ask;if(o.ask){$('o1').textContent=o.ask[0];$('o2').textContent=o.ask[1]}
+ $('replay').hidden=!o.play;$('replay').disabled=false;
+ // the reading result stays on the card until the pages start moving
+ const settle=()=>{draw(o.st);log(o.log);if(o.seen)card(i>9||i<5?o.st.link||o.st.where:start);else{$('t2').textContent=i<2?'Not read yet':i<9?'Moving pages…':'Not read again yet';$('c2').className=''}};
+ settle();if(o.sound&&!jump)SND.play(o.sound);
+ if(!o.play||jump||still.matches)return;
+ $('next').disabled=$('replay').disabled=true;
+ o.play(o,ctx(my)).then(()=>{if(my!==tok)return;settle();$('next').disabled=$('replay').disabled=false;if(document.activeElement===document.body)$('next').focus({preventScroll:true})}).catch(e=>{if(e!==STOP)throw e});
+}
+const go=d=>{const t=s+d;if(t<0)return;if(t>=steps.length){guess='';show(0,1)}else show(t,d<0)};
+const answer=ok=>{guess=ok?'You got it!':'Surprise!';SND.play(ok?'right':'wrong');if(!ok)SND.buzz([60,40,120]);go(1);if(!ok)shake()};
+$('next').onclick=()=>{SND.play('pop');go(1)};$('back').onclick=()=>{SND.play('pop');go(-1)};
+$('replay').onclick=()=>show(s);$('top').onclick=()=>{guess='';SND.play('pop');show(0,1)};
+$('o1').onclick=()=>answer(steps[s].yes===0);$('o2').onclick=()=>answer(steps[s].yes!==0);
+$('snd').onclick=()=>{SND.set(!SND.on);paintSnd();setTimeout(()=>SND.play('link'),60)};paintSnd();
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!$('next').disabled&&!steps[s].ask&&s<steps.length-1)$('next').click();if(e.key==='ArrowLeft'&&s)$('back').click()});
+// the text box is as tall as its longest text, so the picture and buttons never move between steps
+let wide=0;function room(){const say=$('say'),p=document.createElement('p');p.id='say';p.style.cssText=`position:absolute;visibility:hidden;width:${say.offsetWidth}px`;say.after(p);let m=0;steps.forEach(o=>{p.innerHTML=words(o,o.guess?'You got it!':'');m=Math.max(m,p.offsetHeight)});p.remove();say.style.minHeight=m+'px'}
+addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;room()}});wide=innerWidth;room();document.fonts?.ready.then(room);
+show(0,1);
+}
+</script>
+<script>
+// inside a frame on the same site: follow its light/dark switch, and grow the frame to fit (never shrink it while the width stays the same)
+(function(){var f=null;try{f=window.frameElement}catch(e){}if(!f)return;var h=document.documentElement;h.classList.add('embed');
+try{var p=parent.document.documentElement,sync=function(){p.dataset.mode?h.dataset.theme=p.dataset.mode:h.removeAttribute('data-theme')};sync();new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
+var b=document.body,tall=0,wide=0;function fit(){if(wide!==innerWidth){wide=innerWidth;tall=0;b.style.minHeight=''}tall=Math.max(tall,b.scrollHeight);b.style.minHeight=tall+'px';f.style.height=tall+'px'}
+new ResizeObserver(fit).observe(b);addEventListener('resize',fit);})();
+</script>
+<style>html.embed,.embed body{height:auto}.embed main{min-height:0}</style>
+</body>
+</html>

@@ -25,7 +25,7 @@ GAMES = next(ast.literal_eval(n.value) for n in ast.parse(src).body
              if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'GAMES')
 
 # which card art goes with which game (the same art as its card on the street page)
-ART = {'lock-manager': 'art4', 'lock-escalation': 'art1', 'purge': 'art2', 'blocking': 'art3', 'isolation-levels': 'art5', 'sql-server-architecture': 'art6'}
+ART = {'lock-manager': 'art4', 'lock-escalation': 'art1', 'purge': 'art2', 'blocking': 'art3', 'isolation-levels': 'art5', 'sql-server-architecture': 'art6', 'scheduler': 'art7'}
 missing = [g[0] for g in GAMES if g[0] not in ART]
 if missing:
     raise SystemExit(f'no card art for {", ".join(missing)}: add it to ART in tools/make_share_images.py')

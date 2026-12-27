@@ -119,7 +119,7 @@ def closed(name,q,concept):
 <p style="margin: 0; font-size: 17px; line-height: 1.35">{q}</p>
 <p style="margin: 0; font-size: 15px; line-height: 1.35; color: #5d5750">{concept}</p></li>'''
 # The Engine Room (SQL Server Architecture): its shop, its card art, and the wider, endless street with the walking packet.
-ART['sa']='sql-server-architecture/'
+ART['sa']='sql-server-architecture/';ART['sc']='scheduler/'
 
 def tl(x,y,s,f,t,w=700):  # left-aligned text
     return f'<text x="{x}" y="{y}" font-size="{s}" font-weight="{w}" fill="{f}">{t}</text>'
@@ -176,6 +176,33 @@ def engine(x,w,h):
     s+=floors(x+12,y+92,w-24,316-y-96,11)
     return s+'</a>'
 
+def runner(x,y,k,top='#7b3fa0',legs='#2a2f4d',skin='#c98a5e',hair='#2b1d14',shoe='#2f6fd0'):
+    """a member running to the right; (x, y) = under the feet"""
+    s=f'<g transform="translate({x} {y}) scale({k})">'
+    s+=L('M-2 -46L-16 -28L-34 -30',legs,9)+R(-43,-37,8,15,shoe,3)+L('M2 -76L-14 -66L-20 -52',skin,7)
+    s+=L('M0 -46L16 -34L10 -9',legs,10)+R(5,-9,18,8,shoe,3)
+    s+=L('M4 -78L-1 -50',top,18)+L('M5 -76L16 -61L30 -70',skin,7)+C(32,-72,4.5,skin)
+    s+=C(10,-100,12,skin)+P('M-3 -98Q-5 -114 10 -114Q23 -113 22 -103Q12 -107 6 -104Q4 -98 1 -96Z',hair)+C(17,-101,1.6,'#1d1a18')
+    return s+'</g>'
+
+def treadmill(x,y,k):
+    """belt from x to the right; (x, y) = left end on the floor"""
+    s=f'<g transform="translate({x} {y}) scale({k})">'
+    s+=L('M104 -12L118 -84','#aeb9bd',7)+L('M117 -56H84','#37434c',5)+R(108,-98,20,16,'#141210',4)+R(111,-95,14,10,'#7fe0ae',2)
+    s+=R(0,-14,122,12,'#dfe5e8',5)+R(2,-17,104,6,'#37434c',3)+R(10,-9,70,3,'#e4572e',1)+R(8,-3,12,4,'#37434c',1)+R(100,-3,12,4,'#37434c',1)
+    return s+'</g>'
+
+def gym(x,w,h):
+    """the Scheduler: a gym, the treadmill is the CPU, open"""
+    y=316-h
+    s='<a href="scheduler/" data-i="4" tabindex="-1" aria-label="The Gym: play the Scheduler">'+R(x,y,w,h,'#c2571f')+R(x-8,y-10,w+16,14,'#8f3d13',2)
+    s+=R(x+12,y+14,w-24,34,'#141210',4)+T(x+w/2,y+39,22,'#ffe27a','Gym')
+    s+=R(x+12,y+58,46,22,'#23724a',4)+T(x+35,y+74,15,'#fff','Open')+R(x+64,y+58,w-76,22,'#ffe27a',4)+T(x+64+(w-76)/2,y+74,13,'#141210','Scheduler')
+    wx,wy,ww=x+12,y+90,w-24
+    s+=R(wx,wy,ww,316-wy-14,'#f3e3c3',3)+R(wx+5,wy+5,ww-10,316-wy-24,'#dfe7ea')+R(wx+5,282,ww-10,15,'#c99a63')
+    s+=treadmill(wx+13,294,.78)+runner(wx+50,281,.86)
+    return s+'</a>'
+
 SW=2100  # the street's width; two copies side by side make the endless loop
 def studio(x,w,h):
     """Isolation levels: the wedding photographer's studio"""
@@ -191,7 +218,7 @@ def studio(x,w,h):
     s+=R(bx+bw-44,by+30,30,36,'#fbf8f1',2)+R(bx+bw-40,by+34,22,20,'#e7ab80',1)
     return s+'</a>'
 def street_wide(t,style):
-    """the street, SW wide: the old shops, then the Engine Room, the Scheduler, a lamp and the Photo Studio"""
+    """the street, SW wide: the old shops, then the Engine Room, the Gym (Scheduler), a lamp and the Photo Studio"""
     old=street(t,style)
     inner=old[old.index('>')+1:old.rindex('</svg>')]
     inner=inner.replace('<rect x="0" y="150" width="1280"',f'<rect x="0" y="150" width="{SW}"',1)
@@ -199,15 +226,27 @@ def street_wide(t,style):
     extra=''.join(C(x,y,r,'#fff') for x,y,r in [(1330,30,2),(1460,14,2.2),(1600,40,1.8),(1720,22,2.4),(1850,50,2)])
     add=f'<g opacity="{t["stars"]}">{extra}</g><g opacity="{t["cloud"]}">{cloud(1500,40,.9)}{cloud(1800,64,.8)}</g>'
     add+=engine(1290,340,300)+packet(1262,316,.95)
-    add+=shop(1660,140,214,'#3f4b72','#2d3759','s',['Scheduler'])
+    add+=gym(1650,152,232)
     add+=R(1829,120,8,196,'#121a30',3)+R(1806,114,54,10,'#121a30',3)+f'<path d="M1810 124H1856L1848 146H1818Z" fill="{t["lamp"]}"></path>'
     add+=studio(1884,192,232)
     add+=R(0,316,SW,44,'#6b6f7a')+R(0,316,SW,7,'#9a9ea8')
-    return (f'<svg viewBox="0 0 {SW} 360" role="img" aria-label="A street. Swipe to see every shop. The Engine Room, the Kitchen, the Detective\'s office and the Photo Studio are open; the others have their shutters down." style="{style}">'
+    return (f'<svg viewBox="0 0 {SW} 360" role="img" aria-label="A street. Swipe to see every shop. The Engine Room, the Kitchen, the Detective\'s office, the Gym and the Photo Studio are open; the others have their shutters down." style="{style}">'
             +inner+add+'</svg>')
 
 art6=('<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">'
       +R(0,0,540,220,'#1d2b4d')+floors(96,14,430,196,12)+packet(50,180,.95)+'</svg>')
+# art 7: the gym: one treadmill (the CPU), two in the queue, one on the bench
+def stand7(x,top,skin,hair):
+    return R(x-9,140,8,36,'#2a2f4d',3)+R(x+1,140,8,36,'#2a2f4d',3)+R(x-10,172,12,7,'#141210',3)+R(x+1,172,12,7,'#141210',3)+R(x-13,100,26,46,top,9)+C(x,86,13,skin)+P(f'M{x-13} 86Q{x-14} 71 {x} 71Q{x+14} 71 {x+13} 82Q{x} 78 {x-13} 86Z',hair)
+sit7=L('M462 142H488V174','#2a2f4d',10)+R(481,170,20,8,'#e4572e',3)+R(448,100,26,46,'#c8371e',9)+C(462,86,13,'#e7ab80')+P('M449 88Q446 71 462 71Q476 71 475 82Q462 78 449 88Z','#c98a3a')+L('M448 78Q438 84 440 100','#c98a3a',7)
+def lab7(x,w,c,t): return R(x-w/2,186,w,24,c,12)+T(x,203,13,'#fff',t)
+art7=('<svg viewBox="0 0 540 220" aria-hidden="true" style="display: block; width: 100%; height: auto">'
+      +R(0,0,540,220,'#1f6f6a')+R(-60,176,660,44,'#c99a63')+R(-60,170,660,7,'#f3e3c3')
+      +treadmill(52,182,1.12)+runner(108,164,1.1)
+      +stand7(262,'#1d5bb8','#7a4a2e','#1d1512')+stand7(312,'#f2b632','#c98a5e','#5b2f1c')
+      +R(424,142,96,9,'#e7c79a',3)+R(432,150,7,28,'#37434c')+R(506,150,7,28,'#37434c')+sit7
+      +lab7(118,88,'#23724a','RUNNING')+lab7(287,96,'#8a5200','RUNNABLE')+lab7(472,104,'#1d5bb8','SUSPENDED')
+      +R(226,16,216,30,'#141210',5)+T(334,37,17,'#ffe27a','Who gets the CPU next?')+'</svg>')
 
 ARROW='display: grid; place-items: center; width: 46px; height: 46px; border-radius: 23px; border: 2px solid #141210; background: #ffffff; color: #141210; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 #141210'
 
@@ -215,13 +254,15 @@ OPEN=[  # (outline x, y, w, h, link, game name), same order as INFO
  (1282,6,356,312,'sql-server-architecture/','SQL Server Architecture'),
  (495,36,290,282,'lock-manager/','You are the Lock Manager'),
  (194,92,166,226,'blocking/','Blocking: you’re the Detective'),
- (1876,76,208,242,'isolation-levels/','Isolation levels: the wedding photographer')]
+ (1876,76,208,242,'isolation-levels/','Isolation levels: the wedding photographer'),
+ (1642,68,168,250,'scheduler/','Scheduler: who gets the CPU next?')]
 # what the panel at the top says for each open shop: the same three lines for every game
 INFO=[
  dict(shop='Engine Room',short='SQL Server Architecture',title='SQL Server Architecture',you='a query',learn='every part of SQL Server your query passes through, from the network to the disk',size='5 moments in one day',play='Play SQL Server Architecture',href='sql-server-architecture/'),
  dict(shop='Kitchen',short='the Lock Manager',title='You are the Lock Manager',you='the Lock Manager',learn='which locks can share a row and which have to wait',size='4 rounds, 17 decisions',play='Play the Lock Manager',href='lock-manager/'),
  dict(shop='Detective',short='Blocking',title='Blocking: you’re the Detective',you='a detective',learn='how to find the session that’s holding everyone up, and why it won’t let go',size='4 rounds, 11 decisions',play='Play the Detective',href='blocking/'),
- dict(shop='Photo Studio',short='Isolation levels',title='Isolation levels: the wedding photographer',you='a wedding photographer',learn='what each isolation level lets your SELECT see',size='5 rounds and a final quiz',play='Play the photographer',href='isolation-levels/')]
+ dict(shop='Photo Studio',short='Isolation levels',title='Isolation levels: the wedding photographer',you='a wedding photographer',learn='what each isolation level lets your SELECT see',size='5 rounds and a final quiz',play='Play the photographer',href='isolation-levels/'),
+ dict(shop='Gym',short='the Scheduler',title='Scheduler: who gets the CPU next?',you='the Gym Manager',learn='why a query is running, waiting for the CPU, or waiting for something else',size='5 chapters, 7 questions',play='Play the Scheduler',href='scheduler/')]
 def gp_html(g):
     dt='font-weight: 700; color: #5d5750'
     return f'''<div data-gp style="flex: none; min-width: 0; background: #ffffff; color: #141210; border-radius: 12px; padding: 16px 18px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.25)">
@@ -235,7 +276,7 @@ def gp_html(g):
 <p style="margin: 10px 0 0; font-size: 14px; color: #5d5750">↓ Tap a lit shop on the street to see another game.</p>
 </div>'''
 GP_HTML=gp_html(INFO[0])
-SOON=[(28,130,158,186,'Log Writer'),(370,84,122,232,'Deadlock Monitor'),(789,108,124,208,'Optimizer'),(931,76,160,240,'Memory Clerk'),(1660,102,140,214,'Scheduler')]
+SOON=[(28,130,158,186,'Log Writer'),(370,84,122,232,'Deadlock Monitor'),(789,108,124,208,'Optimizer'),(931,76,160,240,'Memory Clerk')]
 # ---------- the street on the home page: endless, a packet walks, the open shop it passes lights up ----------
 def street_tile(t,style,copy):
     """one copy of the street (no walker, no pills); copies sit side by side for an endless loop"""
@@ -393,6 +434,7 @@ body{{margin:0}}
 {card(ART['lm'],art4,'','You are the Lock Manager','Grant or wait? Run the locks of a busy kitchen, where every pot is a row.','Play it')}
 {card(ART['bd'],art3,'','Blocking: you’re the Detective','Everyone is stuck. Find the session that started it, then find out why it won’t let go.','Play it')}
 {card(ART['il'],art5,'','Isolation levels: the wedding photographer','Guests keep changing their minds. Each camera is an isolation level: see what your SELECT really sees.','Play it')}
+{card(ART['sc'],art7,'','Scheduler: who gets the CPU next?','One treadmill, many members. Follow Lily from the queue to the CPU to the bench, and find out what she’s waiting for.','Play it')}
 </div>
 </section>
 <section id="watch">
@@ -409,7 +451,6 @@ body{{margin:0}}
 <p style="margin: 0 0 22px; font-size: 18px; line-height: 1.4; color: #5d5750">Still behind the shutters.</p>
 <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 28px 20px">
 {closed('Deadlock Monitor','Who gets killed?','Deadlocks, error 1205')}
-{closed('Scheduler','Who gets the CPU next?','Running, suspended, runnable')}
 {closed('Optimizer','Seek or scan?','Key lookup tipping point')}
 {closed('Memory Clerk','How much memory does this sort get?','Memory grants, tempdb spills')}
 {closed('Log Writer','Can I say “committed” yet?','Log flush, checkpoint')}

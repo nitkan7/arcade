@@ -35,6 +35,7 @@ GAMES = [
     ('purge', 'Lock escalation in production', 'The nightly purge ran late. You pick the fix.'),
     ('blocking', 'Blocking: you’re the Detective', 'Find the head blocker, then find out why it won’t let go. 4 rounds, 11 decisions.'),
     ('isolation-levels', 'Isolation levels: the wedding photographer', 'Each camera is an isolation level. 5 rounds, your own wedding album, and a final quiz.'),
+    ('scheduler', 'Scheduler: who gets the CPU next?', 'A gym with one treadmill: follow a query from the queue to the CPU to the bench. 5 chapters, 7 questions.'),
     # a 4th item {'wide': True} gives a game a wide page on laptops, without the 80% zoom
     ('sql-server-architecture', 'SQL Server Architecture: you’re the query', 'Ride one query through every room of SQL Server, over one day: five moments, a power cut and rush hour.', {'wide': True}),
 ]
@@ -48,6 +49,7 @@ SHARE_ALT = {
     'blocking': 'A cork board with sessions 52, 55 and 61 joined by red yarn, a magnifying glass, and the question “Who started it?”',
     'sql-server-architecture': 'SQL Server’s engine room as four coloured floors (network, relational engine, storage engine, disk) with a dotted route through the rooms, and a little envelope with a SELECT tag.',
     'isolation-levels': 'A wedding arch seen through a camera viewfinder, three guests, a printed family photo, and the question “What’s in your photo?”',
+    'scheduler': 'A gym: one member running on the treadmill (RUNNING), two in the queue (RUNNABLE), one on the bench (SUSPENDED), and the question “Who gets the CPU next?”',
 }
 
 def share_tags(folder, title, line):

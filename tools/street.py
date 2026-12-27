@@ -400,7 +400,7 @@ body{{margin:0}}
 <a href="https://nitkan7.github.io" style="color: {H('ink')}; text-decoration: none; padding: 11px 0">Blog</a>
 </nav>
 </header>
-<div style="{W}; padding-top: clamp(28px, 4vw, 52px); padding-bottom: 28px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px">
+<div style="{W}; padding-top: clamp(28px, 4vw, 52px); padding-bottom: 28px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px 48px">
 <div style="flex: 1 1 320px; max-width: 660px; min-width: 0">
 <h1 style="margin: 0; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Play SQL Server from the inside</h1>
 <p style="margin: 16px 0 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.4; color: {H('soft')}; max-width: 34em">In each game you become one part of SQL Server and make its decisions. Get one wrong and you’ll see why it matters.</p>
